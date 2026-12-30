@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
@@ -6,7 +6,7 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { useAudio } from '../store/useAudioStore'
 import { useAlbumColor } from './useAlbumColor'
-import { C } from './import/tokens'
+import { C, FONT } from './import/tokens'
 import {
   MODES, MODE_COUNT, N_MUSIC, F_REF,
   Q, SHARPEN, TOP_K, TOPK_HYST, TILT, SMOOTH_TAU, RELEASE_TAU, RELEASE_ON, DIST_FLOOR, DRIVE_TAU, LEVEL_TAU, DRIVE_EPS,
@@ -77,6 +77,9 @@ const RESTING_LEVEL = 0.8
 // live branch would instantly collapse the broad resting figure to two sharp modes and the figure would
 // snap. playRamp runs 0 (paused) → 1 (playing) over this time constant; the live drive lerps its params by it.
 const PLAY_RAMP_TAU = 0.8
+// Peak opacity of the corner caption (IDENTITY ⇄ LIVE). Muted so it never competes with the figure; the
+// two words crossfade on playRamp, so each is at most this bright and the pair sums near it mid-fade.
+const CAPTION_OPACITY = 0.75
 const lerp = (a, b, t) => a + (b - a) * t
 
 const FALLBACK_RGB = [0.5, 0.53, 0.62] // neutral slate when no album colour is available
@@ -1224,6 +1227,11 @@ export default function DeckVisualizer({ track, open }) {
   const hostRef = useRef(null)
   const stateRef = useRef(null)
   const fallbackRef = useRef(null)
+  // The two corner-caption words, crossfaded on playRamp from inside the frame loop (see st.frame): IDENTITY
+  // while the plate rests, LIVE while it's driven. Opacity is written imperatively (never via React) so it
+  // tracks the plate blend frame-for-frame without re-rendering; the layout effect below seeds the rest state.
+  const identityWordRef = useRef(null)
+  const liveWordRef = useRef(null)
   // failure = {reason, detail} once WebGL can't run (renderer create, shader compile, or context loss)
   // → switch to the static 2D figure. diag = capability snapshot rendered by the ?debug=1 overlay.
   const [failure, setFailure] = useState(null)
@@ -1250,6 +1258,15 @@ export default function DeckVisualizer({ track, open }) {
     // song even sitting still.
     ambient: clamp01((track?.energy ?? 50) / 100) * 0.003,
   }
+
+  // Seed the caption's rest state (IDENTITY lit, LIVE dark) before paint. This is the initial state on mount,
+  // and the correct terminal state in fallback: the 2D figure is a static identity render that never goes
+  // live, and its frame loop — which would otherwise drive the crossfade — doesn't run, so nothing else
+  // would reset a caption left on LIVE by a context loss mid-playback.
+  useLayoutEffect(() => {
+    if (identityWordRef.current) identityWordRef.current.style.opacity = String(CAPTION_OPACITY)
+    if (liveWordRef.current) liveWordRef.current.style.opacity = '0'
+  }, [failure])
 
   // Draw the static 2D figure whenever we're in fallback mode — and redraw it when the track (its mode)
   // or album colour changes. The canvas only exists in the DOM while `failure` is set (see the return),
@@ -1685,6 +1702,10 @@ export default function DeckVisualizer({ track, open }) {
       // Ease the drive PARAMS from rest → live on play (see PLAY_RAMP_TAU), so the broad resting figure
       // sharpens into the live figure rather than snapping to two sharp modes the instant you press play.
       st.playRamp += ((live ? 1 : 0) - st.playRamp) * (1 - Math.exp(-dt / PLAY_RAMP_TAU))
+      // Crossfade the corner caption on the SAME ramp as the plate blend: IDENTITY (rest) ⇄ LIVE (driven).
+      const iw = identityWordRef.current, lw = liveWordRef.current
+      if (iw) iw.style.opacity = (CAPTION_OPACITY * (1 - st.playRamp)).toFixed(3)
+      if (lw) lw.style.opacity = (CAPTION_OPACITY * st.playRamp).toFixed(3)
       const drvSharpen = lerp(REST_SHARPEN, SHARPEN, st.playRamp)
       const drvTopK = Math.max(1, Math.round(lerp(REST_TOPK, TOP_K, st.playRamp)))
       const drvBias = lerp(REST_ORDER_BIAS, DECK_ORDER_BIAS, st.playRamp)
@@ -1977,6 +1998,33 @@ export default function DeckVisualizer({ track, open }) {
           {debugText}
         </pre>
       )}
+
+      {/* Quiet corner caption for what the screen shows: IDENTITY while the plate rests, LIVE while it's
+          driven by audio. Bottom-left is the dead corner — the figure rests centered and the ?debug overlay
+          lives along the top, so this never fights the visual. The two words share one grid cell and stack;
+          their opacity is crossfaded in the frame loop on playRamp (see st.frame), so the swap tracks the
+          plate blend exactly. Muted + pointer-events:none so it stays out of the way. */}
+      <div
+        aria-hidden="true"
+        style={{
+          position: 'absolute', left: 10, bottom: 8, zIndex: 1, display: 'grid',
+          pointerEvents: 'none', userSelect: 'none',
+        }}
+      >
+        {['identity', 'live'].map((word, i) => (
+          <span
+            key={word}
+            ref={i === 0 ? identityWordRef : liveWordRef}
+            style={{
+              gridArea: '1 / 1', opacity: 0, whiteSpace: 'nowrap',
+              fontFamily: FONT, fontSize: 10, fontWeight: 500, color: C.textSecondary,
+              letterSpacing: '0.08em', textTransform: 'uppercase',
+            }}
+          >
+            {word}
+          </span>
+        ))}
+      </div>
     </div>
   )
 }
