@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
   C, FONT, ACCENT1_FILL, SELECTED,
-  PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG,
+  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { formatSetMeta } from '../lib/setChain'
 import { SongThumb, RowText, TrackMeta, SongCardRow, ROW_ART, ROW_PY, ROW_GAP } from './SongListRow'
@@ -448,18 +448,23 @@ export default function SetBuilderPanel() {
 
       {/* Library-scoped search */}
       <div ref={searchRef} style={{ position: 'relative', flexShrink: 0 }}>
-        <div className="drift-search">
-          <input
-            value={query}
-            onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
-            onFocus={() => { if (query.length >= 2) setOpen(true) }}
-            onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
-            placeholder="Find a Song on your Map"
-            style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 500, color: query ? '#fff' : C.textSecondary }}
-          />
-          {/* Always shows the Flow toggle ON knob treatment: orange ring + dark fill + orange glyph. */}
-          <div style={{ width: 38, height: 38, borderRadius: '50%', border: `1.5px solid ${ACCENT}`, background: ACCENT1_FILL, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-            <MagnifierIcon color={ACCENT} />
+        {/* Same neomorphic search component as the map: raised slab (PF_MODULE + PF_SHADOW_RAISED) with the
+            input recessed into it (PF_SURFACE + PF_SHADOW_RECESSED_SM). The slab is a raised element on the
+            flat panel — like the rows — so the recess sits in raised material and the rule still holds. */}
+        <div style={{ padding: 7, background: PF_MODULE, borderRadius: 100, boxShadow: PF_SHADOW_RAISED }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 5px 5px 15px', background: PF_SURFACE, borderRadius: 100, boxShadow: PF_SHADOW_RECESSED_SM }}>
+            <input
+              value={query}
+              onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
+              onFocus={() => { if (query.length >= 2) setOpen(true) }}
+              onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
+              placeholder="Find a Song on your Map"
+              style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 500, color: query ? '#fff' : C.textSecondary }}
+            />
+            {/* Always shows the Flow toggle ON knob treatment: orange ring + dark fill + orange glyph. */}
+            <div style={{ width: 38, height: 38, borderRadius: '50%', border: `1.5px solid ${ACCENT}`, background: ACCENT1_FILL, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <MagnifierIcon color={ACCENT} />
+            </div>
           </div>
         </div>
         {showDropdown && (

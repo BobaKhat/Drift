@@ -823,20 +823,30 @@ function SearchBar({ tracks, rf, onHighlight }) {
 
   return (
     <div ref={wrapperRef} style={{ position: 'absolute', left: 20, top: 20, width: 350, zIndex: 4 }}>
-        {/* Flat search field floating over the map. Per the design rule (a recess needs raised material to
-            carve into), this dropped its old raised-slab + recessed-input treatment for a single flat field:
-            solid dark fill + hairline border via .drift-search (which also lights the border accent on
-            :focus-within), plus a soft drop so it floats off the map. Same flat field as the panels' search,
-            just an opaque fill for legibility over the busy map. */}
+      {/* The search bar is a self-contained NEOMORPHIC component: an extruded outer slab (PF_MODULE +
+          PF_SHADOW_RAISED) with the input field recessed into it (PF_SURFACE + PF_SHADOW_RECESSED_SM). The
+          7px gutter is what lets the inset field read as carved out of the slab rather than sat on it — the
+          recess lives in raised material, so this treatment is valid on the map ground AND on a flat panel
+          (see the Path Builder, which uses the same component). */}
+      <div
+        style={{
+          padding: 7,
+          background: PF_MODULE,
+          borderRadius: 100,
+          boxShadow: PF_SHADOW_RAISED,
+          position: 'relative',
+        }}
+      >
         <div
-          className="drift-search"
           style={{
+            display: 'flex',
+            alignItems: 'center',
             gap: 8,
             height: 56,
             padding: '0 6px 0 20px',
-            background: '#141416',
-            boxShadow: '0 6px 20px rgba(0,0,0,0.5)',
-            position: 'relative',
+            background: PF_SURFACE,
+            borderRadius: 100,
+            boxShadow: PF_SHADOW_RECESSED_SM,
           }}
         >
           <input
@@ -891,6 +901,7 @@ function SearchBar({ tracks, rf, onHighlight }) {
             <MagnifierIcon color={ACCENT1} />
           </div>
         </div>
+      </div>
 
       {/* Results dropdown */}
       {showDropdown && (

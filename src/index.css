@@ -77,24 +77,6 @@ html, body, #root {
   background: rgba(0, 0, 0, 0.3);
 }
 
-/* Flat search field — the wrapper variant of .drift-field for a pill that holds an <input> plus an icon.
-   Same flat treatment (no recess: the side panels are flat frames), but :focus-WITHIN so the border lights
-   when the inner input is focused. The panels are flat, so their fields are flat too — not recessed wells. */
-.drift-search {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 5px 5px 5px 22px;
-  background: rgba(0, 0, 0, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 100px;
-  transition: border-color 150ms ease, background 150ms ease;
-}
-.drift-search:focus-within {
-  border-color: #e85d2c;
-  background: rgba(0, 0, 0, 0.3);
-}
-
 /* Smooth zoom steps only — class toggled via JS on wheel+ctrl (pinch/zoom), not on pan */
 .drift-canvas.is-zooming .react-flow__viewport {
   transition: transform 80ms cubic-bezier(0.25, 0.1, 0.25, 1);
