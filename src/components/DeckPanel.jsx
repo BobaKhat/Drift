@@ -5,7 +5,7 @@ import DeckVisualizer from './DeckVisualizer'
 import { resolvePreview } from '../lib/preview'
 import { FEATURE_POLES, getFeatureValue, resolvePreset } from '../lib/presets'
 import {
-  C, FONT,
+  C, FONT, SELECTED,
   PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { CAMELOT_WHEEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
@@ -528,6 +528,10 @@ function fmtTime(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
+// Minimum time the play key stays pressed-in, so a quick tap still reads as a press (matches the map
+// toolbar keys' PRESS_MIN_MS). If the pointer is released sooner, the recessed state holds out the rest.
+const PLAY_PRESS_MIN_MS = 160
+
 // Track info bar (Figma 748:2362): recessed tile (radius 20, tile extrusion), a left→right album-art
 // wash (color at ~35% on the album side, fading to #141414), and a play button filled with the
 // album's color (white glyph). Falls back to the plain card + light play button when no color.
@@ -537,6 +541,24 @@ function TrackInfoBar({ track }) {
   const previewStatus = usePreviewStatus(track)
   const playing = isPlaying && currentTrackId === track.id
   const disabled = previewStatus === 'none'
+
+  // Tactile press, same recipe as the toolbar's ToolButton: the key presses from its raised rest into a
+  // recessed well with an accent ring while held (pure box-shadow swap, no reflow). Written as local state
+  // + a min-hold timer so even a fast click shows the press.
+  const [pressed, setPressed] = useState(false)
+  const pressDownAt = useRef(0)
+  const pressTimer = useRef(0)
+  useEffect(() => () => clearTimeout(pressTimer.current), [])
+  const pressDown = () => {
+    clearTimeout(pressTimer.current)
+    pressDownAt.current = performance.now()
+    setPressed(true)
+  }
+  const pressUp = () => {
+    clearTimeout(pressTimer.current)
+    const held = performance.now() - pressDownAt.current
+    pressTimer.current = setTimeout(() => setPressed(false), Math.max(0, PLAY_PRESS_MIN_MS - held))
+  }
   // Album-colour wash over the standard tile face: the tint is the tile's own accent and stays, only the
   // surface it fades into follows the other tiles up to TILE_BG. Left as a gradient rather than flattened
   // to TILE_BG — the wash is this tile's content, not its shadow treatment.
@@ -575,13 +597,23 @@ function TrackInfoBar({ track }) {
       <button
         type="button"
         onClick={disabled ? undefined : () => toggle(track)}
+        onPointerDown={disabled ? undefined : pressDown}
+        onPointerUp={disabled ? undefined : pressUp}
+        onPointerLeave={disabled ? undefined : () => { if (pressed) pressUp() }}
         disabled={disabled}
         title={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         aria-label={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         style={{
           width: 60, height: 60, borderRadius: '50%', flexShrink: 0, marginLeft: 12, // 12px gap + 12 = 24 (doubled)
           background: PF_MODULE, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: PF_SHADOW_RAISED_SM, border: 'none', padding: 0,
+          // Presses from its raised rest into the recessed well + accent ring while held — same tactile
+          // swap as the map toolbar keys. The ring is an INSET shadow, not a border, so the glyph never
+          // nudges a half-pixel. Album-colour glyph is kept (not tinted accent) — that colour is this key's identity.
+          boxShadow: pressed && !disabled
+            ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}`
+            : PF_SHADOW_RAISED_SM,
+          transition: 'box-shadow 120ms ease',
+          border: 'none', padding: 0,
           opacity: disabled ? 0.4 : 1, cursor: disabled ? 'default' : 'pointer',
         }}
       >
