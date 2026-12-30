@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePlaylistStore } from '../../store/usePlaylistStore'
 import { C, FONT } from './tokens'
-import { EditorialCard, PrimaryButton, SecondaryButton, wellStyle } from './pieces'
+import { EditorialCard, PrimaryButton, SecondaryButton } from './pieces'
 
 const STEPS = [
   'In Spotify, open a playlist. Click the first song, hold ⇧ Shift and click the last to select all.',
@@ -38,7 +38,7 @@ export default function PasteStepsCard() {
           </ol>
 
           <textarea
-            className="drift-scrollbar"
+            className="drift-scrollbar drift-field"
             value={text}
             onChange={(e) => { setText(e.target.value); if (error) setError(null) }}
             placeholder="Artist – Title or Spotify link, one per line"
@@ -50,7 +50,7 @@ export default function PasteStepsCard() {
             autoCorrect="off"
             autoCapitalize="off"
             spellCheck={false}
-            style={{ ...wellStyle, height: 126 }}
+            style={{ height: 126 }}
           />
 
           {error && (
