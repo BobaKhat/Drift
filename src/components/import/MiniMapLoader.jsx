@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { RADIUS, FONT, NEO_RAIL_SURFACE } from './tokens'
+import { RADIUS, FONT, PF_SURFACE } from './tokens'
 
 // Purely decorative loading animation: a miniature Orion map where fake nodes fill in and then gently
 // reshuffle, so the import screen reads as "your map is being built." No real track data, no progress —
@@ -389,10 +389,13 @@ export default function MiniMapLoader({ height = 380, artUrls = [] }) {
       height,
       borderRadius: RADIUS.card,
       overflow: 'hidden',
-      backgroundColor: NEO_RAIL_SURFACE,   // #0F0F0F — icon-rail container floor (matches the pop-up card)
+      backgroundColor: PF_SURFACE,   // #1a1a1a — the LIVE map's own surface (DriftMap MAP_BG), so the
+                                     // preview reads at the same brightness as the real map, not darker.
       border: '1px solid rgba(255,255,255,0.08)', // frame around the loading animation
-      backgroundImage: LINE_GRID,     // same 22px CSS line grid as the map card
-      backgroundSize: `${GRID_SIZE}px ${GRID_SIZE}px`,
+      // Same 22px line grid as the map card, plus a faint central lift that echoes the live map's ambient
+      // depth (the nebula glow) — keeps the preview from reading as a flat dark slab.
+      backgroundImage: `radial-gradient(ellipse 72% 62% at 50% 44%, rgba(255,255,255,0.035), transparent 72%), ${LINE_GRID}`,
+      backgroundSize: `auto, ${GRID_SIZE}px ${GRID_SIZE}px, ${GRID_SIZE}px ${GRID_SIZE}px`,
     }}>
       <canvas ref={canvasRef} style={{ width: '100%', height: '100%', display: 'block' }} />
 
