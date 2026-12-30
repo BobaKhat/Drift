@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import { useAudio } from '../store/useAudioStore'
 import DeckVisualizer from './DeckVisualizer'
@@ -531,6 +532,9 @@ function fmtTime(sec) {
 // Minimum time the play key stays pressed-in, so a quick tap still reads as a press (matches the map
 // toolbar keys' PRESS_MIN_MS). If the pointer is released sooner, the recessed state holds out the rest.
 const PLAY_PRESS_MIN_MS = 160
+// Portfolio "clicky" press/magnify spring (motion.ts SPRING.snappy) — the same physics the standalone rail
+// keys and compass chevron use: the key magnifies on hover and springs down on tap. Mirrors DriftMap/LeftNav.
+const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
 
 // Track info bar (Figma 748:2362): recessed tile (radius 20, tile extrusion), a left→right album-art
 // wash (color at ~35% on the album side, fading to #141414), and a play button filled with the
@@ -542,9 +546,11 @@ function TrackInfoBar({ track }) {
   const playing = isPlaying && currentTrackId === track.id
   const disabled = previewStatus === 'none'
 
-  // Tactile press, same recipe as the toolbar's ToolButton: the key presses from its raised rest into a
-  // recessed well with an accent ring while held (pure box-shadow swap, no reflow). Written as local state
-  // + a min-hold timer so even a fast click shows the press.
+  // Tactile press, same recipe as the toolbar's ToolButton + the clicky rail/chevron keys: the key
+  // magnifies on hover and springs DOWN on tap (CLICKY_SPRING, framer whileHover/whileTap), while its
+  // surface presses from raised into a recessed well with an accent ring (box-shadow swap, no reflow).
+  // The box-shadow runs on local state + a min-hold timer so even a fast click shows the press.
+  const reduce = useReducedMotion()
   const [pressed, setPressed] = useState(false)
   const pressDownAt = useRef(0)
   const pressTimer = useRef(0)
@@ -594,13 +600,19 @@ function TrackInfoBar({ track }) {
           Preview unavailable
         </span>
       )}
-      <button
+      <motion.button
         type="button"
         onClick={disabled ? undefined : () => toggle(track)}
         onPointerDown={disabled ? undefined : pressDown}
         onPointerUp={disabled ? undefined : pressUp}
         onPointerLeave={disabled ? undefined : () => { if (pressed) pressUp() }}
         disabled={disabled}
+        // The physics: magnify a touch on hover, spring DOWN on tap — the app's clicky-key feel. Gated on
+        // reduced-motion (then the box-shadow press below is the only feedback). whileTap drives the scale;
+        // the recessed well + ring ride the `pressed` state so a fast tap still flashes the sink.
+        whileHover={disabled || reduce ? undefined : { scale: 1.08 }}
+        whileTap={disabled || reduce ? undefined : { scale: 0.9 }}
+        transition={CLICKY_SPRING}
         title={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         aria-label={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         style={{
@@ -618,7 +630,7 @@ function TrackInfoBar({ track }) {
         }}
       >
         {playing ? <PauseIcon color={playGlyph} /> : <PlayIcon color={playGlyph} />}
-      </button>
+      </motion.button>
     </div>
   )
 }
