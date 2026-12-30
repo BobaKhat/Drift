@@ -6,7 +6,7 @@ import DeckVisualizer from './DeckVisualizer'
 import { resolvePreview } from '../lib/preview'
 import { FEATURE_POLES, getFeatureValue, resolvePreset } from '../lib/presets'
 import {
-  C, FONT, SELECTED,
+  C, FONT,
   PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { CAMELOT_WHEEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
@@ -618,12 +618,9 @@ function TrackInfoBar({ track }) {
         style={{
           width: 60, height: 60, borderRadius: '50%', flexShrink: 0, marginLeft: 12, // 12px gap + 12 = 24 (doubled)
           background: PF_MODULE, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          // Presses from its raised rest into the recessed well + accent ring while held — same tactile
-          // swap as the map toolbar keys. The ring is an INSET shadow, not a border, so the glyph never
-          // nudges a half-pixel. Album-colour glyph is kept (not tinted accent) — that colour is this key's identity.
-          boxShadow: pressed && !disabled
-            ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}`
-            : PF_SHADOW_RAISED_SM,
+          // Presses from its raised rest into the recessed well while held — the sink + the spring scale are
+          // the whole tactile swap. No accent ring (the album-colour glyph is this key's only accent).
+          boxShadow: pressed && !disabled ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
           transition: 'box-shadow 120ms ease',
           border: 'none', padding: 0,
           opacity: disabled ? 0.4 : 1, cursor: disabled ? 'default' : 'pointer',
