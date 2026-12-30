@@ -78,8 +78,12 @@ const RESTING_LEVEL = 0.8
 // snap. playRamp runs 0 (paused) → 1 (playing) over this time constant; the live drive lerps its params by it.
 const PLAY_RAMP_TAU = 0.8
 // Peak opacity of the corner caption (IDENTITY ⇄ LIVE). Muted so it never competes with the figure; the
-// two words crossfade on playRamp, so each is at most this bright and the pair sums near it mid-fade.
+// two words crossfade, so each is at most this bright and the pair sums near it mid-swap.
 const CAPTION_OPACITY = 0.75
+// The caption swaps on its OWN ramp, NOT playRamp. The plate blend is slow on purpose (the figure morphs
+// over ~a second); the word is a state flip and should read as near-instant. This tau is small enough to
+// feel like a snap, non-zero only so the word doesn't hard-pop. ~3·tau to settle → ~150ms.
+const CAPTION_TAU = 0.05
 const lerp = (a, b, t) => a + (b - a) * t
 
 const FALLBACK_RGB = [0.5, 0.53, 0.62] // neutral slate when no album colour is available
@@ -1227,9 +1231,9 @@ export default function DeckVisualizer({ track, open }) {
   const hostRef = useRef(null)
   const stateRef = useRef(null)
   const fallbackRef = useRef(null)
-  // The two corner-caption words, crossfaded on playRamp from inside the frame loop (see st.frame): IDENTITY
-  // while the plate rests, LIVE while it's driven. Opacity is written imperatively (never via React) so it
-  // tracks the plate blend frame-for-frame without re-rendering; the layout effect below seeds the rest state.
+  // The two corner-caption words, swapped from inside the frame loop (see st.frame) on a fast ramp of their
+  // own (CAPTION_TAU): IDENTITY while the plate rests, LIVE while it's driven. Opacity is written imperatively
+  // (never via React) so it costs no re-renders; the layout effect below seeds the rest state.
   const identityWordRef = useRef(null)
   const liveWordRef = useRef(null)
   // failure = {reason, detail} once WebGL can't run (renderer create, shader compile, or context loss)
@@ -1653,6 +1657,7 @@ export default function DeckVisualizer({ track, open }) {
       levelAvgLog: -1,        // rolling log-domain loudness baseline (-1 = unseeded)
       driveLevel: 0,          // fast-smoothed overall drive level → uAmplitude
       playRamp: 0,            // 0 paused ↔ 1 playing — eases the drive params on play (rest → live)
+      captionRamp: 0,         // 0 IDENTITY ↔ 1 LIVE — a fast, separate ramp for the corner caption (CAPTION_TAU)
       fieldChange: 0,         // how fast the distribution is reorganising → uFieldChange
       impulse: 0,             // decaying bass transient
       posRead: posA, posWrite: posB, velRead: velA, velWrite: velB,
@@ -1702,10 +1707,12 @@ export default function DeckVisualizer({ track, open }) {
       // Ease the drive PARAMS from rest → live on play (see PLAY_RAMP_TAU), so the broad resting figure
       // sharpens into the live figure rather than snapping to two sharp modes the instant you press play.
       st.playRamp += ((live ? 1 : 0) - st.playRamp) * (1 - Math.exp(-dt / PLAY_RAMP_TAU))
-      // Crossfade the corner caption on the SAME ramp as the plate blend: IDENTITY (rest) ⇄ LIVE (driven).
+      // Swap the corner caption on its OWN fast ramp (CAPTION_TAU), not the slow plate blend: IDENTITY (rest)
+      // ⇄ LIVE (driven) should read as a near-instant flip, not drift in over a second with the figure.
+      st.captionRamp += ((live ? 1 : 0) - st.captionRamp) * (1 - Math.exp(-dt / CAPTION_TAU))
       const iw = identityWordRef.current, lw = liveWordRef.current
-      if (iw) iw.style.opacity = (CAPTION_OPACITY * (1 - st.playRamp)).toFixed(3)
-      if (lw) lw.style.opacity = (CAPTION_OPACITY * st.playRamp).toFixed(3)
+      if (iw) iw.style.opacity = (CAPTION_OPACITY * (1 - st.captionRamp)).toFixed(3)
+      if (lw) lw.style.opacity = (CAPTION_OPACITY * st.captionRamp).toFixed(3)
       const drvSharpen = lerp(REST_SHARPEN, SHARPEN, st.playRamp)
       const drvTopK = Math.max(1, Math.round(lerp(REST_TOPK, TOP_K, st.playRamp)))
       const drvBias = lerp(REST_ORDER_BIAS, DECK_ORDER_BIAS, st.playRamp)
@@ -2002,8 +2009,8 @@ export default function DeckVisualizer({ track, open }) {
       {/* Quiet corner caption for what the screen shows: IDENTITY while the plate rests, LIVE while it's
           driven by audio. Bottom-left is the dead corner — the figure rests centered and the ?debug overlay
           lives along the top, so this never fights the visual. The two words share one grid cell and stack;
-          their opacity is crossfaded in the frame loop on playRamp (see st.frame), so the swap tracks the
-          plate blend exactly. Muted + pointer-events:none so it stays out of the way. */}
+          their opacity is swapped in the frame loop on a fast ramp of their own (CAPTION_TAU, see st.frame)
+          so the flip reads as near-instant. Muted + pointer-events:none so it stays out of the way. */}
       <div
         aria-hidden="true"
         style={{
