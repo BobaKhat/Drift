@@ -234,3 +234,71 @@ html, body, #root {
   .drift-status-dot { animation: none !important; }
   .drift-status-chip { animation: none !important; }
 }
+
+/* —— Compass "you are here" sonar blip ————————————————————————————————————————————————————————
+   The toolbar compass marks the viewport centre with an accent-orange contact that glows and pulses
+   on the SAME beat as a Flow-mode chain wire — it reuses driftFlowGlowPulse (above), the strobe's
+   quick-flare-then-rest rhythm, at the strobe's own 2.6s period — but expressed as an outward RIPPLE
+   instead of a traveling comet. Core, glow and rings each scale about their OWN centre (transform-box:
+   fill-box) so the <g>'s per-frame positional translate (set in CompassPreview) carries them together
+   without fighting the scale. */
+.compass-blip-core,
+.compass-blip-glow,
+.compass-blip-ripple { transform-box: fill-box; transform-origin: center; }
+/* Core: a steady accent dot that breathes with the beat so it never disappears between flares. */
+.compass-blip-core { animation: compassBlipCore 2.6s ease-in-out infinite; }
+/* Glow: a blurred accent halo that flares bright then rests — the Flow strobe's exact opacity beat. */
+.compass-blip-glow { filter: blur(3px); animation: driftFlowGlowPulse 2.6s ease-in-out infinite; }
+/* Ripple: a ring that pings outward on the beat then rests; a second ring trails it for a double ping. */
+.compass-blip-ripple { animation: compassBlipRipple 2.6s ease-out infinite; }
+.compass-blip-ripple--2 { animation-delay: 0.4s; }
+@keyframes compassBlipCore {
+  0%, 100% { transform: scale(0.85); }
+  22%      { transform: scale(1.1); }
+  48%      { transform: scale(0.85); }
+}
+@keyframes compassBlipRipple {
+  0%   { transform: scale(0.5); opacity: 0; }
+  8%   { opacity: 0.85; }
+  40%  { opacity: 0; }
+  100% { transform: scale(3.6); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Leave a steady glowing core; drop the breathing, the flare and the expanding ripples. */
+  .compass-blip-core { animation: none !important; }
+  .compass-blip-glow { animation: none !important; opacity: 0.5 !important; }
+  .compass-blip-ripple { animation: none !important; opacity: 0 !important; }
+}
+
+/* —— Flow-mode activation pulse ————————————————————————————————————————————————————————————————
+   When Flow mode turns ON, an accent wavefront ripples across the map from the TOP-LEFT corner out to
+   the bottom-right — a one-shot "powering on" pulse that echoes the portfolio's boot splash (its ripple
+   also originates near the top-left). A ring-shaped radial gradient anchored at the map's top-left corner
+   scales up on a GPU transform and fades; mix-blend-mode:plus-lighter makes it ADD orange light to the
+   dots/nodes it passes over, so it reads as a pulse of light sweeping through rather than a flat overlay.
+   The element is 200% of the map, so the ring (at gradient-radius 50% = the full map diagonal) reaches the
+   far corner at scale 1 and clears it by 1.25. Mounted keyed in DriftMap so it replays on every ON. */
+.flow-pulse-ring {
+  position: absolute;
+  left: 0; top: 0;
+  width: 200%; height: 200%;
+  transform-origin: 0 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 0 0,
+    rgba(232, 93, 44, 0) 42%,
+    rgba(232, 93, 44, 0.5) 50%,
+    rgba(232, 93, 44, 0) 60%);
+  mix-blend-mode: plus-lighter;
+  filter: blur(3px);
+  will-change: transform, opacity;
+  animation: flow-pulse-sweep 1100ms cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
+}
+@keyframes flow-pulse-sweep {
+  0%   { transform: scale(0.02); opacity: 0; }
+  10%  { opacity: 1; }
+  70%  { opacity: 0.8; }
+  100% { transform: scale(1.25); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flow-pulse-ring { animation: none; display: none; }
+}

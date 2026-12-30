@@ -45,28 +45,8 @@
 "camelot": "11B",
 "duration": 168,
 "popularity": 50,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/e/5/0/1e553fa77712b38514cde92e0286dfb2.mp3?hdnea=exp=1784742985~acl=/api/1/1/1/e/5/0/1e553fa77712b38514cde92e0286dfb2.mp3*~data=user_id=0,application_id=42~hmac=f23175b279b482b48de2da5fa627ffde39dcdc1e1a49eb111814c1c466494ff5"
-},
-{
-"name": "TESLA",
-"artist": "Mau P",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/930ceb2720fd119a12f8adae1cab05ef/1000x1000-000000-80-0-0.jpg",
-"bpm": 132,
-"bpm_source": "soundnet",
-"energy": 79,
-"mood": 71,
-"danceability": 76,
-"acousticness": 0,
-"instrumentalness": 86,
-"speechiness": 4,
-"loudness": -6,
-"liveness": 7,
-"key": "Bb",
-"camelot": "6B",
-"duration": 187,
-"popularity": 65,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/2/d/1/0/2d1f630faba7c87455bb009570f8b0b3.mp3?hdnea=exp=1784742987~acl=/api/1/1/2/d/1/0/2d1f630faba7c87455bb009570f8b0b3.mp3*~data=user_id=0,application_id=42~hmac=2ef41f733b2e5cfda97eb6488f2c8a7dfef6aaa874d1a7529b42b400ca61d0ba"
+"itunes_id": 1823120389,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/81/fb/02/81fb028f-9534-e906-c7ce-5eac84262181/mzaf_10087438580841100981.plus.aac.p.m4a"
 },
 {
 "name": "Won’t Be Possible",
@@ -87,6 +67,7 @@
 "camelot": "3A",
 "duration": 137,
 "popularity": 13,
+"itunes_id": 1812533287,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/77/96/65779687-3abc-67de-bb6e-5ee3a04cae38/mzaf_1381855849390647256.plus.aac.p.m4a"
 },
 {
@@ -108,7 +89,8 @@
 "camelot": "5A",
 "duration": 170,
 "popularity": 51,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/6/4/5/0/645a3c985f8efc977fa11286c0a270f7.mp3?hdnea=exp=1784742989~acl=/api/1/1/6/4/5/0/645a3c985f8efc977fa11286c0a270f7.mp3*~data=user_id=0,application_id=42~hmac=7433898e682cfbfabac759308a98037158af231a9073c08c795fb682e17310c7"
+"itunes_id": 1819134083,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/22/30/b5/2230b5c1-69c1-14d0-4004-f707e25150e7/mzaf_10321294864771052548.plus.aac.p.m4a"
 },
 {
 "name": "Make U Sweat",
@@ -129,6 +111,7 @@
 "camelot": "3B",
 "duration": 149,
 "popularity": 48,
+"itunes_id": 1716885550,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/68/ff/e3/68ffe384-a7d2-da0c-f6eb-61ab1f9c6e68/mzaf_16312660962232288012.plus.aac.p.m4a"
 },
 {
@@ -150,6 +133,7 @@
 "camelot": "8B",
 "duration": 273,
 "popularity": 54,
+"itunes_id": 1833532045,
 "preview_url": null
 },
 {
@@ -171,7 +155,8 @@
 "camelot": "9B",
 "duration": 177,
 "popularity": 45,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/d/5/e/0/d5e6026f32b31f5e539f707658d89f89.mp3?hdnea=exp=1784742991~acl=/api/1/1/d/5/e/0/d5e6026f32b31f5e539f707658d89f89.mp3*~data=user_id=0,application_id=42~hmac=41fd9abe5aa65b17cd824cf056ba233289d35213d6e6d0410f81cdc4e2855e2c"
+"itunes_id": 6798743481,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e9/0f/91/e90f91ae-2dd7-308c-9d2b-5cf8122ae722/mzaf_8145289189836226450.plus.aac.p.m4a"
 },
 {
 "name": "No Matter",
@@ -192,7 +177,8 @@
 "camelot": "8B",
 "duration": 182,
 "popularity": 38,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/e/d/0/8edc019ab67f91deb9a78d7b723c564d.mp3?hdnea=exp=1784742993~acl=/api/1/1/8/e/d/0/8edc019ab67f91deb9a78d7b723c564d.mp3*~data=user_id=0,application_id=42~hmac=282cd9dbcf9cc648e6220c08ba856a178c0d68f713e94daf0d551dc0c8740e62"
+"itunes_id": 6763125264,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7d/2e/71/7d2e7153-6a31-2000-ef42-59ae895dceaa/mzaf_17113174883155549633.plus.aac.p.m4a"
 },
 {
 "name": "Lets Try It",
@@ -213,6 +199,7 @@
 "camelot": "10B",
 "duration": 167,
 "popularity": 56,
+"itunes_id": 1691425781,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/d2/2e/95/d22e951f-eb60-c933-9be7-f9b6e7267ad7/mzaf_4407518168619576062.plus.aac.p.m4a"
 },
 {
@@ -234,7 +221,8 @@
 "camelot": "12A",
 "duration": 209,
 "popularity": 28,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/d/1/0/ed1465a4f7c8824621cdb18891ff0c4d.mp3?hdnea=exp=1784742998~acl=/api/1/1/e/d/1/0/ed1465a4f7c8824621cdb18891ff0c4d.mp3*~data=user_id=0,application_id=42~hmac=e3a4071ead38d1f1cfbe539e62da0b320b36ae73e0ce4e12146d6aaafc61875a"
+"itunes_id": 1805034359,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f3/3d/e6/f33de6e3-ff43-5ccb-69cf-073ca015869f/mzaf_9474030354378257047.plus.aac.p.m4a"
 },
 {
 "name": "Abracadabra - Gesaffelstein Remix",
@@ -255,7 +243,8 @@
 "camelot": "4A",
 "duration": 212,
 "popularity": 58,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/4/1/7/0/41724119b94422c8e3af2508a827318e.mp3?hdnea=exp=1784742998~acl=/api/1/1/4/1/7/0/41724119b94422c8e3af2508a827318e.mp3*~data=user_id=0,application_id=42~hmac=e2cfca7a90e4b4ba798210b3da8b57409daaeefb3991de64cfd64052be42d378"
+"itunes_id": 1808047423,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c2/7d/e0/c27de01d-a81d-353d-8d33-f419883689bf/mzaf_15277206080196322139.plus.aac.p.m4a"
 },
 {
 "name": "Shockwave - Gesaffelstein Remix",
@@ -276,7 +265,8 @@
 "camelot": "11A",
 "duration": 396,
 "popularity": 36,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/d/4/8/0/d48892790ff32d7b141150d4a78682e7.mp3?hdnea=exp=1784743000~acl=/api/1/1/d/4/8/0/d48892790ff32d7b141150d4a78682e7.mp3*~data=user_id=0,application_id=42~hmac=96bd1a545ec967f9e5559c7d4e010c2b18a28c0aeccf746d206f3c5e8e81ac48"
+"itunes_id": 506051745,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/0c/74/2e/0c742ed3-9755-4b99-4973-209d5a7132c6/mzaf_15142126257744307312.plus.aac.p.m4a"
 },
 {
 "name": "Upside Down",
@@ -297,7 +287,8 @@
 "camelot": "4A",
 "duration": 171,
 "popularity": 50,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/0/f/6/0/0f68715a74e185a888d1ab01fa0f1d99.mp3?hdnea=exp=1784743000~acl=/api/1/1/0/f/6/0/0f68715a74e185a888d1ab01fa0f1d99.mp3*~data=user_id=0,application_id=42~hmac=442b3adefd0a0ee1f882d5afe024a53e9e01a91d01f203edb326015cfd379c6a"
+"itunes_id": 1835704117,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ce/d5/30/ced5307d-3636-665c-f843-ef2cca430971/mzaf_15083452332357831929.plus.aac.p.m4a"
 },
 {
 "name": "Edge Of The World (feat. Nu-La)",
@@ -318,6 +309,7 @@
 "camelot": "4A",
 "duration": 173,
 "popularity": 55,
+"itunes_id": 6766326622,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/44/45/77/44457796-d02b-d124-f7a3-2ad04b7ff67a/mzaf_7834667561552510364.plus.aac.p.m4a"
 },
 {
@@ -339,6 +331,7 @@
 "camelot": "3B",
 "duration": 218,
 "popularity": 71,
+"itunes_id": 1838005011,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bb/63/8e/bb638eb6-aa11-dbf2-3c1b-ada065e894fd/mzaf_2965479345677913024.plus.aac.p.m4a"
 },
 {
@@ -360,6 +353,7 @@
 "camelot": "9B",
 "duration": 178,
 "popularity": 36,
+"itunes_id": 1837574244,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/39/a3/d4/39a3d463-b791-3230-13d9-f5771a5a9148/mzaf_14051730498421320359.plus.aac.p.m4a"
 },
 {
@@ -381,7 +375,8 @@
 "camelot": "3A",
 "duration": 166,
 "popularity": 23,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/a/a/d/0/aad72348e3ccc82c2fd512852e0c102d.mp3?hdnea=exp=1784743005~acl=/api/1/1/a/a/d/0/aad72348e3ccc82c2fd512852e0c102d.mp3*~data=user_id=0,application_id=42~hmac=ed9b9aa00e1665497e34f12d5bf8cfa51833f61acddd86d7178a84a0ca4b1337"
+"itunes_id": 1833997955,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ae/0d/21/ae0d21ed-82db-cdb6-5d6d-1e75eeb6615a/mzaf_16508303954921874088.plus.aac.p.m4a"
 },
 {
 "name": "Once Again",
@@ -402,6 +397,7 @@
 "camelot": "2B",
 "duration": 151,
 "popularity": 32,
+"itunes_id": 1756729742,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bc/8c/c9/bc8cc9c5-7120-6d7d-803d-3dad96fe7520/mzaf_887802857011653058.plus.aac.p.m4a"
 },
 {
@@ -423,6 +419,7 @@
 "camelot": "11A",
 "duration": 134,
 "popularity": 55,
+"itunes_id": 1840252206,
 "preview_url": null
 },
 {
@@ -444,7 +441,8 @@
 "camelot": "12A",
 "duration": 201,
 "popularity": 58,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/f/9/f/0/f9f05f698330cc80f054aeb5ab8c5c09.mp3?hdnea=exp=1784743010~acl=/api/1/1/f/9/f/0/f9f05f698330cc80f054aeb5ab8c5c09.mp3*~data=user_id=0,application_id=42~hmac=14fe6faf0e16b2cb62d282c89fc70ea8a84079da9d0b0f8f633358f4ea847665"
+"itunes_id": 1832065488,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/72/6d/ac/726dac1d-1ce0-d205-8bcb-e63eaa4267c7/mzaf_587449308088396407.plus.aac.p.m4a"
 },
 {
 "name": "Human (feat. Echoes)",
@@ -465,7 +463,8 @@
 "camelot": "4A",
 "duration": 219,
 "popularity": 68,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/b/c/f/0/bcf22ef47df7dd5070a9f386b8f0b14b.mp3?hdnea=exp=1784743010~acl=/api/1/1/b/c/f/0/bcf22ef47df7dd5070a9f386b8f0b14b.mp3*~data=user_id=0,application_id=42~hmac=4c8fc748e64ff7699cdcc3d31905fad746cde0fe706d2efb6b29eb52900dfb29"
+"itunes_id": 1591302173,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/f4/25/cc/f425cc48-7253-a5a2-5d89-7bf5ed310917/mzaf_10116433367970838214.plus.aac.p.m4a"
 },
 {
 "name": "Let It Happen - Soulwax Remix",
@@ -486,6 +485,7 @@
 "camelot": "12A",
 "duration": 557,
 "popularity": 58,
+"itunes_id": 1440876460,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/74/e7/b4/74e7b4ed-8603-568d-e5a9-dadd3d15bea2/mzaf_6752014349109639349.plus.aac.p.m4a"
 },
 {
@@ -507,7 +507,8 @@
 "camelot": "11B",
 "duration": 176,
 "popularity": 72,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/0/2/5/0/025aabc48262d4b583867907d0a7a8d7.mp3?hdnea=exp=1784743012~acl=/api/1/1/0/2/5/0/025aabc48262d4b583867907d0a7a8d7.mp3*~data=user_id=0,application_id=42~hmac=c5fe0837ece06bb00ad32d8636137d342c586b64fc31ee34aa264d0f9225e9f5"
+"itunes_id": 1837542478,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/de/c8/d9/dec8d9f6-c271-b0b1-ad0e-4724d09b8fb3/mzaf_18196396701721726949.plus.aac.p.m4a"
 },
 {
 "name": "When It Kicks",
@@ -528,6 +529,7 @@
 "camelot": "12A",
 "duration": 201,
 "popularity": 52,
+"itunes_id": 1867442532,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f5/f9/6c/f5f96ca7-3054-0289-6f96-d9f9236ca3e2/mzaf_5458768668522293533.plus.aac.p.m4a"
 },
 {
@@ -549,6 +551,7 @@
 "camelot": "4B",
 "duration": 212,
 "popularity": 60,
+"itunes_id": 1841935234,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5d/3e/c8/5d3ec8d6-04ad-a990-6135-96021be0e9d5/mzaf_4884052416659663062.plus.aac.p.m4a"
 },
 {
@@ -570,6 +573,7 @@
 "camelot": "3A",
 "duration": 194,
 "popularity": 60,
+"itunes_id": 1837264988,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d7/2e/5c/d72e5c61-4ded-88f1-0c26-8285dc8a59bf/mzaf_8164606080039283682.plus.aac.p.m4a"
 },
 {
@@ -591,7 +595,8 @@
 "camelot": "9B",
 "duration": 224,
 "popularity": 65,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/a/7/0/8a7fcb6b64ad34ddbd13e812e847e083.mp3?hdnea=exp=1784743019~acl=/api/1/1/8/a/7/0/8a7fcb6b64ad34ddbd13e812e847e083.mp3*~data=user_id=0,application_id=42~hmac=ac073a22432c168a32822b1b59e3435ab6ede3cada690ab813ce4503e38581cc"
+"itunes_id": 1833466661,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a9/ae/42/a9ae427c-0833-ae9e-dc43-6309cee85afd/mzaf_14499329800796036511.plus.aac.p.m4a"
 },
 {
 "name": "KARMA",
@@ -612,6 +617,7 @@
 "camelot": "4B",
 "duration": 142,
 "popularity": 31,
+"itunes_id": 1781182797,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/43/b5/1e/43b51e01-dd62-ff42-cf0e-55f91537f8f3/mzaf_7664148847026927635.plus.aac.p.m4a"
 },
 {
@@ -633,7 +639,8 @@
 "camelot": "8A",
 "duration": 197,
 "popularity": 67,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/6/0/0/160ccd3b5f5627e56bdfc229e7ca518d.mp3?hdnea=exp=1784743021~acl=/api/1/1/1/6/0/0/160ccd3b5f5627e56bdfc229e7ca518d.mp3*~data=user_id=0,application_id=42~hmac=df3f46da32ab4249005969d63a4225a9272347d1149ea753413479c62b034681"
+"itunes_id": 1775693513,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c9/69/84/c9698489-56a8-c525-df82-9e3b894e4f76/mzaf_14994144617596771915.plus.aac.p.m4a"
 },
 {
 "name": "Sweet Release",
@@ -654,7 +661,8 @@
 "camelot": "6A",
 "duration": 226,
 "popularity": 69,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/5/a/a/0/5aa94fa87e88653d347ff55cc1033df9.mp3?hdnea=exp=1784743023~acl=/api/1/1/5/a/a/0/5aa94fa87e88653d347ff55cc1033df9.mp3*~data=user_id=0,application_id=42~hmac=51e2a2722a2435ca8d92f50fa55311cac3eea23290f54680d38ec438a1d4e4e6"
+"itunes_id": 1777768450,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/96/be/a8/96bea89c-5ee1-12f0-1c26-d39ba0e1baaa/mzaf_9868910764644717031.plus.aac.p.m4a"
 },
 {
 "name": "I Got Feelings",
@@ -675,7 +683,8 @@
 "camelot": "3B",
 "duration": 153,
 "popularity": 62,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/2/8/a/0/28abaa95184c6883180c7c9564f0d7f6.mp3?hdnea=exp=1784743023~acl=/api/1/1/2/8/a/0/28abaa95184c6883180c7c9564f0d7f6.mp3*~data=user_id=0,application_id=42~hmac=5119182ddf3afd02d04855bb7dd58086bfaff3be6abc0f133157693dd5b455e4"
+"itunes_id": 1807120460,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2d/18/b9/2d18b952-b78a-3636-b5f5-b61cf729d3f4/mzaf_8548016497001309441.plus.aac.p.m4a"
 },
 {
 "name": "RVN (Raven)",
@@ -696,6 +705,7 @@
 "camelot": "4B",
 "duration": 173,
 "popularity": 49,
+"itunes_id": 1840745875,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ed/b3/11/edb31179-bae8-3c06-5db3-72b88cdfea37/mzaf_10100199797762512342.plus.aac.p.m4a"
 },
 {
@@ -717,7 +727,8 @@
 "camelot": "3B",
 "duration": 227,
 "popularity": 28,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/0/0/1/0/00100cdffdf7527b6891bce7fe62ff4b.mp3?hdnea=exp=1784743025~acl=/api/1/1/0/0/1/0/00100cdffdf7527b6891bce7fe62ff4b.mp3*~data=user_id=0,application_id=42~hmac=a9334de7fcec5c431840a776efe15a8c3c16b9eec655893435899572c6a0bd52"
+"itunes_id": 1756363185,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/be/92/92/be92920c-ec54-204e-2fce-63e39a3b4bfc/mzaf_5370411285382282114.plus.aac.p.m4a"
 },
 {
 "name": "Crush",
@@ -738,7 +749,8 @@
 "camelot": "4A",
 "duration": 181,
 "popularity": 51,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/0/b/0/10b46adfe4e9a0e24bda5fd5bb92bd1a.mp3?hdnea=exp=1784743027~acl=/api/1/1/1/0/b/0/10b46adfe4e9a0e24bda5fd5bb92bd1a.mp3*~data=user_id=0,application_id=42~hmac=b7998ed8ae3920da473eab06c7782ced867f6a69efac468ae1ae8bd9ab01ec96"
+"itunes_id": 1806212985,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3c/2d/e0/3c2de038-f716-ba12-8c84-b7df6c542482/mzaf_9708517415763448912.plus.aac.p.m4a"
 },
 {
 "name": "Blackberries",
@@ -759,7 +771,8 @@
 "camelot": "10A",
 "duration": 122,
 "popularity": 71,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/d/e/7/0/de7948b33ccbec9caeafd95c314d5b52.mp3?hdnea=exp=1784743028~acl=/api/1/1/d/e/7/0/de7948b33ccbec9caeafd95c314d5b52.mp3*~data=user_id=0,application_id=42~hmac=3590e688178f1cac5914f64f730fab2e42a32f031461a23510756b7305033415"
+"itunes_id": 1824462364,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/07/d0/d5/07d0d5aa-20bb-cd31-1d71-bf6f628b4456/mzaf_16123476377179281359.plus.aac.p.m4a"
 },
 {
 "name": "Feel You In My Mind",
@@ -780,6 +793,7 @@
 "camelot": "11B",
 "duration": 158,
 "popularity": 22,
+"itunes_id": 1805358431,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/86/c3/ad/86c3ad16-a56d-c859-0c74-39a14bcb2a3c/mzaf_15055455629627542212.plus.aac.p.m4a"
 },
 {
@@ -801,28 +815,8 @@
 "camelot": "6A",
 "duration": 203,
 "popularity": 33,
+"itunes_id": 1783970435,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ab/0a/c7/ab0ac754-369c-5081-840e-60ee6e516971/mzaf_16005389893597984247.plus.aac.p.m4a"
-},
-{
-"name": "TOXIC",
-"artist": "Roddy Lima, ATIANA",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/c48a0d5820a45b102ef0acfd57aebe58/1000x1000-000000-80-0-0.jpg",
-"bpm": 128,
-"bpm_source": "soundnet",
-"energy": 86,
-"mood": 28,
-"danceability": 73,
-"acousticness": 0,
-"instrumentalness": 87,
-"speechiness": 4,
-"loudness": -7,
-"liveness": 38,
-"key": "C",
-"camelot": "8B",
-"duration": 219,
-"popularity": 37,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/4/9/2/0/49224142f265939939b9487733c56c83.mp3?hdnea=exp=1784743032~acl=/api/1/1/4/9/2/0/49224142f265939939b9487733c56c83.mp3*~data=user_id=0,application_id=42~hmac=38e9414a79090dd91e582291e215033d58cdb7af3d3eb3d0e273faa9a858d26f"
 },
 {
 "name": "Done Searching",
@@ -843,6 +837,7 @@
 "camelot": "1B",
 "duration": 169,
 "popularity": 43,
+"itunes_id": 1846575969,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1b/c0/c3/1bc0c37a-7636-25b6-1c37-ee12cdc4139f/mzaf_5799974115241602886.plus.aac.p.m4a"
 },
 {
@@ -864,6 +859,7 @@
 "camelot": "9A",
 "duration": 189,
 "popularity": 47,
+"itunes_id": 1853897141,
 "preview_url": null
 },
 {
@@ -885,6 +881,7 @@
 "camelot": "9A",
 "duration": 171,
 "popularity": 72,
+"itunes_id": 1843741205,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/50/73/fc/5073fcb0-d23b-37fa-c3e0-171f52539d98/mzaf_3985688520394177986.plus.aac.p.m4a"
 },
 {
@@ -906,7 +903,8 @@
 "camelot": "3B",
 "duration": 299,
 "popularity": 28,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/2/b/9/0/2b9fb039d83786529d66b22edf3d5f1b.mp3?hdnea=exp=1784743038~acl=/api/1/1/2/b/9/0/2b9fb039d83786529d66b22edf3d5f1b.mp3*~data=user_id=0,application_id=42~hmac=4d9dedf003d57335761e3725b1b5037996e1ce915d58bdc33064c0800979f1c4"
+"itunes_id": 1756363438,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/76/67/ba/7667bad1-abab-274d-9f30-248bbd30b80e/mzaf_7176012061111320830.plus.aac.p.m4a"
 },
 {
 "name": "Is Everybody Having Fun? (feat. rhys from the sticks)",
@@ -948,7 +946,8 @@
 "camelot": "11A",
 "duration": 212,
 "popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/4/7/d/0/47d8b9fee1365722598cea862401051f.mp3?hdnea=exp=1784743040~acl=/api/1/1/4/7/d/0/47d8b9fee1365722598cea862401051f.mp3*~data=user_id=0,application_id=42~hmac=5c1c5bea992f19210e95943d9a66fb7dc2103f769bf4099b9876cdfb8cae42f4"
+"itunes_id": 1733083631,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c8/ea/eb/c8eaeb2a-bf39-10b5-e4e7-6f6760dbb090/mzaf_16816489487066393761.plus.aac.p.m4a"
 },
 {
 "name": "London's On Fire",
@@ -969,6 +968,7 @@
 "camelot": "11B",
 "duration": 179,
 "popularity": 63,
+"itunes_id": 1818813100,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ad/ed/3f/aded3f74-06d0-5f31-e178-b6892ff2d9bc/mzaf_8828122019578348499.plus.aac.p.m4a"
 },
 {
@@ -990,6 +990,7 @@
 "camelot": "2B",
 "duration": 218,
 "popularity": 50,
+"itunes_id": 1784005027,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f7/c0/8a/f7c08a1b-e2c3-645c-39ca-1369f8a95883/mzaf_14895939524763239951.plus.aac.p.m4a"
 },
 {
@@ -1011,6 +1012,7 @@
 "camelot": "4B",
 "duration": 162,
 "popularity": 41,
+"itunes_id": 1854233797,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/80/ab/e1/80abe190-7f3d-9dee-f6c0-077437fce84a/mzaf_7649625785261224888.plus.aac.p.m4a"
 },
 {
@@ -1032,7 +1034,8 @@
 "camelot": "11B",
 "duration": 176,
 "popularity": 51,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/7/9/0/e790cc55340f0aac078eb8db16333e57.mp3?hdnea=exp=1784743044~acl=/api/1/1/e/7/9/0/e790cc55340f0aac078eb8db16333e57.mp3*~data=user_id=0,application_id=42~hmac=6e0e62136cb4a1ac5aa36601bc7bec09be1d2c222f7cf4b5c900228b1f58d6e2"
+"itunes_id": 1840245743,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c8/e5/f2/c8e5f202-70b1-5366-0d7e-916696ef3b79/mzaf_14666476255961408023.plus.aac.p.m4a"
 },
 {
 "name": "Lights Out - Ghastly Remix",
@@ -1053,28 +1056,8 @@
 "camelot": "3B",
 "duration": 204,
 "popularity": 42,
+"itunes_id": 1385549871,
 "preview_url": null
-},
-{
-"name": "miserable all the time",
-"artist": "rad cat",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/b9c6d1ec1f2fa7f758fb1ee816c5231a/1000x1000-000000-80-0-0.jpg",
-"bpm": 150,
-"bpm_source": "soundnet",
-"energy": 83,
-"mood": 38,
-"danceability": 52,
-"acousticness": 0,
-"instrumentalness": 0,
-"speechiness": 8,
-"loudness": -4,
-"liveness": 17,
-"key": "Ab",
-"camelot": "4B",
-"duration": 186,
-"popularity": 54,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/0/c/1/0/0c1d688d36038daeb7d097e6be8cd526.mp3?hdnea=exp=1784743047~acl=/api/1/1/0/c/1/0/0c1d688d36038daeb7d097e6be8cd526.mp3*~data=user_id=0,application_id=42~hmac=11b1cce86d126a9b4e85d5bcc3bde4e8469f0425c84c15618ff50b9fb02e48d5"
 },
 {
 "name": "Take Your Places",
@@ -1095,6 +1078,7 @@
 "camelot": "10B",
 "duration": 237,
 "popularity": 56,
+"itunes_id": 1843869980,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/54/2e/6d/542e6d62-c800-2f10-99e1-d195d49a4d69/mzaf_7709949212366083580.plus.aac.p.m4a"
 },
 {
@@ -1116,7 +1100,8 @@
 "camelot": "4A",
 "duration": 225,
 "popularity": 48,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/7/b/0/77be9855be4509bf344f51d7bd8787eb.mp3?hdnea=exp=1784743050~acl=/api/1/1/7/7/b/0/77be9855be4509bf344f51d7bd8787eb.mp3*~data=user_id=0,application_id=42~hmac=71c1cc5253390affddc2ae0ce7b76286de0277e092d253d395135ee035d34ab3"
+"itunes_id": 1827377719,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/47/c8/cc/47c8cc56-1f17-607b-a4fc-a14589d8a3ee/mzaf_10300861410857010852.plus.aac.p.m4a"
 },
 {
 "name": "I Wanna Go - John Summit Remix",
@@ -1137,7 +1122,8 @@
 "camelot": "7A",
 "duration": 163,
 "popularity": 75,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/8/9/0/189d4a7ebfa7ab632eb4d57a33ab438a.mp3?hdnea=exp=1784743052~acl=/api/1/1/1/8/9/0/189d4a7ebfa7ab632eb4d57a33ab438a.mp3*~data=user_id=0,application_id=42~hmac=8910a2e8ba06b6810a775cd16b8d9dcedaffe968b16ef75aba50245f970ecd99"
+"itunes_id": 1845245757,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/22/88/5d/22885d2a-9957-2c5a-60eb-e94991036545/mzaf_5061382231268200629.plus.aac.p.m4a"
 },
 {
 "name": "YKSI",
@@ -1158,7 +1144,8 @@
 "camelot": "8B",
 "duration": 233,
 "popularity": 50,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/e/5/0/1e5bf4185e590be7da4056a252fd6691.mp3?hdnea=exp=1784743056~acl=/api/1/1/1/e/5/0/1e5bf4185e590be7da4056a252fd6691.mp3*~data=user_id=0,application_id=42~hmac=6939e275dd1e9197528dd8a0dfcb06fa3ab3278382f1ac11f13ed9692aef9308"
+"itunes_id": 1798152496,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/43/98/1b/43981bdf-74b0-6579-155f-d2b4d268ef77/mzaf_4614453598136443026.plus.aac.p.m4a"
 },
 {
 "name": "Antidote - Belgium Edit",
@@ -1179,28 +1166,8 @@
 "camelot": "3B",
 "duration": 205,
 "popularity": 39,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/1/e/0/c1e641245cfb170e767a26f366990df8.mp3?hdnea=exp=1784743058~acl=/api/1/1/c/1/e/0/c1e641245cfb170e767a26f366990df8.mp3*~data=user_id=0,application_id=42~hmac=0e712888551ba58d0e5456986df1af8c3f44a1b94ec195db99a7f64a611f5e55"
-},
-{
-"name": "LIGHTS GO OUT",
-"artist": "John Summit",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/1eed2d1251d0b7620ad786f7cd273613/1000x1000-000000-80-0-0.jpg",
-"bpm": 144,
-"bpm_source": "soundnet",
-"energy": 98,
-"mood": 4,
-"danceability": 56,
-"acousticness": 0,
-"instrumentalness": 13,
-"speechiness": 4,
-"loudness": -5,
-"liveness": 16,
-"key": "C#",
-"camelot": "12A",
-"duration": 158,
-"popularity": 69,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/b/c/0/1bce7817d7f8dbe6554b767f0ec0e555.mp3?hdnea=exp=1784743058~acl=/api/1/1/1/b/c/0/1bce7817d7f8dbe6554b767f0ec0e555.mp3*~data=user_id=0,application_id=42~hmac=d05b869dbb51fa32e47dced421c315978cd96f8bb55bb89f39635e2c761d330a"
+"itunes_id": 6798782152,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/97/c1/73/97c173c9-6dd7-940a-606e-c6c56a8fb43e/mzaf_1500796033146697221.plus.aac.p.m4a"
 },
 {
 "name": "Misbehave",
@@ -1221,7 +1188,8 @@
 "camelot": "8B",
 "duration": 224,
 "popularity": 58,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/7/1/0/171d862fa09efabb4d5cff671ddbbab7.mp3?hdnea=exp=1784743060~acl=/api/1/1/1/7/1/0/171d862fa09efabb4d5cff671ddbbab7.mp3*~data=user_id=0,application_id=42~hmac=0f1e77a221cd6749d4338916ef7bd5efc0657ed69a046594d480f7cac4552968"
+"itunes_id": 1859630128,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/93/98/77/939877d4-5117-5347-e4f0-c431f07239f8/mzaf_17740216434720426414.plus.aac.p.m4a"
 },
 {
 "name": "LICK IT",
@@ -1242,7 +1210,8 @@
 "camelot": "11B",
 "duration": 212,
 "popularity": 42,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/1/8/0/118d3669731fbdcd46a1aeb23f11c779.mp3?hdnea=exp=1784743060~acl=/api/1/1/1/1/8/0/118d3669731fbdcd46a1aeb23f11c779.mp3*~data=user_id=0,application_id=42~hmac=ff078c3deb61a45ce45fc8d5706e9f39ec584526ccbd169e03d344222ddbb4be"
+"itunes_id": 1862933166,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c5/78/5c/c5785cb2-9e06-e3db-c883-e8ec12ed814e/mzaf_16652323348789103358.plus.aac.p.m4a"
 },
 {
 "name": "The Answer",
@@ -1263,7 +1232,8 @@
 "camelot": "3B",
 "duration": 220,
 "popularity": 50,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/9/6/1/0/96125c0f82a95c3b227f0aee7c745ae4.mp3?hdnea=exp=1784743062~acl=/api/1/1/9/6/1/0/96125c0f82a95c3b227f0aee7c745ae4.mp3*~data=user_id=0,application_id=42~hmac=ed54b706012c8a81ad6cf8eec294c7dfc685bc0a1f1009ea0a408e2c6c95e859"
+"itunes_id": 1874670383,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9c/8e/47/9c8e47eb-1f7f-659a-7638-d671e1978d30/mzaf_4547179624187356613.plus.aac.p.m4a"
 },
 {
 "name": "Dangerous",
@@ -1284,7 +1254,8 @@
 "camelot": "8B",
 "duration": 232,
 "popularity": 53,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/5/b/0/15b1a2bdcb101356cb9a69dc1bfac100.mp3?hdnea=exp=1784743062~acl=/api/1/1/1/5/b/0/15b1a2bdcb101356cb9a69dc1bfac100.mp3*~data=user_id=0,application_id=42~hmac=fcf3afa1fd3330843fd04441b859ec76020e9dd5ce5bb7d31fa35d551b7253ae"
+"itunes_id": 1844899630,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1f/3b/e1/1f3be12d-4147-f9ec-db16-77e656830c87/mzaf_15581644259757563868.plus.aac.p.m4a"
 },
 {
 "name": "Losing My Mind",
@@ -1305,7 +1276,8 @@
 "camelot": "3B",
 "duration": 178,
 "popularity": 34,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/9/8/e/0/98efa6e27f4bc4293b34ce134929aafb.mp3?hdnea=exp=1784743064~acl=/api/1/1/9/8/e/0/98efa6e27f4bc4293b34ce134929aafb.mp3*~data=user_id=0,application_id=42~hmac=f7748143cd125fe72c379bdefd12fdfd2f4a1b43fdccb54a3ec959450b57f68a"
+"itunes_id": 1814734285,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/30/0d/63/300d63cb-d232-d5df-34b0-6041ed6cb8cc/mzaf_11849863849759383250.plus.aac.p.m4a"
 },
 {
 "name": "My Mind",
@@ -1326,7 +1298,8 @@
 "camelot": "4B",
 "duration": 178,
 "popularity": 48,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/1/d/0/81d0acaa238cdafc0869ba6910706b0d.mp3?hdnea=exp=1784743064~acl=/api/1/1/8/1/d/0/81d0acaa238cdafc0869ba6910706b0d.mp3*~data=user_id=0,application_id=42~hmac=f9e7d8dda576894192d607addcfb7a554a071f8ba764abd8e9739b51a49e3255"
+"itunes_id": 1710258416,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fc/7f/02/fc7f0257-7aa0-361e-cecb-fd401398b1e4/mzaf_1267354039449101542.plus.aac.p.m4a"
 },
 {
 "name": "Green Light",
@@ -1347,7 +1320,8 @@
 "camelot": "11B",
 "duration": 187,
 "popularity": 42,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/d/2/e/0/d2e16c373e1b1f6f19a08bd814c49fba.mp3?hdnea=exp=1784743066~acl=/api/1/1/d/2/e/0/d2e16c373e1b1f6f19a08bd814c49fba.mp3*~data=user_id=0,application_id=42~hmac=ac9c877713f3273114529a6f342f274a18a98f99450afcd13f8dd6f4b829d269"
+"itunes_id": 1872724504,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c2/55/cd/c255cdce-c62c-8178-8b52-e093a03775d2/mzaf_4075975020506563123.plus.aac.p.m4a"
 },
 {
 "name": "Beautiful Places",
@@ -1368,6 +1342,7 @@
 "camelot": "9A",
 "duration": 179,
 "popularity": 69,
+"itunes_id": 1876326643,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a0/e3/c6/a0e3c6c2-8b37-cbd1-6277-46e39e67a21a/mzaf_3464876870361603107.plus.aac.p.m4a"
 },
 {
@@ -1389,7 +1364,8 @@
 "camelot": "11A",
 "duration": 172,
 "popularity": 35,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/8/6/0/e86872df2621f601012d7cfd8c6d169b.mp3?hdnea=exp=1784743085~acl=/api/1/1/e/8/6/0/e86872df2621f601012d7cfd8c6d169b.mp3*~data=user_id=0,application_id=42~hmac=f5a3972e0c58c28bcf87cb7e2502a09e3b73a0286cdca36c357cb86da1cdb2f6"
+"itunes_id": 1878338589,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/9a/fd/ac/9afdacf4-9571-0057-dadb-9590c6f563b6/mzaf_5879194595357967626.plus.aac.p.m4a"
 },
 {
 "name": "Turn Up The Dose",
@@ -1410,7 +1386,8 @@
 "camelot": "10B",
 "duration": 173,
 "popularity": 58,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/e/8/0/ce8383a095940581378abcc78d698483.mp3?hdnea=exp=1784743086~acl=/api/1/1/c/e/8/0/ce8383a095940581378abcc78d698483.mp3*~data=user_id=0,application_id=42~hmac=1a7a28fdaddc67c3b86145d2b6232dc213142d193981c7ae71608c17d395cf07"
+"itunes_id": 1884364136,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/43/d9/b9/43d9b9dc-8fa6-010b-8113-54e818408d87/mzaf_15728195430558584864.plus.aac.p.m4a"
 },
 {
 "name": "FADE",
@@ -1431,7 +1408,8 @@
 "camelot": "12A",
 "duration": 178,
 "popularity": 66,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/1/f/0/c1f960bf33d185479b240c9803143fc6.mp3?hdnea=exp=1784743088~acl=/api/1/1/c/1/f/0/c1f960bf33d185479b240c9803143fc6.mp3*~data=user_id=0,application_id=42~hmac=3b06a685dff305cbd7fc941580532dd34d6b75ad057f9d71bb16a73b72f23525"
+"itunes_id": 1872514329,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0a/c3/0c/0ac30cf1-461f-7060-a77f-560b1a7dedb0/mzaf_12419006755943145510.plus.aac.p.m4a"
 },
 {
 "name": "She A Freak",
@@ -1452,7 +1430,8 @@
 "camelot": "3B",
 "duration": 168,
 "popularity": 54,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/5/f/d/0/5fdf399f6d9810a86bb2cf650158152c.mp3?hdnea=exp=1784743088~acl=/api/1/1/5/f/d/0/5fdf399f6d9810a86bb2cf650158152c.mp3*~data=user_id=0,application_id=42~hmac=eca9342a553cd2b9ebea66f8224ccce256ecf9a9c8a62a66d4655346ce961d3f"
+"itunes_id": 6763643422,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a0/0e/0e/a00e0e29-1332-2e11-60f4-729f21fa2387/mzaf_7968469918876220718.plus.aac.p.m4a"
 },
 {
 "name": "SHADES OF BLUE",
@@ -1473,6 +1452,7 @@
 "camelot": "8B",
 "duration": 203,
 "popularity": 72,
+"itunes_id": 1874015488,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/38/d5/f3/38d5f3ec-a380-c730-e731-1993d8ce8b8c/mzaf_15410608648678822607.plus.aac.p.m4a"
 },
 {
@@ -1494,7 +1474,8 @@
 "camelot": "4B",
 "duration": 188,
 "popularity": 74,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/7/8/0/7780188fa0956ee631ee02a8da1572c6.mp3?hdnea=exp=1784743090~acl=/api/1/1/7/7/8/0/7780188fa0956ee631ee02a8da1572c6.mp3*~data=user_id=0,application_id=42~hmac=f3898abf012e0ea0056d4ffe813bd6aff83d2fd4eb55462e90391d372ba70d37"
+"itunes_id": 1874015494,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/a7/02/4ba702ac-51be-c305-7e53-9d77140a28c4/mzaf_6853509847168773396.plus.aac.p.m4a"
 },
 {
 "name": "ALL THE TIME",
@@ -1515,28 +1496,8 @@
 "camelot": "3B",
 "duration": 180,
 "popularity": 73,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/a/b/1/0/ab1b63b54aa99f64c026ccaf84decc8d.mp3?hdnea=exp=1784743092~acl=/api/1/1/a/b/1/0/ab1b63b54aa99f64c026ccaf84decc8d.mp3*~data=user_id=0,application_id=42~hmac=96c63649ae0b2bb1c67462779e19fc6e987d048638325ca820bb428583c1128f"
-},
-{
-"name": "palm of my hands - Odd Mob Remix",
-"artist": "John Summit, Odd Mob, venbee",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/7ceb3de73cb48660e93a7ebe5569bb99/1000x1000-000000-80-0-0.jpg",
-"bpm": 132,
-"bpm_source": "soundnet",
-"energy": 91,
-"mood": 55,
-"danceability": 82,
-"acousticness": 0,
-"instrumentalness": 8,
-"speechiness": 5,
-"loudness": -4,
-"liveness": 8,
-"key": "A#",
-"camelot": "3A",
-"duration": 204,
-"popularity": 64,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/5/5/0/7556d5caae28ea765f0a8bd05312647e.mp3?hdnea=exp=1784743094~acl=/api/1/1/7/5/5/0/7556d5caae28ea765f0a8bd05312647e.mp3*~data=user_id=0,application_id=42~hmac=e0cacba2591d4494cade8ea95f5c76984ec0038577cfdbdee37cd7e1f873d5c7"
+"itunes_id": 1874015652,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/99/d1/a9/99d1a946-89ca-b7bd-1bbb-c2dbb771048b/mzaf_3045649384921639875.plus.aac.p.m4a"
 },
 {
 "name": "SHADOWS",
@@ -1557,7 +1518,8 @@
 "camelot": "3A",
 "duration": 202,
 "popularity": 68,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/3/3/9/0/33926421fa90bb89a71cd1b8ae74630d.mp3?hdnea=exp=1784743094~acl=/api/1/1/3/3/9/0/33926421fa90bb89a71cd1b8ae74630d.mp3*~data=user_id=0,application_id=42~hmac=92880e23b1e42165f57556b148725e1969704451ce67ddfc3cfec16ed41e5ebc"
+"itunes_id": 1875373696,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0c/70/8f/0c708fa9-5a0a-3ba0-831b-a8174b91a71f/mzaf_18269218557912632203.plus.aac.p.m4a"
 },
 {
 "name": "MERTHER",
@@ -1578,6 +1540,7 @@
 "camelot": "8B",
 "duration": 189,
 "popularity": 68,
+"itunes_id": 1784012082,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3e/1e/88/3e1e88dd-6100-fc34-d7a7-1793baba0a2d/mzaf_12792326149843421097.plus.aac.p.m4a"
 },
 {
@@ -1599,6 +1562,7 @@
 "camelot": "10B",
 "duration": 202,
 "popularity": 47,
+"itunes_id": 1669378749,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/12/6f/79/126f791b-039f-1d11-be37-f4e2cac109e8/mzaf_14493641141752675350.plus.aac.p.m4a"
 },
 {
@@ -1620,28 +1584,8 @@
 "camelot": "10A",
 "duration": 298,
 "popularity": 59,
+"itunes_id": 1819924454,
 "preview_url": null
-},
-{
-"name": "No Broke Boys",
-"artist": "Disco Lines, Tinashe",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/87001d51243fd7164a02a74cb38e2e4c/1000x1000-000000-80-0-0.jpg",
-"bpm": 131,
-"bpm_source": "soundnet",
-"energy": 83,
-"mood": 96,
-"danceability": 77,
-"acousticness": 34,
-"instrumentalness": 11,
-"speechiness": 3,
-"loudness": -7,
-"liveness": 9,
-"key": "C#",
-"camelot": "12A",
-"duration": 164,
-"popularity": 93,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/9/8/1/0/98178ee4545d11da6f344c241716439c.mp3?hdnea=exp=1784742886~acl=/api/1/1/9/8/1/0/98178ee4545d11da6f344c241716439c.mp3*~data=user_id=0,application_id=42~hmac=c8718c09cc513c81789446f231d048d3f44622f6a488c17f7d15253a276a6f4b"
 },
 {
 "name": "Ease My Mind",
@@ -1662,6 +1606,7 @@
 "camelot": "1A",
 "duration": 192,
 "popularity": 67,
+"itunes_id": 1812723876,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c6/fd/32/c6fd32a2-971b-6feb-ecd8-58b73e8feb48/mzaf_12638400954545982155.plus.aac.p.m4a"
 },
 {
@@ -1683,6 +1628,7 @@
 "camelot": "8B",
 "duration": 227,
 "popularity": 68,
+"itunes_id": 1811404734,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e7/02/ae/e702ae81-bfe3-aaf9-0820-3b1cf46e606e/mzaf_7308582071607700996.plus.aac.p.m4a"
 },
 {
@@ -1704,6 +1650,7 @@
 "camelot": "6A",
 "duration": 150,
 "popularity": 54,
+"itunes_id": 1813214930,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e0/44/c9/e044c936-c4c9-ed0f-9aa6-e3bc761bf68a/mzaf_1039453313738460335.plus.aac.p.m4a"
 },
 {
@@ -1725,6 +1672,7 @@
 "camelot": "7A",
 "duration": 188,
 "popularity": 54,
+"itunes_id": 1568286177,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d0/9b/5c/d09b5c84-2b91-1cc7-b364-9f08300bc404/mzaf_18265573990342121428.plus.aac.p.m4a"
 },
 {
@@ -1746,6 +1694,7 @@
 "camelot": "12A",
 "duration": 166,
 "popularity": 52,
+"itunes_id": 1790193720,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0b/45/3e/0b453e76-3e6a-6a47-579d-d90806b255c2/mzaf_12582733820986586047.plus.aac.p.m4a"
 },
 {
@@ -1767,6 +1716,7 @@
 "camelot": "9B",
 "duration": 223,
 "popularity": 51,
+"itunes_id": 1814233562,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/fd/01/44/fd014482-3c0d-4273-5b05-7b0b5ddceedb/mzaf_12083107886264692861.plus.aac.p.m4a"
 },
 {
@@ -1788,6 +1738,7 @@
 "camelot": "11A",
 "duration": 231,
 "popularity": 54,
+"itunes_id": 1812723875,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fa/d9/ff/fad9ffae-4944-8d43-48fb-6fce40f9bf19/mzaf_6130818554948970991.plus.aac.p.m4a"
 },
 {
@@ -1809,6 +1760,7 @@
 "camelot": "1B",
 "duration": 180,
 "popularity": 46,
+"itunes_id": 1793173030,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/e9/02/a6/e902a6be-3196-624f-d2e9-74de0bf3db35/mzaf_15797347703224411442.plus.aac.p.m4a"
 },
 {
@@ -1830,6 +1782,7 @@
 "camelot": "3B",
 "duration": 189,
 "popularity": 54,
+"itunes_id": 1791526479,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5a/7b/53/5a7b53a5-94d3-e9b3-02df-78387afd098c/mzaf_136788825053024108.plus.aac.p.m4a"
 },
 {
@@ -1851,6 +1804,7 @@
 "camelot": "11A",
 "duration": 224,
 "popularity": 67,
+"itunes_id": 1810702937,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/61/46/9e/61469e90-4bb6-dbc8-f4ea-733b9cff382a/mzaf_13308563158422826022.plus.aac.p.m4a"
 },
 {
@@ -1872,6 +1826,7 @@
 "camelot": "12B",
 "duration": 217,
 "popularity": 51,
+"itunes_id": 1810703261,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ce/11/e8/ce11e8c9-2e94-252f-48e3-f6b775751cb0/mzaf_13244244890966047185.plus.aac.p.m4a"
 },
 {
@@ -1893,6 +1848,7 @@
 "camelot": "3A",
 "duration": 159,
 "popularity": 45,
+"itunes_id": 1813345086,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d4/fc/3f/d4fc3f45-fdcd-8462-2355-e7bde97290da/mzaf_16059230648261074174.plus.aac.p.m4a"
 },
 {
@@ -1914,6 +1870,7 @@
 "camelot": "9B",
 "duration": 275,
 "popularity": 73,
+"itunes_id": 1812646954,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/0d/23/9f/0d239f23-23b3-0523-a8f4-c732426ba40a/mzaf_15115796021472724157.plus.aac.p.m4a"
 },
 {
@@ -1935,6 +1892,7 @@
 "camelot": "11A",
 "duration": 236,
 "popularity": 49,
+"itunes_id": 1811659801,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5e/c0/20/5ec020fa-20c4-a44f-a7cc-f934c5164e89/mzaf_17434684166811978642.plus.aac.p.m4a"
 },
 {
@@ -1956,6 +1914,7 @@
 "camelot": "3B",
 "duration": 208,
 "popularity": 57,
+"itunes_id": 1809029089,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a7/90/3d/a7903ddb-e54d-9c49-502c-729a6de81790/mzaf_14987548894737159475.plus.aac.p.m4a"
 },
 {
@@ -1977,6 +1936,7 @@
 "camelot": "9A",
 "duration": 221,
 "popularity": 70,
+"itunes_id": 1803490125,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/2e/f6/dc2ef689-047c-3b21-2e3d-94e200cf9cb6/mzaf_1025966526992756327.plus.aac.p.m4a"
 },
 {
@@ -1998,28 +1958,8 @@
 "camelot": "10B",
 "duration": 203,
 "popularity": 60,
+"itunes_id": 1797889968,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b3/47/72/b3477220-28b5-4c0c-ad0f-7f1e9885e29a/mzaf_885364712861332915.plus.aac.p.m4a"
-},
-{
-"name": "Tennis Court - Flume Remix",
-"artist": "Lorde, Flume",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/a491a531758435888a0e29758fcd994b/1000x1000-000000-80-0-0.jpg",
-"bpm": 93,
-"bpm_source": "soundnet",
-"energy": 58,
-"mood": 26,
-"danceability": 54,
-"acousticness": 39,
-"instrumentalness": 0,
-"speechiness": 9,
-"loudness": -7,
-"liveness": 38,
-"key": "A",
-"camelot": "8A",
-"duration": 364,
-"popularity": 64,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/b/b/0/ebbe58faa17b16a563fc1610e8c1dc75.mp3?hdnea=exp=1784742910~acl=/api/1/1/e/b/b/0/ebbe58faa17b16a563fc1610e8c1dc75.mp3*~data=user_id=0,application_id=42~hmac=e66a37a5737fc91bb5140d2bb4bfd38ff80151af3c338b0cc32c9abdaf7a17d8"
 },
 {
 "name": "Food for the Soul",
@@ -2040,6 +1980,7 @@
 "camelot": "6A",
 "duration": 211,
 "popularity": 68,
+"itunes_id": 1670153824,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/16/e8/1a/16e81a50-0748-fe76-17e6-c1916a192d5c/mzaf_4081045274297705969.plus.aac.p.m4a"
 },
 {
@@ -2061,6 +2002,7 @@
 "camelot": "5B",
 "duration": 188,
 "popularity": 45,
+"itunes_id": 1719018354,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dd/4a/e7/dd4ae713-69f0-ee94-b683-885a2fd90882/mzaf_11667106341441895695.plus.aac.p.m4a"
 },
 {
@@ -2103,6 +2045,7 @@
 "camelot": "3A",
 "duration": 176,
 "popularity": 59,
+"itunes_id": 1792200514,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/37/49/6f/37496f2f-aa62-80fa-2702-c41be24998a2/mzaf_2475000019049196699.plus.aac.p.m4a"
 },
 {
@@ -2124,6 +2067,7 @@
 "camelot": "2B",
 "duration": 238,
 "popularity": 68,
+"itunes_id": 1789854625,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/39/6b/c6/396bc6d7-26f4-40b2-d47d-25ac27a59b1a/mzaf_7907687150975595342.plus.aac.p.m4a"
 },
 {
@@ -2145,6 +2089,7 @@
 "camelot": "7B",
 "duration": 185,
 "popularity": 34,
+"itunes_id": 1706084415,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/0f/4e/5c/0f4e5c31-3788-7617-7c73-27067cdadaba/mzaf_2052766577860379080.plus.aac.p.m4a"
 },
 {
@@ -2166,6 +2111,7 @@
 "camelot": "1A",
 "duration": 202,
 "popularity": 38,
+"itunes_id": 1774061303,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0c/45/7d/0c457d34-d5f8-d561-b05b-3fb60ab9e87a/mzaf_14501057209921551841.plus.aac.p.m4a"
 },
 {
@@ -2187,6 +2133,7 @@
 "camelot": "8B",
 "duration": 189,
 "popularity": 36,
+"itunes_id": 1763249512,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/59/c0/33/59c03356-6177-b6d3-ec47-ba0b1a488bf5/mzaf_7066027195417370296.plus.aac.p.m4a"
 },
 {
@@ -2208,6 +2155,7 @@
 "camelot": "9A",
 "duration": 165,
 "popularity": 41,
+"itunes_id": 6788478531,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/4f/3d/e3/4f3de3ab-55c6-459e-236b-bd5fde6cfad8/mzaf_3441585995041505430.plus.aac.p.m4a"
 },
 {
@@ -2229,6 +2177,7 @@
 "camelot": "3B",
 "duration": 203,
 "popularity": 64,
+"itunes_id": 1787190044,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/79/fa/79/79fa7916-d135-1661-81b4-bc778641f0f1/mzaf_10444667985722852827.plus.aac.p.m4a"
 },
 {
@@ -2250,6 +2199,7 @@
 "camelot": "9A",
 "duration": 175,
 "popularity": 68,
+"itunes_id": 1755664137,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5e/16/21/5e1621ec-66c7-fe3f-3b2f-fb97a4746393/mzaf_16067661967690874509.plus.aac.p.m4a"
 },
 {
@@ -2271,28 +2221,8 @@
 "camelot": "9B",
 "duration": 218,
 "popularity": 46,
+"itunes_id": 1784006644,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3f/bc/1d/3fbc1d61-d14e-201f-0732-ed9b2640d902/mzaf_16571759393507394865.plus.aac.p.m4a"
-},
-{
-"name": "Sex Sells - Extended Mix",
-"artist": "SIDEPIECE",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/b10d1fedc033175f6912a3d84cad91ec/1000x1000-000000-80-0-0.jpg",
-"bpm": 130,
-"bpm_source": "soundnet",
-"energy": 85,
-"mood": 75,
-"danceability": 79,
-"acousticness": 0,
-"instrumentalness": 87,
-"speechiness": 7,
-"loudness": -5,
-"liveness": 4,
-"key": "C#",
-"camelot": "3B",
-"duration": 267,
-"popularity": 23,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/9/8/0/198b77c1a2036724a819b6c8d98a55bf.mp3?hdnea=exp=1784742925~acl=/api/1/1/1/9/8/0/198b77c1a2036724a819b6c8d98a55bf.mp3*~data=user_id=0,application_id=42~hmac=7c4db1e56f9a1703ead874361d212f03e3f9a05ca77f712fb33d422dee69fa5d"
 },
 {
 "name": "Let's Go Dancing",
@@ -2313,7 +2243,8 @@
 "camelot": "10B",
 "duration": 228,
 "popularity": 46,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/3/5/0/e35df28580553cc712f5a98674e6e912.mp3?hdnea=exp=1784742926~acl=/api/1/1/e/3/5/0/e35df28580553cc712f5a98674e6e912.mp3*~data=user_id=0,application_id=42~hmac=938db65b784262fdeedc2e32478573495c74d30dadfbdae2e986a7a913bc9b43"
+"itunes_id": 1774538089,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c3/45/ec/c345ec48-7b73-fd54-c493-d22d2f76a951/mzaf_16643677608189159631.plus.aac.p.m4a"
 },
 {
 "name": "When I Push - Edit",
@@ -2334,6 +2265,7 @@
 "camelot": "9B",
 "duration": 214,
 "popularity": 55,
+"itunes_id": 1712532635,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/95/fa/51/95fa5142-2d03-f52f-48a5-91671645865c/mzaf_12842129459033189832.plus.aac.p.m4a"
 },
 {
@@ -2355,6 +2287,7 @@
 "camelot": "10B",
 "duration": 253,
 "popularity": 42,
+"itunes_id": 1767908841,
 "preview_url": null
 },
 {
@@ -2376,6 +2309,7 @@
 "camelot": "9B",
 "duration": 204,
 "popularity": 40,
+"itunes_id": 1686528195,
 "preview_url": null
 },
 {
@@ -2397,6 +2331,7 @@
 "camelot": "4A",
 "duration": 204,
 "popularity": 30,
+"itunes_id": 1528231032,
 "preview_url": null
 },
 {
@@ -2418,6 +2353,7 @@
 "camelot": "8A",
 "duration": 212,
 "popularity": 61,
+"itunes_id": 1756954112,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1f/6b/7d/1f6b7dc5-7fc9-1a30-d0ac-e2c81ab1fa57/mzaf_10240317281264891620.plus.aac.p.m4a"
 },
 {
@@ -2439,6 +2375,7 @@
 "camelot": "11B",
 "duration": 240,
 "popularity": 60,
+"itunes_id": 1719003437,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/d6/41/f3/d641f3fd-b102-70ff-4851-5de874e410e0/mzaf_10688445665605959721.plus.aac.p.m4a"
 },
 {
@@ -2460,7 +2397,8 @@
 "camelot": "7B",
 "duration": 215,
 "popularity": 57,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/f/1/0/cf1f4422336dba1fbf55175853c1ef2c.mp3?hdnea=exp=1784742934~acl=/api/1/1/c/f/1/0/cf1f4422336dba1fbf55175853c1ef2c.mp3*~data=user_id=0,application_id=42~hmac=55ae5562bc08d0f694e6ade8e605546cd94970e7c93413d67afa8c4936866088"
+"itunes_id": 1709999197,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d1/a6/e7/d1a6e71a-6448-eb7a-ca98-d284bbaa9898/mzaf_12436448331545431630.plus.aac.p.m4a"
 },
 {
 "name": "Sweet Disposition - John Summit & Silver Panda Remix",
@@ -2481,6 +2419,7 @@
 "camelot": "10A",
 "duration": 252,
 "popularity": 73,
+"itunes_id": 1782597728,
 "preview_url": null
 },
 {
@@ -2502,6 +2441,7 @@
 "camelot": "1B",
 "duration": 183,
 "popularity": 58,
+"itunes_id": 1736189945,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/69/a3/91/69a39160-ad8b-fdf6-0db0-5358776b2897/mzaf_5429655646086595016.plus.aac.p.m4a"
 },
 {
@@ -2523,6 +2463,7 @@
 "camelot": "6A",
 "duration": 172,
 "popularity": 72,
+"itunes_id": 1783998760,
 "preview_url": null
 },
 {
@@ -2544,6 +2485,7 @@
 "camelot": "4A",
 "duration": 218,
 "popularity": 49,
+"itunes_id": 1748171798,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/04/41/19/04411994-a1c1-ac3e-caf5-f25c2eb0dc12/mzaf_14582772231635573873.plus.aac.p.m4a"
 },
 {
@@ -2565,6 +2507,7 @@
 "camelot": "10A",
 "duration": 153,
 "popularity": 68,
+"itunes_id": 1650216423,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/50/9b/e1/509be1e6-a14c-d87d-685a-44620d75d820/mzaf_13680804011769119791.plus.aac.p.m4a"
 },
 {
@@ -2586,7 +2529,8 @@
 "camelot": "4A",
 "duration": 122,
 "popularity": 52,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/9/2/a/0/92a9d748243d4cf5aa0bc6747b9ab257.mp3?hdnea=exp=1784742940~acl=/api/1/1/9/2/a/0/92a9d748243d4cf5aa0bc6747b9ab257.mp3*~data=user_id=0,application_id=42~hmac=b0414de059aae658598116cfbd56f0e4063cd5e58e30c40ceff267e22ca2bf3d"
+"itunes_id": 1639956871,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ac/b0/08/acb008f7-13b2-02fb-5600-2bc18ae66abf/mzaf_2662317073074175163.plus.aac.p.m4a"
 },
 {
 "name": "Hypnotize",
@@ -2607,7 +2551,8 @@
 "camelot": "4A",
 "duration": 153,
 "popularity": 37,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/3/1/5/0/315e514a995f1078e8e876d50d58a23c.mp3?hdnea=exp=1784742940~acl=/api/1/1/3/1/5/0/315e514a995f1078e8e876d50d58a23c.mp3*~data=user_id=0,application_id=42~hmac=71e8b99c560207ed00941d0e767def29b1191f38908b22943ba2f30cd9eaff78"
+"itunes_id": 1744030898,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/66/16/cb/6616cb98-8bdb-0756-7ca5-7909eee40c64/mzaf_16576495948986224854.plus.aac.p.m4a"
 },
 {
 "name": "Zig Zag",
@@ -2628,28 +2573,8 @@
 "camelot": "8B",
 "duration": 254,
 "popularity": 39,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/3/7/0/737e68f776bb637544fb566a6a1c66df.mp3?hdnea=exp=1784742942~acl=/api/1/1/7/3/7/0/737e68f776bb637544fb566a6a1c66df.mp3*~data=user_id=0,application_id=42~hmac=6ac84f3e7591b93010166937c96f20de7cca7c9f684bc50375317b6912e32bee"
-},
-{
-"name": "The Rhythm of the Night",
-"artist": "Alesso",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/30/60/a6/3060a6f7-d643-2d53-32ad-4ecd494f8be3/24UMGIM30605.rgb.jpg/600x600bb.jpg",
-"bpm": 126,
-"bpm_source": "soundnet",
-"energy": 95,
-"mood": 13,
-"danceability": 61,
-"acousticness": 1,
-"instrumentalness": 22,
-"speechiness": 6,
-"loudness": -3,
-"liveness": 43,
-"key": "C",
-"camelot": "5A",
-"duration": 214,
-"popularity": 45,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/6/2/0/7622378575972da792fd80c299b0f204.mp3?hdnea=exp=1784742943~acl=/api/1/1/7/6/2/0/7622378575972da792fd80c299b0f204.mp3*~data=user_id=0,application_id=42~hmac=977bbe4645aa1b2ee9e616836e4b491e0b26f6f7fb70c2b8c316a77bdb088e3c"
+"itunes_id": 1744030894,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/30/0d/21/300d218a-4c8e-7908-9eaf-b8ffb89e5c10/mzaf_18115037534078929864.plus.aac.p.m4a"
 },
 {
 "name": "Say Yes To Heaven - Anyma Remix",
@@ -2670,6 +2595,7 @@
 "camelot": "11A",
 "duration": 222,
 "popularity": 64,
+"itunes_id": 1700465069,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/0f/e7/d4/0fe7d45a-5f83-f2a2-e66d-842e5575f816/mzaf_4152687668141241659.plus.aac.p.m4a"
 },
 {
@@ -2691,6 +2617,7 @@
 "camelot": "9B",
 "duration": 240,
 "popularity": 60,
+"itunes_id": 1694391518,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/59/7a/33/597a331e-5168-64da-3ab7-34c5bb80c65b/mzaf_8107322549430054863.plus.aac.p.m4a"
 },
 {
@@ -2712,6 +2639,7 @@
 "camelot": "6A",
 "duration": 221,
 "popularity": 63,
+"itunes_id": 1771956411,
 "preview_url": null
 },
 {
@@ -2733,6 +2661,7 @@
 "camelot": "6B",
 "duration": 189,
 "popularity": 64,
+"itunes_id": 1630235826,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview122/v4/29/d0/74/29d07400-8762-71f9-a504-2cfd74a00ff4/mzaf_18330345256158906406.plus.aac.p.m4a"
 },
 {
@@ -2754,6 +2683,7 @@
 "camelot": "10B",
 "duration": 156,
 "popularity": 54,
+"itunes_id": 1671005007,
 "preview_url": null
 },
 {
@@ -2796,28 +2726,8 @@
 "camelot": "8A",
 "duration": 140,
 "popularity": 73,
+"itunes_id": 1677669117,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/fd/66/dcfd66d5-a1d2-afa0-a9fb-b2b0eb9be600/mzaf_7743252031683685875.plus.aac.p.m4a"
-},
-{
-"name": "Stay",
-"artist": "FISHER",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/54/8c/f9/548cf905-67ec-60c8-1ffc-b894ecef8280/cover.jpg/600x600bb.jpg",
-"bpm": 128,
-"bpm_source": "soundnet",
-"energy": 97,
-"mood": 46,
-"danceability": 74,
-"acousticness": 2,
-"instrumentalness": 91,
-"speechiness": 13,
-"loudness": -6,
-"liveness": 10,
-"key": "C",
-"camelot": "5A",
-"duration": 166,
-"popularity": 74,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/8/f/0/c8ff7cbd509f87c39a17cf49a38622fa.mp3?hdnea=exp=1784742952~acl=/api/1/1/c/8/f/0/c8ff7cbd509f87c39a17cf49a38622fa.mp3*~data=user_id=0,application_id=42~hmac=b9413688360423faa1e80bac5fd1f7cbc6ec541b5c3ce4b3e93e8996b84a7a99"
 },
 {
 "name": "Miracle",
@@ -2838,6 +2748,7 @@
 "camelot": "3B",
 "duration": 166,
 "popularity": 60,
+"itunes_id": 1818382781,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/59/39/0f593929-0143-758e-5edd-f8c99bc9e34c/mzaf_10438719803558550415.plus.aac.p.m4a"
 },
 {
@@ -2859,70 +2770,8 @@
 "camelot": "2A",
 "duration": 185,
 "popularity": 61,
+"itunes_id": 1798464590,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/a3/43/b9/a343b961-46e0-1f3f-a882-801cc947533b/mzaf_11801079129665928283.plus.aac.p.m4a"
-},
-{
-"name": "Say My Name - Sub Focus Remix",
-"artist": "Morgan Seatree, Sub Focus",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/5891d2c6f64d3899860208dc8b3b95d4/1000x1000-000000-80-0-0.jpg",
-"bpm": 174,
-"bpm_source": "soundnet",
-"energy": 97,
-"mood": 28,
-"danceability": 44,
-"acousticness": 0,
-"instrumentalness": 3,
-"speechiness": 4,
-"loudness": -1,
-"liveness": 58,
-"key": "B",
-"camelot": "10A",
-"duration": 193,
-"popularity": 54,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/6/8/c/0/68c7b6807d9eb82389c6af7b008e66cb.mp3?hdnea=exp=1784757582~acl=/api/1/1/6/8/c/0/68c7b6807d9eb82389c6af7b008e66cb.mp3*~data=user_id=0,application_id=42~hmac=ee7df4242ba9cf0a611a841cf8863dc89d46503451bf7d12739da5a87757196b"
-},
-{
-"name": "Angel",
-"artist": "Dimension, Sub Focus, NGHTMRE, Mougleta",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/2a/65/59/2a6559c5-f4ef-daf0-8f2c-c4041ddc5252/5034644121000.jpg/600x600bb.jpg",
-"bpm": 174,
-"bpm_source": "soundnet",
-"energy": 95,
-"mood": 46,
-"danceability": 51,
-"acousticness": 22,
-"instrumentalness": 16,
-"speechiness": 5,
-"loudness": -1,
-"liveness": 13,
-"key": "C",
-"camelot": "5A",
-"duration": 182,
-"popularity": 52,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/a/5/0/7a5e7ad587614a0fc8f7b5ecfcf35e86.mp3?hdnea=exp=1784742955~acl=/api/1/1/7/a/5/0/7a5e7ad587614a0fc8f7b5ecfcf35e86.mp3*~data=user_id=0,application_id=42~hmac=f109dba6985e6ad853362b848665b202990ddd2c75517ebc9cc18c23f1d82db7"
-},
-{
-"name": "The Less I Know The Better",
-"artist": "Mau P",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/a0/9a/2c/a09a2ca3-a5a6-814b-0af7-640dc0aef0aa/091012682261.jpg/600x600bb.jpg",
-"bpm": 128,
-"bpm_source": "soundnet",
-"energy": 80,
-"mood": 95,
-"danceability": 75,
-"acousticness": 0,
-"instrumentalness": 65,
-"speechiness": 5,
-"loudness": -7,
-"liveness": 35,
-"key": "F#",
-"camelot": "11A",
-"duration": 176,
-"popularity": 72,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/9/0/8/0/908f23316cfced0a3d599153c8c407b6.mp3?hdnea=exp=1784742957~acl=/api/1/1/9/0/8/0/908f23316cfced0a3d599153c8c407b6.mp3*~data=user_id=0,application_id=42~hmac=fa56f3762979f08abef661c8d21071e406fd049d869c0748df34e2023430bf37"
 },
 {
 "name": "Dreamin (feat. Daya)",
@@ -2943,7 +2792,8 @@
 "camelot": "11A",
 "duration": 172,
 "popularity": 72,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/5/2/0/8520e304a5e620e9c88929aa788f49cf.mp3?hdnea=exp=1784742958~acl=/api/1/1/8/5/2/0/8520e304a5e620e9c88929aa788f49cf.mp3*~data=user_id=0,application_id=42~hmac=e8987c35402ff95d456446fa82d2908f000d7e71eb821dda6f11c13ca7a4e027"
+"itunes_id": 1793159120,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/cb/94/afcb9486-acf0-c1c2-770f-890a00dc5b2c/mzaf_18033440539244568517.plus.aac.p.m4a"
 },
 {
 "name": "The Last Goodbye",
@@ -2964,7 +2814,8 @@
 "camelot": "11B",
 "duration": 359,
 "popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/f/5/0/cf5c525fec7eda40499e4ecc9465c84f.mp3?hdnea=exp=1784742959~acl=/api/1/1/c/f/5/0/cf5c525fec7eda40499e4ecc9465c84f.mp3*~data=user_id=0,application_id=42~hmac=6f3b99f9a8197d55d23e4126fd292ddb70cf84405c6b691c70550db20280310b"
+"itunes_id": 1604505162,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bf/02/e0/bf02e087-986d-af99-57c3-75ee5a6296a1/mzaf_13642511158472230029.plus.aac.p.m4a"
 },
 {
 "name": "HEART ATTACK",
@@ -2985,6 +2836,7 @@
 "camelot": "11A",
 "duration": 210,
 "popularity": 56,
+"itunes_id": 1506713753,
 "preview_url": null
 },
 {
@@ -3006,7 +2858,8 @@
 "camelot": "11A",
 "duration": 158,
 "popularity": 65,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/b/3/9/0/b39bd6999e18b7cd17dd51feca04e253.mp3?hdnea=exp=1784742962~acl=/api/1/1/b/3/9/0/b39bd6999e18b7cd17dd51feca04e253.mp3*~data=user_id=0,application_id=42~hmac=b02b1b42ebf6a2fdd7bf52c3d0091050ec4fa33a2c7f85016d67395a0ef2ad7e"
+"itunes_id": 1787878535,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d7/d5/c2/d7d5c20f-ab88-127f-c14b-46930f3decb2/mzaf_3474470448190222681.plus.aac.p.m4a"
 },
 {
 "name": "Shiver - Cassian Remix",
@@ -3027,7 +2880,8 @@
 "camelot": "10B",
 "duration": 246,
 "popularity": 60,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/b/9/a/0/b9a49aea8121860b4ff7fcdbc1743a3e.mp3?hdnea=exp=1784742962~acl=/api/1/1/b/9/a/0/b9a49aea8121860b4ff7fcdbc1743a3e.mp3*~data=user_id=0,application_id=42~hmac=c5207d4461a8e1bec80699f86089b03ca45ee92b993f027c574544ea7d63347a"
+"itunes_id": 1746634589,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b2/75/6d/b2756da4-35fd-9384-3d41-56ce6557654d/mzaf_12056148816949914356.plus.aac.p.m4a"
 },
 {
 "name": "Stephanie - HNTR Remix",
@@ -3048,6 +2902,7 @@
 "camelot": "11A",
 "duration": 145,
 "popularity": 73,
+"itunes_id": 1791639249,
 "preview_url": null
 },
 {
@@ -3069,7 +2924,8 @@
 "camelot": "8B",
 "duration": 210,
 "popularity": 68,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/b/f/6/0/bf6403f2bd8697316d2a748810b103cc.mp3?hdnea=exp=1784742964~acl=/api/1/1/b/f/6/0/bf6403f2bd8697316d2a748810b103cc.mp3*~data=user_id=0,application_id=42~hmac=60e4da4c79d6f7f9a9bb8b21f8aceac27e40f22b3a2b9cd2df51a5c1c20596cc"
+"itunes_id": 1749336837,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/3b/c4/25/3bc4259c-7252-279a-da34-692a96b32b43/mzaf_2811841160494586355.plus.aac.p.m4a"
 },
 {
 "name": "Summertime Blues (feat. Nathan Nicholson)",
@@ -3090,6 +2946,7 @@
 "camelot": "12A",
 "duration": 251,
 "popularity": 64,
+"itunes_id": 1741634639,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/d9/a0/d2d9a07e-e3b1-2d55-1ab0-f1aa67ec4ab1/mzaf_14290434277893467845.plus.aac.p.m4a"
 },
 {
@@ -3111,6 +2968,7 @@
 "camelot": "9A",
 "duration": 238,
 "popularity": 56,
+"itunes_id": 1670528829,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/75/5b/2b/755b2b25-795d-d38b-24a9-328bac81373b/mzaf_2940606877584228.plus.aac.p.m4a"
 },
 {
@@ -3132,6 +2990,7 @@
 "camelot": "4B",
 "duration": 246,
 "popularity": 41,
+"itunes_id": 1506713762,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/41/85/80/41858090-0191-bb78-dc82-69dfba9871c6/mzaf_13685164825777399276.plus.aac.p.m4a"
 },
 {
@@ -3153,7 +3012,8 @@
 "camelot": "3B",
 "duration": 232,
 "popularity": 55,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/0/e/0/0/0e003dac3af92096d3233049adc51802.mp3?hdnea=exp=1784742968~acl=/api/1/1/0/e/0/0/0e003dac3af92096d3233049adc51802.mp3*~data=user_id=0,application_id=42~hmac=907622ab17b64834b44cfd838f84ee7646beb751521ff7b56b1bac38d979df31"
+"itunes_id": 1821679624,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/2c/ee/16/2cee16bc-2831-8e1a-8a8d-44eefeb6655a/mzaf_15775226181307261988.plus.aac.p.m4a"
 },
 {
 "name": "Something To Believe In",
@@ -3174,49 +3034,8 @@
 "camelot": "3B",
 "duration": 147,
 "popularity": 37,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/6/8/a/0/68a602ba11c96b142c9568ad1078e0c9.mp3?hdnea=exp=1784742970~acl=/api/1/1/6/8/a/0/68a602ba11c96b142c9568ad1078e0c9.mp3*~data=user_id=0,application_id=42~hmac=8ce3de6432268032ef58af3f31fcc0dbcf35482a0cb29905133c3e771059effd"
-},
-{
-"name": "My Love - Rework",
-"artist": "it's murph",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/bc/2f/afbc2f7a-356d-a956-edaf-c67a00e93bf4/196873357959.jpg/600x600bb.jpg",
-"bpm": 128,
-"bpm_source": "soundnet",
-"energy": 84,
-"mood": 88,
-"danceability": 88,
-"acousticness": 2,
-"instrumentalness": 2,
-"speechiness": 6,
-"loudness": -6,
-"liveness": 7,
-"key": "E",
-"camelot": "9A",
-"duration": 211,
-"popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/1/6/0/816172c266a3b13caf7bf1e494acc02d.mp3?hdnea=exp=1784742971~acl=/api/1/1/8/1/6/0/816172c266a3b13caf7bf1e494acc02d.mp3*~data=user_id=0,application_id=42~hmac=493ef2741063dbfd87f6b3523d8ab471a9c44baa76815904dedaeaf0b049a9b5"
-},
-{
-"name": "On & On",
-"artist": "Chris Lake, Yael Watchman",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4a/ea/34/4aea34d6-94a0-eedb-39b1-0c01564ad9f5/cover.jpg/600x600bb.jpg",
-"bpm": 129,
-"bpm_source": "soundnet",
-"energy": 85,
-"mood": 56,
-"danceability": 63,
-"acousticness": 9,
-"instrumentalness": 63,
-"speechiness": 4,
-"loudness": -7,
-"liveness": 10,
-"key": "A#",
-"camelot": "3A",
-"duration": 196,
-"popularity": 61,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/3/0/0/7307f7a1036d732877c44f4cecd1f679.mp3?hdnea=exp=1784742973~acl=/api/1/1/7/3/0/0/7307f7a1036d732877c44f4cecd1f679.mp3*~data=user_id=0,application_id=42~hmac=b744e10b44e3ae075249e5c01006f55081ab8adc47dabbe3e5d9b5235d990527"
+"itunes_id": 1808946121,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c3/8b/bd/c38bbda4-f3fc-6e0a-0b27-a80fe019f3ec/mzaf_10083446172675660633.plus.aac.p.m4a"
 },
 {
 "name": "Chemistry",
@@ -3237,49 +3056,8 @@
 "camelot": "6A",
 "duration": 231,
 "popularity": 47,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/5/f/6/0/5f6afad49affebd676b4598911a1f293.mp3?hdnea=exp=1784742974~acl=/api/1/1/5/f/6/0/5f6afad49affebd676b4598911a1f293.mp3*~data=user_id=0,application_id=42~hmac=40def0007ba20d4156a57459a89656458398d5aead8d7747940380196b966018"
-},
-{
-"name": "Psycho",
-"artist": "Chris Lake",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/9f/4c/ae/9f4caefa-e2b6-d9f5-518e-437390b4c76a/cover.jpg/600x600bb.jpg",
-"bpm": 126,
-"bpm_source": "soundnet",
-"energy": 96,
-"mood": 74,
-"danceability": 74,
-"acousticness": 0,
-"instrumentalness": 15,
-"speechiness": 21,
-"loudness": -6,
-"liveness": 77,
-"key": "C",
-"camelot": "8B",
-"duration": 130,
-"popularity": 39,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/0/6/0/e06ae612b90af95c4f9ca2d3113f2cf5.mp3?hdnea=exp=1784742976~acl=/api/1/1/e/0/6/0/e06ae612b90af95c4f9ca2d3113f2cf5.mp3*~data=user_id=0,application_id=42~hmac=5f4079a6eeb974d1c4e47fde8aeeb06b282cc6c9c6dc8b984857091e24e1f80f"
-},
-{
-"name": "Jungle",
-"artist": "Chris Lake, Black Lotus",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/4a/ea/34/4aea34d6-94a0-eedb-39b1-0c01564ad9f5/cover.jpg/600x600bb.jpg",
-"bpm": 129,
-"bpm_source": "soundnet",
-"energy": 89,
-"mood": 24,
-"danceability": 71,
-"acousticness": 0,
-"instrumentalness": 1,
-"speechiness": 4,
-"loudness": -5,
-"liveness": 25,
-"key": "C",
-"camelot": "8B",
-"duration": 182,
-"popularity": 44,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/7/f/b/0/7fbf69309bca83844a8f956902e2cccd.mp3?hdnea=exp=1784742976~acl=/api/1/1/7/f/b/0/7fbf69309bca83844a8f956902e2cccd.mp3*~data=user_id=0,application_id=42~hmac=40bf3b2b97ecf0ecc180c31f84b26ba5fcdd7860be6b4f00158047ef0b43aa5e"
+"itunes_id": 1807345159,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/69/d7/0f/69d70f9c-4746-99d7-3859-2593d71535bc/mzaf_13391132151238240818.plus.aac.p.m4a"
 },
 {
 "name": "Falling",
@@ -3300,6 +3078,7 @@
 "camelot": "10A",
 "duration": 251,
 "popularity": 47,
+"itunes_id": 1807345284,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/46/be/95/46be952d-0396-40d7-6fea-869cde7cf361/mzaf_11991343755878315925.plus.aac.p.m4a"
 },
 {
@@ -3321,6 +3100,7 @@
 "camelot": "3B",
 "duration": 156,
 "popularity": 42,
+"itunes_id": 1781550914,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d8/df/19/d8df197a-8478-9aa8-7f72-bae756114b5d/mzaf_636989079494124100.plus.aac.p.m4a"
 },
 {
@@ -3342,7 +3122,8 @@
 "camelot": "6A",
 "duration": 199,
 "popularity": 44,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/4/d/6/0/4d68541af43a1c1af4db8bcc309db0a8.mp3?hdnea=exp=1784742980~acl=/api/1/1/4/d/6/0/4d68541af43a1c1af4db8bcc309db0a8.mp3*~data=user_id=0,application_id=42~hmac=f834c3804590e1850ec639bdb5545e726e536e552d421a75cf6b61060b9eadf4"
+"itunes_id": 1824339513,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6e/2f/14/6e2f1466-8529-3039-b687-fbaa98cd2577/mzaf_12579609044619996605.plus.aac.p.m4a"
 },
 {
 "name": "Shadows",
@@ -3363,28 +3144,8 @@
 "camelot": "1B",
 "duration": 211,
 "popularity": 40,
+"itunes_id": 1824339514,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/bd/a6/ef/bda6ef01-7c1a-190e-f9ce-2370a7a22230/mzaf_5132855296635732062.plus.aac.p.m4a"
-},
-{
-"name": "Heavy",
-"artist": "Armin van Buuren, JOA",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/e1/78/0c/e1780ca6-fb50-49de-bfe6-9fa754c2b591/8718522556272.png/600x600bb.jpg",
-"bpm": 128,
-"bpm_source": "soundnet",
-"energy": 96,
-"mood": 50,
-"danceability": 67,
-"acousticness": 0,
-"instrumentalness": 0,
-"speechiness": 3,
-"loudness": -5,
-"liveness": 11,
-"key": "C#",
-"camelot": "12A",
-"duration": 171,
-"popularity": 59,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/d/2/1/0/d213b2171a308327d5dc13b15de4789c.mp3?hdnea=exp=1784742982~acl=/api/1/1/d/2/1/0/d213b2171a308327d5dc13b15de4789c.mp3*~data=user_id=0,application_id=42~hmac=57e6d3acbcf75e73b935a336cc91560dc785cb08e5675cdb286f4e0f8f6e5a07"
 },
 {
 "name": "Higher Power",
@@ -3405,7 +3166,8 @@
 "camelot": "3B",
 "duration": 187,
 "popularity": 57,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/f/9/7/0/f97792d471e054dd67e0c5b42d3ab2e1.mp3?hdnea=exp=1784742983~acl=/api/1/1/f/9/7/0/f97792d471e054dd67e0c5b42d3ab2e1.mp3*~data=user_id=0,application_id=42~hmac=4c903b3e13c9c6b00758628a31da8d9a9d3fdbaf99d74d8d72a5b7dae3dc0458"
+"itunes_id": 1825454091,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9f/b4/90/9fb49074-e8c4-9d12-4f7a-063d8cb54389/mzaf_13300672884577091562.plus.aac.p.m4a"
 }
 ]
 },
@@ -3433,6 +3195,7 @@
 "camelot": "2B",
 "duration": 284,
 "popularity": 60,
+"itunes_id": 1240362784,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/65/69/8a/65698ab1-2bc5-d219-0519-c7fe48094715/mzaf_11917564640761039806.plus.aac.p.m4a"
 },
 {
@@ -3454,6 +3217,7 @@
 "camelot": "3B",
 "duration": 140,
 "popularity": 71,
+"itunes_id": 1694793033,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/5a/84/4a/5a844a5e-886e-a567-bfdb-d5ea65c3a07d/mzaf_14272292222142595916.plus.aac.p.m4a"
 },
 {
@@ -3475,6 +3239,7 @@
 "camelot": "11B",
 "duration": 223,
 "popularity": 49,
+"itunes_id": 1881399794,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/8b/9d/16/8b9d162c-4af6-ff22-d30f-179d9714b9a7/mzaf_8488978002673295048.plus.aac.p.m4a"
 },
 {
@@ -3496,6 +3261,7 @@
 "camelot": "10A",
 "duration": 326,
 "popularity": 48,
+"itunes_id": 1440856739,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/5e/45/3b/5e453b9e-ebe3-3024-245d-2bccdc4eb113/mzaf_2065003838240820837.plus.aac.p.m4a"
 },
 {
@@ -3517,6 +3283,7 @@
 "camelot": "3B",
 "duration": 235,
 "popularity": 37,
+"itunes_id": 1881484284,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/34/f9/aa/34f9aa03-00ca-3352-c15c-2541341d5dd8/mzaf_12207995585223167865.plus.aac.p.m4a"
 },
 {
@@ -3538,6 +3305,7 @@
 "camelot": "8B",
 "duration": 299,
 "popularity": 36,
+"itunes_id": 1309360907,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c6/b4/71/c6b47178-b510-3a15-3e0c-30b2476ac873/mzaf_13721301722919496482.plus.aac.p.m4a"
 },
 {
@@ -3559,6 +3327,7 @@
 "camelot": "11A",
 "duration": 210,
 "popularity": 45,
+"itunes_id": 1738515002,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/95/26/9d/95269d06-8070-51d5-9922-c8f4e4eb2278/mzaf_6249494816131155256.plus.aac.p.m4a"
 },
 {
@@ -3580,6 +3349,7 @@
 "camelot": "12A",
 "duration": 258,
 "popularity": 51,
+"itunes_id": 1691753557,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fd/43/ed/fd43ed2d-74e2-87d4-ff27-6477ee3d5176/mzaf_9543414122750267469.plus.aac.p.m4a"
 },
 {
@@ -3601,6 +3371,7 @@
 "camelot": "12A",
 "duration": 468,
 "popularity": 86,
+"itunes_id": 1440838060,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/8d/60/fb/8d60fb3b-208b-70db-f712-801034be3130/mzaf_14872027621360090334.plus.aac.p.m4a"
 },
 {
@@ -3622,6 +3393,7 @@
 "camelot": "6B",
 "duration": 278,
 "popularity": 37,
+"itunes_id": 1691753558,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a4/71/55/a471557b-5f33-951f-b600-a27ebfe09905/mzaf_10539103585588959233.plus.aac.p.m4a"
 },
 {
@@ -3643,6 +3415,7 @@
 "camelot": "8A",
 "duration": 351,
 "popularity": 49,
+"itunes_id": 1181014188,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/75/b2/1f/75b21f17-75aa-975a-1b12-44292c6c7a84/mzaf_1529053728645723274.plus.aac.p.m4a"
 },
 {
@@ -3664,6 +3437,7 @@
 "camelot": "4A",
 "duration": 238,
 "popularity": 87,
+"itunes_id": 1497230972,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0f/17/d2/0f17d265-bd70-5e5d-ed9a-5f6404d5c700/mzaf_14698007820466225120.plus.aac.p.m4a"
 },
 {
@@ -3685,6 +3459,7 @@
 "camelot": "11A",
 "duration": 266,
 "popularity": 66,
+"itunes_id": 1724935211,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/53/a7/3e/53a73e8a-24a7-8bba-b811-33d4f2e3b7f9/mzaf_9117588754423005198.plus.aac.p.m4a"
 },
 {
@@ -3706,6 +3481,7 @@
 "camelot": "11A",
 "duration": 222,
 "popularity": 64,
+"itunes_id": 1700465069,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/0f/e7/d4/0fe7d45a-5f83-f2a2-e66d-842e5575f816/mzaf_4152687668141241659.plus.aac.p.m4a"
 },
 {
@@ -3727,6 +3503,7 @@
 "camelot": "8B",
 "duration": 318,
 "popularity": 45,
+"itunes_id": 1445174837,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/42/d9/ec/42d9ec15-2e37-a0dc-32b1-e08838ccfe74/mzaf_10501650513830123611.plus.aac.p.m4a"
 },
 {
@@ -3748,6 +3525,7 @@
 "camelot": "11A",
 "duration": 144,
 "popularity": 44,
+"itunes_id": 1685994383,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/72/be/cf/72becf02-668f-3fc8-a039-47f87f618352/mzaf_15031211714503636503.plus.aac.p.m4a"
 },
 {
@@ -3769,6 +3547,7 @@
 "camelot": "9B",
 "duration": 207,
 "popularity": 60,
+"itunes_id": 1724935860,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/64/4b/52/644b52e1-0a88-9183-aa60-c84c83551ed5/mzaf_7514125452588155926.plus.aac.p.m4a"
 },
 {
@@ -3790,6 +3569,7 @@
 "camelot": "8A",
 "duration": 319,
 "popularity": 80,
+"itunes_id": 1440838298,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d5/00/ab/d500abb1-1b9c-d89b-1d45-48f83a6dca0a/mzaf_1501859120987252739.plus.aac.p.m4a"
 },
 {
@@ -3811,6 +3591,7 @@
 "camelot": "7A",
 "duration": 193,
 "popularity": 80,
+"itunes_id": 1440826088,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/04/8d/5e/048d5ea2-23ac-d4dd-df19-66018f34f0c1/mzaf_13151557851119223445.plus.aac.p.m4a"
 },
 {
@@ -3832,49 +3613,8 @@
 "camelot": "9B",
 "duration": 255,
 "popularity": 75,
+"itunes_id": 1440838288,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/db/80/01/db8001a0-db05-178d-84fa-50a344cc467a/mzaf_9932328139236978997.plus.aac.p.m4a"
-},
-{
-"name": "Breathe Deeper",
-"artist": "Tame Impala",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/65/e3/e7/65e3e740-b69f-f5cb-f2e6-7dedb5265ac9/19UMGIM96748.rgb.jpg/600x600bb.jpg",
-"bpm": 105,
-"bpm_source": "soundnet",
-"energy": 85,
-"mood": 50,
-"danceability": 66,
-"acousticness": 2,
-"instrumentalness": 0,
-"speechiness": 3,
-"loudness": -5,
-"liveness": 17,
-"key": "B",
-"camelot": "10A",
-"duration": 373,
-"popularity": 74,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/6/f/5/0/6f5af7986eb9fe67d53b8d387f49c4ff.mp3?hdnea=exp=1784767947~acl=/api/1/1/6/f/5/0/6f5af7986eb9fe67d53b8d387f49c4ff.mp3*~data=user_id=0,application_id=42~hmac=02264c76c49bf0c07f7fa2d86ea36d2d9afd9f20fca58467240f6bdee06901f8"
-},
-{
-"name": "Yes I'm Changing",
-"artist": "Tame Impala",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/a8/2e/b4/a82eb490-f30a-a321-461a-0383c88fec95/15UMGIM23316.rgb.jpg/600x600bb.jpg",
-"bpm": 90,
-"bpm_source": "corrected",
-"energy": 61,
-"mood": 35,
-"danceability": 37,
-"acousticness": 11,
-"instrumentalness": 0,
-"speechiness": 3,
-"loudness": -7,
-"liveness": 8,
-"key": "C",
-"camelot": "8B",
-"duration": 271,
-"popularity": 78,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/6/1/d/0/61dbeb9b8059067d288580063c5b1dbe.mp3?hdnea=exp=1784767949~acl=/api/1/1/6/1/d/0/61dbeb9b8059067d288580063c5b1dbe.mp3*~data=user_id=0,application_id=42~hmac=fa4dcdbbf5082e28c50b3651c3254ccbb7ee5c9909b56daf00b17a1b943502ce"
 },
 {
 "name": "Nangs",
@@ -3895,6 +3635,7 @@
 "camelot": "8B",
 "duration": 108,
 "popularity": 76,
+"itunes_id": 1440838282,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/12/a6/43/12a64385-e1f4-7dd2-1fe5-4006de4b90ee/mzaf_14655934812983456958.plus.aac.p.m4a"
 },
 {
@@ -3916,6 +3657,7 @@
 "camelot": "3B",
 "duration": 241,
 "popularity": 41,
+"itunes_id": 1881365767,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/3c/7a/20/3c7a20eb-cffb-e7d9-8486-7df2e2ec40ed/mzaf_7400296812018162972.plus.aac.p.m4a"
 },
 {
@@ -3937,6 +3679,7 @@
 "camelot": "11A",
 "duration": 194,
 "popularity": 48,
+"itunes_id": 1612664567,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/be/43/b5/be43b5f3-c185-0280-8274-dbd8938903f4/mzaf_4425737101516302213.plus.aac.p.m4a"
 },
 {
@@ -3958,6 +3701,7 @@
 "camelot": "5A",
 "duration": 276,
 "popularity": 67,
+"itunes_id": 1724935688,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/84/19/cf/8419cf2c-bcab-46b4-9469-5ade4040f82d/mzaf_13217907909534837756.plus.aac.p.m4a"
 },
 {
@@ -3979,6 +3723,7 @@
 "camelot": "3A",
 "duration": 327,
 "popularity": 63,
+"itunes_id": 1679528052,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/14/82/7b/14827b57-ae8b-4ef5-0d14-39f4f2f9b5be/mzaf_11445108542971050831.plus.aac.p.m4a"
 },
 {
@@ -4000,112 +3745,8 @@
 "camelot": "2B",
 "duration": 235,
 "popularity": 54,
+"itunes_id": 1310443982,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/fb/85/4f/fb854f8a-08df-1e16-77e4-4de163bb854d/mzaf_8387312143676860654.plus.aac.p.m4a"
-},
-{
-"name": "A Moment Apart",
-"artist": "ODESZA",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/3d/2a/f3/3d2af348-220d-06fa-b20b-21dc339afc53/5054429135121.png/600x600bb.jpg",
-"bpm": 120,
-"bpm_source": "soundnet",
-"energy": 67,
-"mood": 8,
-"danceability": 41,
-"acousticness": 17,
-"instrumentalness": 69,
-"speechiness": 4,
-"loudness": -8,
-"liveness": 49,
-"key": "G",
-"camelot": "6A",
-"duration": 234,
-"popularity": 71,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/9/d/0/89d08017e502872140fa2eaa1e529654.mp3?hdnea=exp=1784767961~acl=/api/1/1/8/9/d/0/89d08017e502872140fa2eaa1e529654.mp3*~data=user_id=0,application_id=42~hmac=24e85f8135b083a53ca0134b9e1855b09156e806ed25155a41ced5de8ddf645e"
-},
-{
-"name": "Tennis Court - Flume Remix",
-"artist": "Lorde, Flume",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/a491a531758435888a0e29758fcd994b/1000x1000-000000-80-0-0.jpg",
-"bpm": 93,
-"bpm_source": "soundnet",
-"energy": 58,
-"mood": 26,
-"danceability": 54,
-"acousticness": 39,
-"instrumentalness": 0,
-"speechiness": 9,
-"loudness": -7,
-"liveness": 38,
-"key": "A",
-"camelot": "8A",
-"duration": 364,
-"popularity": 64,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/e/b/b/0/ebbe58faa17b16a563fc1610e8c1dc75.mp3?hdnea=exp=1784742910~acl=/api/1/1/e/b/b/0/ebbe58faa17b16a563fc1610e8c1dc75.mp3*~data=user_id=0,application_id=42~hmac=e66a37a5737fc91bb5140d2bb4bfd38ff80151af3c338b0cc32c9abdaf7a17d8"
-},
-{
-"name": "Sun Models",
-"artist": "ODESZA, Madelyn Grant",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4d/de/8d/4dde8d00-0be9-9362-a2f4-d8e99ae95956/5054429199703.png/600x600bb.jpg",
-"bpm": 120,
-"bpm_source": "soundnet",
-"energy": 49,
-"mood": 48,
-"danceability": 68,
-"acousticness": 18,
-"instrumentalness": 81,
-"speechiness": 8,
-"loudness": -9,
-"liveness": 9,
-"key": "G#",
-"camelot": "1A",
-"duration": 160,
-"popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/d/e/4/0/de4b113343f26db8322e4faf99ff0a87.mp3?hdnea=exp=1784767963~acl=/api/1/1/d/e/4/0/de4b113343f26db8322e4faf99ff0a87.mp3*~data=user_id=0,application_id=42~hmac=7562a281660ca0a24d016496943854aeac350b712c625ded8a2e2e5548707151"
-},
-{
-"name": "Bloom",
-"artist": "ODESZA",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/4d/de/8d/4dde8d00-0be9-9362-a2f4-d8e99ae95956/5054429199703.png/600x600bb.jpg",
-"bpm": 130,
-"bpm_source": "soundnet",
-"energy": 59,
-"mood": 9,
-"danceability": 55,
-"acousticness": 1,
-"instrumentalness": 86,
-"speechiness": 3,
-"loudness": -7,
-"liveness": 7,
-"key": "D",
-"camelot": "10B",
-"duration": 196,
-"popularity": 61,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/6/b/0/c6b71b5e17e3508e8c5b60646feab2ed.mp3?hdnea=exp=1784767964~acl=/api/1/1/c/6/b/0/c6b71b5e17e3508e8c5b60646feab2ed.mp3*~data=user_id=0,application_id=42~hmac=4db4539a7d6a68c48127f89b5f4af92f14f6a46eeb0c73abf6f9e8144174b833"
-},
-{
-"name": "Line Of Sight",
-"artist": "ODESZA, WYNNE, Mansionair",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/3d/2a/f3/3d2af348-220d-06fa-b20b-21dc339afc53/5054429135121.png/600x600bb.jpg",
-"bpm": 90,
-"bpm_source": "corrected",
-"energy": 73,
-"mood": 17,
-"danceability": 41,
-"acousticness": 4,
-"instrumentalness": 0,
-"speechiness": 18,
-"loudness": -6,
-"liveness": 19,
-"key": "Ab",
-"camelot": "4B",
-"duration": 236,
-"popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/a/7/0/ca7f1fe99c20a6aa8918671d46eab64d.mp3?hdnea=exp=1784767965~acl=/api/1/1/c/a/7/0/ca7f1fe99c20a6aa8918671d46eab64d.mp3*~data=user_id=0,application_id=42~hmac=fe2b56b495a6ae40f0bdad2104874352d3947220e2815dd036738aa2cb1bd253"
 },
 {
 "name": "Say My Name",
@@ -4126,6 +3767,7 @@
 "camelot": "11A",
 "duration": 263,
 "popularity": 63,
+"itunes_id": 897564278,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0e/68/68/0e68682d-6ea5-295a-41ca-45a74b74ff34/mzaf_17887767449282629509.plus.aac.p.m4a"
 },
 {
@@ -4147,6 +3789,7 @@
 "camelot": "4A",
 "duration": 239,
 "popularity": 77,
+"itunes_id": 1058740887,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/83/de/f2/83def296-5575-cb08-da49-334faa08e706/mzaf_15090672699771456122.plus.aac.p.m4a"
 },
 {
@@ -4168,6 +3811,7 @@
 "camelot": "10A",
 "duration": 344,
 "popularity": 55,
+"itunes_id": 1443763220,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/45/f5/0b/45f50b77-710b-4d0a-739a-1c1c1dc991df/mzaf_1263573715942593514.plus.aac.p.m4a"
 },
 {
@@ -4189,6 +3833,7 @@
 "camelot": "9A",
 "duration": 236,
 "popularity": 59,
+"itunes_id": 1750986750,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/5d/5d/39/5d5d39de-6254-f4e0-50ed-c4871fdd60c6/mzaf_14201725990397332939.plus.aac.p.m4a"
 },
 {
@@ -4210,6 +3855,7 @@
 "camelot": "6A",
 "duration": 211,
 "popularity": 68,
+"itunes_id": 1670153824,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/16/e8/1a/16e81a50-0748-fe76-17e6-c1916a192d5c/mzaf_4081045274297705969.plus.aac.p.m4a"
 },
 {
@@ -4231,6 +3877,7 @@
 "camelot": "10B",
 "duration": 277,
 "popularity": 48,
+"itunes_id": 1040142961,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1b/cf/f6/1bcff6c3-93c7-6123-7775-6d8abb133273/mzaf_4137815912857038857.plus.aac.p.m4a"
 },
 {
@@ -4252,6 +3899,7 @@
 "camelot": "8B",
 "duration": 232,
 "popularity": 63,
+"itunes_id": 1694791737,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/ff/d1/c9/ffd1c967-b1bc-116a-1215-2e9ed78c0913/mzaf_13427143084238552907.plus.aac.p.m4a"
 },
 {
@@ -4273,7 +3921,8 @@
 "camelot": "11B",
 "duration": 359,
 "popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/f/5/0/cf5c525fec7eda40499e4ecc9465c84f.mp3?hdnea=exp=1784742959~acl=/api/1/1/c/f/5/0/cf5c525fec7eda40499e4ecc9465c84f.mp3*~data=user_id=0,application_id=42~hmac=6f3b99f9a8197d55d23e4126fd292ddb70cf84405c6b691c70550db20280310b"
+"itunes_id": 1604505162,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/bf/02/e0/bf02e087-986d-af99-57c3-75ee5a6296a1/mzaf_13642511158472230029.plus.aac.p.m4a"
 },
 {
 "name": "IPlayYouListen",
@@ -4294,28 +3943,8 @@
 "camelot": "11B",
 "duration": 293,
 "popularity": 50,
+"itunes_id": 1755272715,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/ee/e7/35/eee735a8-afaf-1764-64e7-07d7728dcc62/mzaf_7272700526667004033.plus.aac.p.m4a"
-},
-{
-"name": "No Broke Boys",
-"artist": "Disco Lines, Tinashe",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/87001d51243fd7164a02a74cb38e2e4c/1000x1000-000000-80-0-0.jpg",
-"bpm": 131,
-"bpm_source": "soundnet",
-"energy": 83,
-"mood": 96,
-"danceability": 77,
-"acousticness": 34,
-"instrumentalness": 11,
-"speechiness": 3,
-"loudness": -7,
-"liveness": 9,
-"key": "C#",
-"camelot": "12A",
-"duration": 164,
-"popularity": 93,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/9/8/1/0/98178ee4545d11da6f344c241716439c.mp3?hdnea=exp=1784742886~acl=/api/1/1/9/8/1/0/98178ee4545d11da6f344c241716439c.mp3*~data=user_id=0,application_id=42~hmac=c8718c09cc513c81789446f231d048d3f44622f6a488c17f7d15253a276a6f4b"
 },
 {
 "name": "Without You",
@@ -4336,6 +3965,7 @@
 "camelot": "9B",
 "duration": 184,
 "popularity": 43,
+"itunes_id": 1755272204,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/34/da/7c/34da7c15-ee9b-28a3-61d2-a2a3ddacf327/mzaf_7811206729904803788.plus.aac.p.m4a"
 },
 {
@@ -4357,6 +3987,7 @@
 "camelot": "4B",
 "duration": 253,
 "popularity": 51,
+"itunes_id": 1612664563,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/54/63/64/5463646b-44f7-d7bc-fef5-9faa2ca9705d/mzaf_6848541324860793696.plus.aac.p.m4a"
 },
 {
@@ -4378,28 +4009,8 @@
 "camelot": "8B",
 "duration": 286,
 "popularity": 39,
+"itunes_id": 1881367926,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c5/35/56/c535563c-3fac-0452-d759-e91569675b24/mzaf_5180448106145456960.plus.aac.p.m4a"
-},
-{
-"name": "See You Again (feat. Kali Uchis)",
-"artist": "Tyler, The Creator, Kali Uchis",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/a7a16b8f63b1ec0e9fbd327619966737/1000x1000-000000-80-0-0.jpg",
-"bpm": 79,
-"bpm_source": "soundnet",
-"energy": 56,
-"mood": 62,
-"danceability": 56,
-"acousticness": 37,
-"instrumentalness": 0,
-"speechiness": 10,
-"loudness": -9,
-"liveness": 11,
-"key": "F#",
-"camelot": "2B",
-"duration": 180,
-"popularity": 91,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/1/5/2/0/152df582229560f1ef355fab43102a1e.mp3?hdnea=exp=1784767987~acl=/api/1/1/1/5/2/0/152df582229560f1ef355fab43102a1e.mp3*~data=user_id=0,application_id=42~hmac=4ac48870449763b4a9e80092c374f0180d2c126b18de9f5facc5b6b466adb995"
 },
 {
 "name": "Self Love (Spider-Man: Across the Spider-Verse) (Metro Boomin & Coi Leray)",
@@ -4420,6 +4031,7 @@
 "camelot": "9A",
 "duration": 189,
 "popularity": 75,
+"itunes_id": 1691211646,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/86/99/5d/86995dbb-f762-9d27-e3d9-d517cc3aaeb4/mzaf_18369700240614598253.plus.aac.p.m4a"
 },
 {
@@ -4441,6 +4053,7 @@
 "camelot": "4A",
 "duration": 214,
 "popularity": 60,
+"itunes_id": 1881389696,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/a1/df/1e/a1df1e3c-7f35-793c-1b08-94b2d6771a9c/mzaf_8315602992637741451.plus.aac.p.m4a"
 },
 {
@@ -4462,6 +4075,7 @@
 "camelot": "9B",
 "duration": 164,
 "popularity": 60,
+"itunes_id": 1773690497,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/35/fd/93/35fd9363-e8ec-25a1-5b21-4805880aa877/mzaf_5693087269765875008.plus.aac.p.m4a"
 },
 {
@@ -4483,6 +4097,7 @@
 "camelot": "3A",
 "duration": 196,
 "popularity": 45,
+"itunes_id": 1755272203,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/b5/40/a7/b540a78c-081e-ef95-2f99-07122a74eca7/mzaf_6396913175012692560.plus.aac.p.m4a"
 },
 {
@@ -4504,6 +4119,7 @@
 "camelot": "8A",
 "duration": 208,
 "popularity": 47,
+"itunes_id": 1240362789,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/04/e2/6b/04e26b18-1eb4-bf45-0643-d5c079d4088b/mzaf_389539080857916808.plus.aac.p.m4a"
 },
 {
@@ -4525,6 +4141,7 @@
 "camelot": "11B",
 "duration": 219,
 "popularity": 43,
+"itunes_id": 1240362953,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/0c/2b/35/0c2b3557-b2bd-6a5c-7c9a-9d99f096d4e8/mzaf_5092714307233051410.plus.aac.p.m4a"
 },
 {
@@ -4546,28 +4163,8 @@
 "camelot": "10B",
 "duration": 253,
 "popularity": 66,
+"itunes_id": 1087077324,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/1a/4e/1d/1a4e1d70-f41c-cfab-4d6f-4cc06245a6e8/mzaf_16329916987045072276.plus.aac.p.m4a"
-},
-{
-"name": "My Love - Rework",
-"artist": "it's murph",
-"album": null,
-"album_art_url": "https://is1-ssl.mzstatic.com/image/thumb/Music211/v4/af/bc/2f/afbc2f7a-356d-a956-edaf-c67a00e93bf4/196873357959.jpg/600x600bb.jpg",
-"bpm": 128,
-"bpm_source": "soundnet",
-"energy": 84,
-"mood": 88,
-"danceability": 88,
-"acousticness": 2,
-"instrumentalness": 2,
-"speechiness": 6,
-"loudness": -6,
-"liveness": 7,
-"key": "E",
-"camelot": "9A",
-"duration": 211,
-"popularity": 63,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/8/1/6/0/816172c266a3b13caf7bf1e494acc02d.mp3?hdnea=exp=1784742971~acl=/api/1/1/8/1/6/0/816172c266a3b13caf7bf1e494acc02d.mp3*~data=user_id=0,application_id=42~hmac=493ef2741063dbfd87f6b3523d8ab471a9c44baa76815904dedaeaf0b049a9b5"
 },
 {
 "name": "In The Rain",
@@ -4588,6 +4185,7 @@
 "camelot": "11A",
 "duration": 239,
 "popularity": 46,
+"itunes_id": 1703224033,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/32/b1/40/32b14070-87c7-1e1d-a1a0-7eb07f99bcf8/mzaf_7041493433622886529.plus.aac.p.m4a"
 },
 {
@@ -4609,7 +4207,8 @@
 "camelot": "6A",
 "duration": 231,
 "popularity": 47,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/5/f/6/0/5f6afad49affebd676b4598911a1f293.mp3?hdnea=exp=1784742974~acl=/api/1/1/5/f/6/0/5f6afad49affebd676b4598911a1f293.mp3*~data=user_id=0,application_id=42~hmac=40def0007ba20d4156a57459a89656458398d5aead8d7747940380196b966018"
+"itunes_id": 1807345159,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/69/d7/0f/69d70f9c-4746-99d7-3859-2593d71535bc/mzaf_13391132151238240818.plus.aac.p.m4a"
 },
 {
 "name": "Higher Power",
@@ -4630,7 +4229,8 @@
 "camelot": "3B",
 "duration": 187,
 "popularity": 57,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/f/9/7/0/f97792d471e054dd67e0c5b42d3ab2e1.mp3?hdnea=exp=1784742983~acl=/api/1/1/f/9/7/0/f97792d471e054dd67e0c5b42d3ab2e1.mp3*~data=user_id=0,application_id=42~hmac=4c903b3e13c9c6b00758628a31da8d9a9d3fdbaf99d74d8d72a5b7dae3dc0458"
+"itunes_id": 1825454091,
+"preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/9f/b4/90/9fb49074-e8c4-9d12-4f7a-063d8cb54389/mzaf_13300672884577091562.plus.aac.p.m4a"
 },
 {
 "name": "One Day They'll Know (Live) (ODESZA VIP Remix)",
@@ -4651,6 +4251,7 @@
 "camelot": "10A",
 "duration": 96,
 "popularity": 41,
+"itunes_id": 1738515006,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1e/bd/be/1ebdbef5-6177-68c1-c376-85de24f94da3/mzaf_16424241778181507037.plus.aac.p.m4a"
 },
 {
@@ -4672,6 +4273,7 @@
 "camelot": "8A",
 "duration": 312,
 "popularity": 65,
+"itunes_id": 1585865536,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/6c/4e/3c/6c4e3c0b-63f0-d23b-4d09-f7b3f54dc9d5/mzaf_9531146462276197074.plus.aac.p.m4a"
 },
 {
@@ -4693,6 +4295,7 @@
 "camelot": "11A",
 "duration": 349,
 "popularity": 69,
+"itunes_id": 1434579731,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/c2/47/c8/c247c87c-01ae-dabd-f752-d1a059c45431/mzaf_15887099363564648306.plus.aac.p.m4a"
 },
 {
@@ -4714,6 +4317,7 @@
 "camelot": "10A",
 "duration": 187,
 "popularity": 41,
+"itunes_id": 1612664572,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/69/4f/84/694f845d-8df2-9efa-9705-bca1b6dd04e8/mzaf_11505750298907451759.plus.aac.p.m4a"
 },
 {
@@ -4735,6 +4339,7 @@
 "camelot": "3A",
 "duration": 226,
 "popularity": 58,
+"itunes_id": 1699081339,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/4b/82/ca/4b82ca41-4e53-2776-5b10-b0ea19fc54cf/mzaf_18399006576454779786.plus.aac.p.m4a"
 },
 {
@@ -4756,6 +4361,7 @@
 "camelot": "12A",
 "duration": 557,
 "popularity": 58,
+"itunes_id": 1440876460,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/74/e7/b4/74e7b4ed-8603-568d-e5a9-dadd3d15bea2/mzaf_6752014349109639349.plus.aac.p.m4a"
 },
 {
@@ -4777,28 +4383,8 @@
 "camelot": "2A",
 "duration": 205,
 "popularity": 85,
+"itunes_id": 1842444457,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/71/5d/31/715d3169-5fba-a0b7-da24-2aefc83796cf/mzaf_8089500935177582820.plus.aac.p.m4a"
-},
-{
-"name": "Snap My Finger (feat. PinkPantheress)",
-"artist": "KAYTRANADA, PinkPantheress",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/ddf317d1a5ebedacef1b5843586c5086/1000x1000-000000-80-0-0.jpg",
-"bpm": 118,
-"bpm_source": "soundnet",
-"energy": 64,
-"mood": 50,
-"danceability": 77,
-"acousticness": 2,
-"instrumentalness": 1,
-"speechiness": 5,
-"loudness": -8,
-"liveness": 43,
-"key": "F",
-"camelot": "4A",
-"duration": 201,
-"popularity": 69,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/c/5/8/0/c58332b660c893de0deef8acf9a3fe18.mp3?hdnea=exp=1784768022~acl=/api/1/1/c/5/8/0/c58332b660c893de0deef8acf9a3fe18.mp3*~data=user_id=0,application_id=42~hmac=e2bb365c87e18a28e5d08659309c6b89573d7630763e52ee4e97754f8968e635"
 },
 {
 "name": "YOU'RE THE ONE",
@@ -4819,28 +4405,8 @@
 "camelot": "10B",
 "duration": 228,
 "popularity": 72,
+"itunes_id": 1092027162,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview125/v4/fb/c3/5c/fbc35cd8-e9eb-d3c6-5a8c-0ef63d8665d6/mzaf_16764412271003499926.plus.aac.p.m4a"
-},
-{
-"name": "disco tits",
-"artist": "Tove Lo",
-"album": null,
-"album_art_url": "https://cdn-images.dzcdn.net/images/cover/c564dd7b6035812dfd9e2336974d98db/1000x1000-000000-80-0-0.jpg",
-"bpm": 110,
-"bpm_source": "soundnet",
-"energy": 73,
-"mood": 33,
-"danceability": 79,
-"acousticness": 3,
-"instrumentalness": 0,
-"speechiness": 6,
-"loudness": -7,
-"liveness": 17,
-"key": "G",
-"camelot": "9B",
-"duration": 224,
-"popularity": 58,
-"preview_url": "https://cdnt-preview.dzcdn.net/api/1/1/2/a/5/0/2a549a628675ed950bd5d7667fb7c7bb.mp3?hdnea=exp=1784769799~acl=/api/1/1/2/a/5/0/2a549a628675ed950bd5d7667fb7c7bb.mp3*~data=user_id=0,application_id=42~hmac=d76c494c4f4e4e710c41cc40a02c0bde50a7fdb86bb5ea895a42af81b5ddeac4"
 },
 {
 "name": "Fire for You - Tiësto Remix",
@@ -4861,6 +4427,7 @@
 "camelot": "11A",
 "duration": 226,
 "popularity": 53,
+"itunes_id": 1574963562,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/39/49/3f/39493fe7-27e8-03f1-f59b-7b480e8c99ec/mzaf_640518909383315482.plus.aac.p.m4a"
 },
 {
@@ -4882,6 +4449,7 @@
 "camelot": "11A",
 "duration": 232,
 "popularity": 78,
+"itunes_id": 1525019208,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/51/08/4f/51084f76-fa17-d203-b4f0-6ef7110e3e80/mzaf_816440950510113862.plus.aac.p.m4a"
 },
 {
@@ -4903,6 +4471,7 @@
 "camelot": "10A",
 "duration": 239,
 "popularity": 93,
+"itunes_id": 1508562516,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/1d/df/8a/1ddf8ade-5f39-cb5b-879e-de79101edf0f/mzaf_9672076298936912574.plus.aac.p.m4a"
 },
 {
@@ -4924,6 +4493,7 @@
 "camelot": "8A",
 "duration": 209,
 "popularity": 55,
+"itunes_id": 1881389621,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/f9/7f/96/f97f96f8-7a4b-3aa3-ad63-036a4156b146/mzaf_13390386915391526789.plus.aac.p.m4a"
 },
 {
@@ -4945,6 +4515,7 @@
 "camelot": "6B",
 "duration": 220,
 "popularity": 51,
+"itunes_id": 1441572397,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6f/a8/13/6fa8138e-124f-5d6e-c9c1-d836b9960ab2/mzaf_8969662279977002315.plus.aac.p.m4a"
 },
 {
@@ -4966,6 +4537,7 @@
 "camelot": "10A",
 "duration": 208,
 "popularity": 77,
+"itunes_id": 1594425623,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview126/v4/72/a6/56/72a656f4-6881-caae-f062-4eaca3cd7e44/mzaf_17146118056230731638.plus.aac.p.m4a"
 },
 {
@@ -4987,6 +4559,7 @@
 "camelot": "7B",
 "duration": 257,
 "popularity": 34,
+"itunes_id": 1691753559,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/16/d6/f1/16d6f195-e9e9-56c6-7ac7-433492a01904/mzaf_4107820650069127535.plus.aac.p.m4a"
 },
 {
@@ -5008,6 +4581,7 @@
 "camelot": "5A",
 "duration": 248,
 "popularity": 3,
+"itunes_id": 6765566813,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/b4/01/01/b4010170-460e-11c5-83b2-176899486420/mzaf_18258787566978581945.plus.aac.p.m4a"
 },
 {
@@ -5029,6 +4603,7 @@
 "camelot": "9A",
 "duration": 248,
 "popularity": 12,
+"itunes_id": 1386592803,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/55/b5/60/55b5607f-fd2e-0296-d404-e27b08f9eb06/mzaf_5505160029433884206.plus.aac.p.m4a"
 },
 {
@@ -5050,6 +4625,7 @@
 "camelot": "10A",
 "duration": 270,
 "popularity": 17,
+"itunes_id": 1386592805,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/37/c1/c6/37c1c60a-bb67-fb03-af4c-d8a509a29748/mzaf_9431574599915355433.plus.aac.p.m4a"
 },
 {
@@ -5071,6 +4647,7 @@
 "camelot": "8B",
 "duration": 180,
 "popularity": 78,
+"itunes_id": 1733730999,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d9/5b/6b/d95b6b0d-f94f-3e5e-8d05-dac0c5bbbee0/mzaf_12269894824049385414.plus.aac.p.m4a"
 },
 {
@@ -5092,6 +4669,7 @@
 "camelot": "4B",
 "duration": 202,
 "popularity": 72,
+"itunes_id": 1795151523,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/03/bf/3d/03bf3d68-89d2-21a5-18d1-0e9088065521/mzaf_14256062923026397684.plus.aac.p.m4a"
 },
 {
@@ -5113,6 +4691,7 @@
 "camelot": "9B",
 "duration": 160,
 "popularity": 73,
+"itunes_id": 1733730992,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/dc/dd/53/dcdd5398-b664-338f-96d8-842d0a8b7ceb/mzaf_930204475306467497.plus.aac.p.m4a"
 },
 {
@@ -5134,6 +4713,7 @@
 "camelot": "2A",
 "duration": 199,
 "popularity": 56,
+"itunes_id": 1830194823,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/c5/34/97/c5349713-e9e8-01da-7358-ac9970749d34/mzaf_13796852655425000578.plus.aac.p.m4a"
 },
 {
@@ -5155,6 +4735,7 @@
 "camelot": "8B",
 "duration": 234,
 "popularity": 73,
+"itunes_id": 715630144,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/d2/a8/e2/d2a8e234-7a00-a369-49ee-152d56980172/mzaf_3051857437063660642.plus.aac.p.m4a"
 },
 {
@@ -5176,6 +4757,7 @@
 "camelot": "11B",
 "duration": 172,
 "popularity": 49,
+"itunes_id": 1679311405,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/67/1e/4f/671e4f98-0517-00ab-0147-d6c33c64ff7e/mzaf_16608984676839682328.plus.aac.p.m4a"
 },
 {
@@ -5197,6 +4779,7 @@
 "camelot": "11A",
 "duration": 167,
 "popularity": 31,
+"itunes_id": 1830194824,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/e2/30/36/e2303602-82ae-845a-b10c-20dcc0da61cd/mzaf_15945178038053936458.plus.aac.p.m4a"
 },
 {
@@ -5218,6 +4801,7 @@
 "camelot": "6A",
 "duration": 73,
 "popularity": 24,
+"itunes_id": 1830195048,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/81/6a/f7/816af7d0-fa1b-06d4-430e-30dbe8c08baa/mzaf_6400034517046887062.plus.aac.p.m4a"
 },
 {
@@ -5239,6 +4823,7 @@
 "camelot": "4B",
 "duration": 187,
 "popularity": 45,
+"itunes_id": 1612664571,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/93/69/cd/9369cd8e-db8c-a79e-e9c4-73d3bbe9ad36/mzaf_12970998841407107501.plus.aac.p.m4a"
 },
 {
@@ -5260,6 +4845,7 @@
 "camelot": "11B",
 "duration": 192,
 "popularity": 52,
+"itunes_id": 1612664569,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/46/22/c0/4622c0fd-54cb-2539-4307-9c4138179a87/mzaf_15098995660094919026.plus.aac.p.m4a"
 },
 {
@@ -5281,6 +4867,7 @@
 "camelot": "4A",
 "duration": 180,
 "popularity": 42,
+"itunes_id": 1612664566,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/98/79/82/987982bc-9212-10a5-0bf9-b936a1c1b338/mzaf_3148887140781150392.plus.aac.p.m4a"
 },
 {
@@ -5302,6 +4889,7 @@
 "camelot": "11A",
 "duration": 205,
 "popularity": 68,
+"itunes_id": 1576843208,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6a/e1/15/6ae115ed-e728-40a3-e459-8990f5f46b79/mzaf_15533783148335915049.plus.aac.p.m4a"
 },
 {
@@ -5323,6 +4911,7 @@
 "camelot": "5A",
 "duration": 209,
 "popularity": 73,
+"itunes_id": 1440746111,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/4b/9b/40/4b9b401e-7153-b710-92ab-26a5b88133c5/mzaf_4983952281478823809.plus.aac.p.m4a"
 },
 {
@@ -5344,6 +4933,7 @@
 "camelot": "10B",
 "duration": 243,
 "popularity": 40,
+"itunes_id": 1701059444,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview116/v4/d8/a9/7e/d8a97ea9-c0f5-db62-cb1c-3c844852712f/mzaf_14081694010404863031.plus.aac.p.m4a"
 },
 {
@@ -5365,6 +4955,7 @@
 "camelot": "5A",
 "duration": 294,
 "popularity": 57,
+"itunes_id": 1424594857,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview115/v4/17/53/c6/1753c690-6adc-3a27-fc98-0aabfdafee68/mzaf_17180184347987843383.plus.aac.p.m4a"
 },
 {
@@ -5386,6 +4977,7 @@
 "camelot": "2A",
 "duration": 207,
 "popularity": 71,
+"itunes_id": 1826684927,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/6b/6e/b7/6b6eb72c-8732-0cc2-26d0-3dd126aae2c3/mzaf_11497300433147891162.plus.aac.p.m4a"
 },
 {
@@ -5407,6 +4999,7 @@
 "camelot": "3B",
 "duration": 261,
 "popularity": 61,
+"itunes_id": 1585865541,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/71/c6/4d/71c64d2d-a348-b5f2-c440-1c0c157ad5f9/mzaf_6095020235664692053.plus.aac.p.m4a"
 },
 {
@@ -5428,6 +5021,7 @@
 "camelot": "6B",
 "duration": 206,
 "popularity": 56,
+"itunes_id": 1525019212,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/af/b7/f9/afb7f9f9-b75e-0e73-1903-12e9f9ce8fc0/mzaf_13681939191564962118.plus.aac.p.m4a"
 },
 {
@@ -5449,6 +5043,7 @@
 "camelot": "8A",
 "duration": 240,
 "popularity": 70,
+"itunes_id": 1610019678,
 "preview_url": "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/ba/a5/a9/baa5a988-017a-f1f8-672b-495ea2113c9c/mzaf_3805230103995052647.plus.aac.p.m4a"
 }
 ]

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { usePlaylistStore } from '../../store/usePlaylistStore'
-import { C, FONT, MONO, RADIUS } from './tokens'
+import { C, FONT, MONO, RADIUS, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM } from './tokens'
 import { ModalCard, PrimaryButton } from './pieces'
 
-// Ghost secondary CTA — quiet outline, no fill, a step smaller than the primary so it clearly reads
-// as the alternate path. Border lightens a touch on hover for feedback.
+// Ghost secondary CTA — a raised module key (one step smaller than the primary) whose label tints accent
+// on hover (portfolio ghost), surface unchanged; lifts a touch for feedback.
 function GhostCTA({ children, onClick, style }) {
   const [hover, setHover] = useState(false)
   return (
@@ -21,13 +21,15 @@ function GhostCTA({ children, onClick, style }) {
         fontFamily: FONT,
         fontSize: 14,
         fontWeight: 500,
-        color: C.textSecondary,
+        color: hover ? C.accent1 : C.textSecondary,
         cursor: 'pointer',
-        background: 'transparent',
-        border: `1px solid ${hover ? 'rgba(255,255,255,0.20)' : 'rgba(255,255,255,0.12)'}`,
+        background: PF_MODULE,
+        border: 'none',
+        boxShadow: hover ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM,
+        transform: hover ? 'translateY(-1px)' : 'translateY(0)',
         padding: '0 24px',
         whiteSpace: 'nowrap',
-        transition: 'border-color 150ms ease',
+        transition: 'color 150ms ease, box-shadow 150ms ease, transform 150ms ease',
         ...style,
       }}
     >
@@ -58,9 +60,9 @@ export default function WelcomeCard() {
         See your music the way it feels
       </p>
 
-      {/* Primary CTA — the icon rail's active/"selected" treatment: sunk-in dark face, inset accent
-          ring + press shadow, accent label. */}
-      <PrimaryButton onClick={loadDemo} selected style={{ width: 330, marginTop: 28 }}>
+      {/* Primary CTA — grey module button with accent TEXT (ghost): the surface stays grey, only the
+          label is orange. */}
+      <PrimaryButton onClick={loadDemo} ghost style={{ width: 330, marginTop: 28 }}>
         Explore the demo library
       </PrimaryButton>
 

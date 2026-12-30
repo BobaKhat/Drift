@@ -53,9 +53,13 @@ function ensureGraph() {
     ctx = new AC()
     sourceNode = ctx.createMediaElementSource(el)
     analyser = ctx.createAnalyser()
-    // 256 → 128 bins. The visualizer maps bin ranges 0-4 / 4-12 / 12-30 / 30-60 to its four arms;
-    // small FFT = fast, per-hit response. MeterTile adapts (it allocates off frequencyBinCount).
-    analyser.fftSize = 256
+    // 1024 → 512 bins, ~47Hz/bin at 48kHz. The deck visualizer's forced-plate drive maps each solved
+    // eigenmode's resonant frequency to an FFT band (width freq/Q), and the lowest modes (~410Hz up) need
+    // finer resolution than one bin to be told apart — at the old 256 (~187Hz/bin) they clumped into shared
+    // bins and the figure couldn't discriminate which resonance the music was exciting. 1024 is the
+    // resolution the drive constants were tuned at. MeterTile has its own 2048 analyser (below); it allocates
+    // off frequencyBinCount so it's unaffected either way.
+    analyser.fftSize = 1024
     // Default 0.8 smears kick transients across ~10 frames; 0.15 is very snappy so the Slice 14
     // visualizer/VU see individual drum hits, not envelopes (they do their own smoothing on top).
     analyser.smoothingTimeConstant = 0.15

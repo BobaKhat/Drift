@@ -5,10 +5,8 @@ import ExploreByPanel from './ExploreByPanel'
 import SetBuilderPanel from './SetBuilderPanel'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
-  C, NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE, NEO_TRAY_BG, NEO_TRAY_INSET,
-  NEO_BTN_BG, NEO_BTN_HOVER_BG, NEO_BTN_PRESS_BG,
-  NEO_BTN_RAISED, NEO_BTN_HOVER, NEO_BTN_PRESS,
-  SELECTED,
+  C, NEO_BTN_PRESS_BG, NEO_BTN_PRESS, SELECTED,
+  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 
 // Icon rail — floating rounded card (Figma node 799-4821): brand pinned top, nav icons
@@ -25,10 +23,9 @@ const PANEL_W = 374
 const PANEL_LEFT = RAIL_INSET + RAIL_W + RAIL_GAP // map card's left edge (113) — panel overlays the map
 
 const RAIL_BG = '#0F0F0F'
-const PANEL_BG = '#0F0F0F'
+const PANEL_BG = PF_SURFACE // the chrome's inset/well color (#1a1a1a) — rows sit in it like keys in a tray
 const BORDER = '#222224'
-const ACCENT = '#F27F37'
-const ICON_REST = '#808080'
+const ACCENT = '#E85D2C'
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
 
 // Rail hover micro-interactions (Framer Motion), same recipe as the toolbar glyphs: each button owns the
@@ -38,15 +35,16 @@ const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
 // them. prefers-reduced-motion drops the whileHover entirely (see RailButton), so the transforms never
 // fire while the colour hover states stay intact.
 const ICON_SPRING = { type: 'spring', stiffness: 400, damping: 15 }
+// Portfolio "clicky" press/magnify spring (motion.ts SPRING.snappy) — hover grows the key, tap presses it.
+const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
 // Symmetric scale-pulse tween shared by the mini-bar's maximize glyph (matches the toolbar's recipe).
 const PULSE_TWEEN = { duration: 0.4, ease: 'easeInOut' }
 
 // Brand mark — the product's four-dot diamond. It used to be a pre-rendered glass-circle button PNG,
 // which read as a clickable control on the rail; now it's just the four dots, sitting directly on the
-// channel floor so they read as a mark, not a button. Each dot wears the exact icon-BUTTON treatment —
-// the NEO_BTN_BG face + NEO_BTN_RAISED extruded shadow (outer dark drop + inner top-left highlight /
-// bottom-right shade) — so it matches the nav buttons rather than the grey glyphs on them. Purely
-// decorative (no onClick). Keeps the CIRCLE footprint so the rail's top/bottom vertical rhythm is unchanged.
+// capsule so they read as a mark, not a button. Each dot wears the same raised-key material as the nav
+// keys (PF_MODULE face + PF_SHADOW_RAISED_SM) so it matches them rather than the grey glyphs on them.
+// Purely decorative (no onClick). Keeps the CIRCLE footprint so the rail's top/bottom rhythm is unchanged.
 const BRAND_DOT = 8   // dot diameter
 const BRAND_REACH = 9 // mark centre → dot centre (the diamond's radius)
 
@@ -66,7 +64,7 @@ function BrandDots() {
           style={{
             position: 'absolute', top: '50%', left: '50%',
             width: BRAND_DOT, height: BRAND_DOT, borderRadius: '50%',
-            background: NEO_BTN_BG, boxShadow: NEO_BTN_RAISED, transform,
+            background: PF_MODULE, boxShadow: PF_SHADOW_RAISED_SM, transform,
           }}
         />
       ))}
@@ -75,8 +73,11 @@ function BrandDots() {
 }
 
 // Crate/record-box glyph. Default is grey; active turns Spotify-green with an inner shadow.
-function PlaylistsIcon({ active }) {
-  const bodyFill = active ? ACCENT : '#808080' // active = accent orange (unified with Flow toggle)
+function PlaylistsIcon({ active, lit }) {
+  // `lit` (hover OR active) drives the glyph COLOUR → accent, the ghost tint; `active` alone still drives
+  // the sunk inner-shadow filter. So hover = flat accent, active = accent + inner shadow.
+  const on = lit ?? active
+  const bodyFill = on ? ACCENT : '#808080' // accent orange (unified with Flow toggle)
   // The crate body — its inner-shadow filter (active state) wraps only this, never the lid, so the lid can
   // lift past the filter's clip region without being cut off.
   const crateBase = (
@@ -159,8 +160,11 @@ function PlaylistsIcon({ active }) {
 // the wire is a stroked path (matched to the original's stroke weight 2.14 and S-curve via quadratic
 // corners), and the two nodes are r5.25 circles at the original centres. Rest appearance matches the old
 // glyph except that the wire now stops ~3px short of the right node — the "disconnected" state.
-export function SetCreationIcon({ active, color }) {
-  const glyphColor = color || (active ? '#F27F37' : '#808080')
+export function SetCreationIcon({ active, color, lit }) {
+  // `color` (Flow toggle) forces the static connected glyph; otherwise `lit` (hover OR active) tints the
+  // animated glyph accent (ghost), while `active` alone keeps the sunk inner-shadow filter.
+  const on = lit ?? active
+  const glyphColor = color || (on ? '#E85D2C' : '#808080')
   // Wire centreline: emerges from the left node (start tucked at x8, inside it), sweeps up through the
   // x=15 bend, and runs to the right node's edge (19.5, 5.25). Quadratic controls at the original sharp
   // corners give the broad rounded turns of the source art.
@@ -258,8 +262,10 @@ export function SetCreationIcon({ active, color }) {
 // r3.68 handle circles at the original knob centres, drawn on top. At rest it matches the old glyph (the
 // handles cover the tracks exactly where the source had its knobs); on slide the continuous track shows
 // through behind them.
-function ExploreIcon({ active }) {
-  const glyphColor = active ? '#F27F37' : '#808080'
+function ExploreIcon({ active, lit }) {
+  // `lit` (hover OR active) tints the glyph accent (ghost); `active` alone keeps the sunk inner shadow.
+  const on = lit ?? active
+  const glyphColor = on ? '#E85D2C' : '#808080'
   const TRACK_W = 1.89
   const R = 3.6797
   const ROWS = [3.6797, 11.9937, 20.3203] // track centre-lines / handle rows
@@ -341,6 +347,11 @@ function RailButton({ label, Icon, isActive, onClick, pinActiveHover }) {
   // hover state below (driven by the `hover` flag) is unaffected.
   const reduce = useReducedMotion()
 
+  // Portfolio key material (DESIGN_SYSTEM §6, .btn .btn-ghost): a raised module key (PF_MODULE +
+  // PF_SHADOW_RAISED_SM) that KEEPS its surface on hover and only tints its glyph accent (ghost — the
+  // tint lives on the glyph via `lit` below), and presses IN (→ PF_SHADOW_RECESSED_SM) while its panel
+  // is open, with the accent ring over the sunk surface marking "you're on this page". The clicky
+  // magnify/press-scale lives on the motion.button.
   const style = {
     width: CIRCLE,
     height: CIRCLE,
@@ -351,24 +362,11 @@ function RailButton({ label, Icon, isActive, onClick, pinActiveHover }) {
     justifyContent: 'center',
     flexShrink: 0,
     cursor: onClick ? 'pointer' : 'default',
-    color: ICON_REST,
-    transition: 'color 150ms ease, background 150ms ease, box-shadow 150ms ease',
-  }
-
-  // Same button as the toolbar's map controls (NEO_BTN_*): now that the rail buttons sit in an inset
-  // channel like the toolbar's tray, they take the tray-button recipe — an outer dark drop + inner bevel
-  // (no outer light glow), lifting on hover and sinking to the accent-ringed press while its panel is
-  // open. Matches the toolbar's rest / hover / pressed states one-to-one.
-  style.background = NEO_BTN_BG
-  style.boxShadow = NEO_BTN_RAISED
-  if (isActive) {
-    style.background = NEO_BTN_PRESS_BG
-    style.boxShadow = `inset 0 0 0 1.5px ${SELECTED.border}, ${NEO_BTN_PRESS}`
-    style.color = '#FFFFFF'
-  } else if (hover && onClick) {
-    style.background = NEO_BTN_HOVER_BG
-    style.boxShadow = NEO_BTN_HOVER
-    style.color = '#CFCFCF'
+    background: PF_MODULE,
+    boxShadow: isActive
+      ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}`
+      : PF_SHADOW_RAISED_SM,
+    transition: 'box-shadow 150ms ease',
   }
 
   // The glyph's open ("hover") vs closed ("rest") variant, driven through `animate` from our OWN hover
@@ -382,12 +380,15 @@ function RailButton({ label, Icon, isActive, onClick, pinActiveHover }) {
   // suppressHover is set on click and cleared on pointer-leave, so clicking to close doesn't re-open as a
   // hover preview; a fresh hover later still previews.
   const open = (pinActiveHover && isActive) || (hover && !suppressHover && !reduce)
+  // Glyph lights accent on active OR hover (the ghost tint). Colour only — so it also works under reduced
+  // motion — while the glyph's rest/hover ANIMATION variant stays gated by `open` (reduce-aware) below.
+  const lit = isActive || (hover && !suppressHover)
 
   return (
-    // motion.button only carries the "rest"/"hover" variant context that the glyph reads; its own
-    // background/shadow/colour stay pure inline style, so the raised/hover/active neomorphic states and
-    // the orange active ring are untouched — the glyph animation layers on top and works on any button
-    // whether or not its panel is the active one.
+    // motion.button carries the "rest"/"hover" variant context the glyph reads (its sub-animations) AND the
+    // portfolio clicky: whileHover magnifies the key, whileTap presses it, on the snappy spring. The raised/
+    // active shadow + accent ring stay inline style; the scale layers on top. Reduced motion drops both the
+    // scale gestures and the glyph variant (the ghost colour tint still applies — it isn't motion).
     <motion.button
       title={label}
       onClick={(e) => { setSuppressHover(true); onClick?.(e) }}
@@ -395,10 +396,13 @@ function RailButton({ label, Icon, isActive, onClick, pinActiveHover }) {
       onMouseLeave={() => { setHover(false); setSuppressHover(false) }}
       initial="rest"
       animate={open ? 'hover' : 'rest'}
+      whileHover={reduce ? undefined : { scale: 1.1 }}
+      whileTap={reduce ? undefined : { scale: 0.9 }}
+      transition={CLICKY_SPRING}
       style={style}
     >
       <span style={{ width: GLYPH, height: GLYPH, display: 'flex' }}>
-        <Icon active={isActive} />
+        <Icon active={isActive} lit={lit} />
       </span>
     </motion.button>
   )
@@ -443,13 +447,12 @@ export default function LeftNav() {
 
   return (
     <>
-      {/* Floating icon rail — now built like the search bar (Figma 925:49): an extruded outer slab
-          (NEO_BAR_BG raised on NEO_BAR_SHADOW) framing an inset channel (NEO_TRAY_BG + NEO_TRAY_INSET)
-          that the buttons stand out of, with the RAIL_GUTTER reading as the raised border between them.
-          box-sizing:border-box keeps the outer footprint at RAIL_W, so PANEL_LEFT (the panel offset) is
-          unchanged. The slab is the lighter NEO_BAR_BG now — it's the raised frame, not the dark ground;
-          the buttons' NEO_RAIL_* recipe now reads against the channel floor (NEO_TRAY_BG), which is a hair
-          off the old RAIL_BG and keeps them popping out of the well. */}
+      {/* Floating icon rail — now on the portfolio's neomorphic material (bobokhat.com): a raised MODULE
+          capsule (PF_MODULE + PF_SHADOW_RAISED, bevel baked into the one shadow — no separate rim overlay)
+          with the brand marks on it, and the three nav keys in a recessed WELL (PF_SURFACE +
+          PF_SHADOW_RECESSED_SM). Same solid-container → sunken-well → raised-keys pattern as before, just
+          lifted to the lighter/warmer portfolio palette. box-sizing:border-box keeps the footprint at
+          RAIL_W, so PANEL_LEFT (the panel offset) is unchanged. */}
       <div
         style={{
           position: 'fixed',
@@ -458,64 +461,51 @@ export default function LeftNav() {
           bottom: RAIL_INSET,
           width: RAIL_W,
           boxSizing: 'border-box',
-          padding: RAIL_GUTTER,
-          background: NEO_BAR_BG,
+          padding: '16px 0',
+          background: PF_MODULE,
           borderRadius: 999, // fully rounded (capsule) ends
-          boxShadow: NEO_BAR_SHADOW,
+          boxShadow: PF_SHADOW_RAISED,
           zIndex: 20,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          justifyContent: 'space-between',
         }}
       >
-        {/* Inset channel — the recessed well carved into the slab; the buttons rise out of this floor. */}
-        <div
-          style={{
-            width: '100%',
-            height: '100%',
-            boxSizing: 'border-box',
-            background: NEO_TRAY_BG,
-            borderRadius: 999,
-            boxShadow: NEO_TRAY_INSET,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 0',
-          }}
-        >
-          {/* Brand mark (top) — the four accent dots, extruded, no button chrome */}
-          <BrandDots />
+        {/* Brand mark (top) — the four dots sitting directly on the capsule. */}
+        <BrandDots />
 
-          {/* Nav icons (centered) */}
-          <nav style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: GAP }}>
-            {NAV_ITEMS.map((item) => (
-              <RailButton
-                key={item.id}
-                label={item.label}
-                Icon={item.Icon}
-                isActive={activePanel === item.id}
-                onClick={() => togglePanel(item.id)}
-                pinActiveHover
-              />
-            ))}
-          </nav>
+        {/* Nav keys — grouped in the recessed well (PF_SURFACE floor + PF_SHADOW_RECESSED_SM lip), the
+            keys rising out of it. RAIL_GUTTER padding frames them like the portfolio rail's p-1. */}
+        <nav style={{
+          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: GAP,
+          padding: RAIL_GUTTER, borderRadius: 999,
+          background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM,
+        }}>
+          {NAV_ITEMS.map((item) => (
+            <RailButton
+              key={item.id}
+              label={item.label}
+              Icon={item.Icon}
+              isActive={activePanel === item.id}
+              onClick={() => togglePanel(item.id)}
+              pinActiveHover
+            />
+          ))}
+        </nav>
 
-          {/* Brand mark (bottom) — same four extruded dots as the top, decorative */}
-          <BrandDots />
-        </div>
-
-        {/* Raised-slab inner rim — faint top-left highlight + bottom-right inner shade (no border), the
-            same overlay the search bar and toolbar use. Rides above the channel so it's never clipped,
-            and pointerEvents:none keeps it off the buttons. */}
-        <div style={{
-          position: 'absolute', inset: 0, borderRadius: 'inherit',
-          boxShadow: NEO_BAR_EDGE,
-          pointerEvents: 'none',
-        }} />
+        {/* Brand mark (bottom) — same four dots on the capsule, decorative. */}
+        <BrandDots />
       </div>
 
       {/* Slide-out panel — floating card overlaying the map's left edge. When the Set Builder is
           minimized (#5) it shrinks to a thin bottom tab so the map is fully visible. */}
+      {/* Clip frame — pinned at the MAP'S LEFT BORDER, clipping only its left edge, so the panel inside is
+          a true DRAWER that slides out from behind the border (a pure slide, no fade). A 374px panel can't
+          be fully hidden on-screen, so rather than translating it off-screen (which made it slide in from
+          the screen edge) we tuck it behind this clip and slide the full width into view. clip-path clips
+          the LEFT only; the other sides are extended so the panel's drop shadow isn't cut. */}
       <div
-        aria-hidden={activePanel === null}
         style={{
           position: 'fixed',
           left: PANEL_LEFT,
@@ -523,18 +513,25 @@ export default function LeftNav() {
           bottom: RAIL_INSET,
           height: minimized ? 60 : undefined,
           width: PANEL_W,
+          zIndex: 15,
+          clipPath: 'inset(-48px -48px -48px 0)',
+          pointerEvents: 'none',
+        }}
+      >
+      <div
+        aria-hidden={activePanel === null}
+        style={{
+          position: 'absolute',
+          inset: 0,
           background: PANEL_BG,
           border: `1px solid ${BORDER}`,
           borderRadius: 20,
           boxShadow: '4px 4px 5px 0px rgba(0,0,0,0.5)',
-          zIndex: 15,
-          transform: activePanel ? 'translateX(0)' : `translateX(-${PANEL_LEFT + PANEL_W}px)`,
-          transition: 'transform 300ms ease-out',
-          // Pre-promote the panel to its own compositor layer so the slide runs on the compositor
-          // thread — unaffected by the main-thread work the same click kicks off (the store update
-          // re-renders the map + mounts the panel content). Without this the layer is created lazily
-          // at click time and the first frames of the slide drop, which reads as a rough/janky open.
-          // This is the intended use of will-change: a single element that transforms on every toggle.
+          // Slide the full panel width out from behind the border's clip — pure transform, no fade.
+          transform: activePanel ? 'translateX(0)' : 'translateX(-100%)',
+          transition: 'transform 340ms cubic-bezier(0.16, 1, 0.3, 1)',
+          // Pre-promote to a compositor layer so the slide runs off the main thread — unaffected by the
+          // store update (map re-render + panel mount) the same click kicks off; else the first frames drop.
           willChange: 'transform',
           backfaceVisibility: 'hidden',
           pointerEvents: activePanel ? 'auto' : 'none',
@@ -577,6 +574,7 @@ export default function LeftNav() {
             </div>
           </>
         ) : null}
+      </div>
       </div>
     </>
   )

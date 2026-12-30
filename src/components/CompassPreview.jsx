@@ -1,9 +1,16 @@
+import { useEffect, useRef } from 'react'
 import { PRESETS } from '../lib/presets'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 
 const FONT    = "'DM Sans', system-ui, -apple-system, sans-serif"
-const ACCENT1 = '#F27F37'
+const ACCENT1 = '#E85D2C'
 const ACCENT2 = '#4B6AE5'
+// "You are here" sonar blip — accent orange, glowing and rippling on the SAME beat the Flow-mode
+// wire strobe uses (driftFlowGlowPulse: a quick flare, then a rest), so it reads as part of the same
+// instrument family. The ripple is what sets it apart from the strobe's traveling comet.
+const BLIP = ACCENT1
+const DIAL  = 66   // half the map box in SVG units: ±66 = the four pole/edge midpoints, 0,0 = centre
+const BLIP_MAX = 63 // clamp the blip just inside the square's edges when panned to the map's rim
 
 // The compass is drawn as inline SVG + CSS (see the render). It used to reference Figma MCP asset
 // URLs (https://www.figma.com/api/mcp/asset/…), but those are temporary and expire — once dead every
@@ -14,9 +21,6 @@ const BRACKET = '1.5px solid rgba(255,255,255,0.25)' // corner HUD L-shape
 // ratio (Journey: 4px radius on a 1px stroke; this stroke is 1.5px → 6px keeps the same roundness).
 const BRACKET_RADIUS = 6
 const sectorTrans = { transition: 'opacity 300ms ease' }
-
-// Quadrant sector size (matches the active-quadrant highlight geometry: 66.283px arm from centre).
-const QS = 66.283
 
 // Pill shell matches Figma: border-black, drop-shadow 0 0 2.5 black, bg #0f0f0f
 const pillShell = {
@@ -39,10 +43,34 @@ const pillText = {
   lineHeight: 'normal', whiteSpace: 'nowrap', position: 'relative',
 }
 
-export default function CompassPreview({ presetKey, locked = false }) {
+export default function CompassPreview({ presetKey, locked = false, live = false }) {
   const p = PRESETS[presetKey] ?? PRESETS.vibe
-  const { activeQuadrant: storeQuadrant } = usePlaylistStore()
+  const { activeQuadrant: storeQuadrant, vibePosRef } = usePlaylistStore()
   const activeQuadrant = locked ? null : storeQuadrant
+
+  // Live "you are here" sonar blip (toolbar compass only). The map writes the viewport centre into
+  // vibePosRef every frame; this rAF loop reads it and moves the blip imperatively, so tracking the
+  // pan costs no React re-renders. The blip is clamped to the dial so it never escapes the compass,
+  // and stays hidden until the map has reported a real position (p.active).
+  const blipRef = useRef(null)
+  useEffect(() => {
+    if (!live || !vibePosRef) return undefined
+    let raf = 0
+    const tick = () => {
+      const el = blipRef.current
+      const pos = vibePosRef.current
+      if (el && pos) {
+        // Clamp to the square map bounds per axis, so the blip stays inside the box at the map's rim.
+        const dx = Math.max(-BLIP_MAX, Math.min(BLIP_MAX, pos.x * DIAL))
+        const dy = Math.max(-BLIP_MAX, Math.min(BLIP_MAX, pos.y * DIAL))
+        el.setAttribute('transform', `translate(${dx} ${dy})`)
+        el.style.opacity = pos.active ? '1' : '0'
+      }
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [live, vibePosRef])
 
   // Active quadrant dims non-active sectors; null = all visible (panel before any pan)
   const qOp = (q) => activeQuadrant == null ? 1 : activeQuadrant === q ? 1 : 0.12
@@ -58,7 +86,7 @@ export default function CompassPreview({ presetKey, locked = false }) {
       position: 'relative',
       height: 275,
       borderRadius: 30,
-      background: '#141415',
+      background: '#1a1a1a',
       overflow: 'hidden',
       flexShrink: 0,
       boxShadow: 'inset -1px -1px 3px 0px #373737, inset 2px 2px 2px 0px black',
@@ -90,27 +118,24 @@ export default function CompassPreview({ presetKey, locked = false }) {
         <div key={k} style={{ position: 'absolute', width: 20, height: 20, pointerEvents: 'none', ...s }} />
       ))}
 
-      {/* ── Radar dial: quadrant sectors, concentric rings, crosshair, endpoint dots, centre dot ──
-          All inline SVG so the compass never depends on external (expiring) image assets. Centred on
-          the dial's centre (50%, 137.5px); viewBox units == px. */}
+      {/* ── Map preview: four rectangular quadrants, a square boundary, the crosshair axes, pole dots
+          at the axis ends, and the centre — a miniature of the ACTUAL map (a box the crosshair splits
+          into four quadrant cells), not a radar diamond. All inline SVG so the compass never depends on
+          external (expiring) image assets. Centred on (50%, 137.5px); viewBox units == px. */}
       <svg
         viewBox="-85 -85 170 170" width="170" height="170"
         style={{ position: 'absolute', left: '50%', top: 137.5, transform: 'translate(-50%, -50%)', pointerEvents: 'none', overflow: 'visible' }}
       >
-        {/* Quadrant sectors — faint fill inside the diamond; dim when another quadrant is active */}
-        <path d="M0 0 L0 -66 L66 0 Z"  fill="rgba(255,255,255,0.035)" opacity={qOp('TR')} style={sectorTrans} />
-        <path d="M0 0 L66 0 L0 66 Z"   fill="rgba(255,255,255,0.035)" opacity={qOp('BR')} style={sectorTrans} />
-        <path d="M0 0 L0 66 L-66 0 Z"  fill="rgba(255,255,255,0.035)" opacity={qOp('BL')} style={sectorTrans} />
-        <path d="M0 0 L-66 0 L0 -66 Z" fill="rgba(255,255,255,0.035)" opacity={qOp('TL')} style={sectorTrans} />
-        {/* Concentric rings */}
-        <circle r="26" fill="none" stroke="rgba(255,255,255,0.13)" strokeWidth="1" />
-        <circle r="51" fill="none" stroke="rgba(255,255,255,0.10)" strokeWidth="1" />
-        <circle r="77" fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="1" />
-        {/* Diamond connecting the four poles */}
-        <polygon points="0,-66 66,0 0,66 -66,0" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
-        {/* Crosshair arms (extend just past the poles) */}
-        <line x1="0" y1="-70" x2="0" y2="70" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
-        <line x1="-70" y1="0" x2="70" y2="0" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+        {/* Quadrant cells — the four map regions (faint fill; dim when another quadrant is active) */}
+        <rect x="0"   y="-66" width="66" height="66" fill="rgba(255,255,255,0.035)" opacity={qOp('TR')} style={sectorTrans} />
+        <rect x="0"   y="0"   width="66" height="66" fill="rgba(255,255,255,0.035)" opacity={qOp('BR')} style={sectorTrans} />
+        <rect x="-66" y="0"   width="66" height="66" fill="rgba(255,255,255,0.035)" opacity={qOp('BL')} style={sectorTrans} />
+        <rect x="-66" y="-66" width="66" height="66" fill="rgba(255,255,255,0.035)" opacity={qOp('TL')} style={sectorTrans} />
+        {/* Map boundary — the square the four quadrants tile (the actual map's bounds) */}
+        <rect x="-66" y="-66" width="132" height="132" rx="6" fill="none" stroke="rgba(255,255,255,0.18)" strokeWidth="1" />
+        {/* Crosshair axes — split the box into the four quadrants, meeting the pole dots at the edges */}
+        <line x1="0" y1="-66" x2="0" y2="66" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
+        <line x1="-66" y1="0" x2="66" y2="0" stroke="rgba(255,255,255,0.22)" strokeWidth="1" />
         {/* Pole dots (bullseye: colored ring + centre) — energy poles orange, mood poles blue */}
         {[
           { cx: 0, cy: -66, c: ACCENT1 },
@@ -119,27 +144,25 @@ export default function CompassPreview({ presetKey, locked = false }) {
           { cx: 66, cy: 0, c: ACCENT2 },
         ].map(({ cx, cy, c }, i) => (
           <g key={i}>
-            <circle cx={cx} cy={cy} r="4.6" fill="#141415" stroke={c} strokeWidth="1.4" />
+            <circle cx={cx} cy={cy} r="4.6" fill="#1a1a1a" stroke={c} strokeWidth="1.4" />
             <circle cx={cx} cy={cy} r="1.8" fill={c} />
           </g>
         ))}
         {/* Centre bullseye */}
-        <circle r="5.5" fill="#141415" stroke={ACCENT1} strokeWidth="1.4" />
+        <circle r="5.5" fill="#1a1a1a" stroke={ACCENT1} strokeWidth="1.4" />
         <circle r="2.2" fill={ACCENT1} />
       </svg>
 
-      {/* ── Active quadrant fill — semi-transparent accent triangle ──── */}
+      {/* ── Active quadrant fill — semi-transparent accent rectangle over the active map cell ──── */}
       {activeQuadrant && (() => {
-        // Vertices derived from sector image positions (QS = 66.283px arm length):
-        //   top pole y  = 71.38  (sector top edge, TR/TL)
-        //   bottom pole y = 203.34 (sector bottom edge, BR/BL: 137.06 + 66.283)
-        //   side offset = 66.283 = QS (sector width — matches the hypotenuse exactly)
-        //   center y = 137.5 (275px / 2)
+        // The square spans ±66px from the dial centre (50%, 137.5px): top edge 71.5px, bottom 203.5px,
+        // sides at 50% ± 66px. Each quadrant is the rectangle from the centre out to one corner.
+        const T = 71.5, B = 203.5, S = 66
         const fills = {
-          TR: `polygon(50% 137.5px, 50% 71.38px, calc(50% + ${QS}px) 137.5px)`,
-          TL: `polygon(50% 137.5px, 50% 71.38px, calc(50% - ${QS}px) 137.5px)`,
-          BR: `polygon(50% 137.5px, 50% 203.34px, calc(50% + ${QS}px) 137.5px)`,
-          BL: `polygon(50% 137.5px, 50% 203.34px, calc(50% - ${QS}px) 137.5px)`,
+          TR: `polygon(50% 137.5px, calc(50% + ${S}px) 137.5px, calc(50% + ${S}px) ${T}px, 50% ${T}px)`,
+          TL: `polygon(50% 137.5px, 50% ${T}px, calc(50% - ${S}px) ${T}px, calc(50% - ${S}px) 137.5px)`,
+          BR: `polygon(50% 137.5px, 50% ${B}px, calc(50% + ${S}px) ${B}px, calc(50% + ${S}px) 137.5px)`,
+          BL: `polygon(50% 137.5px, calc(50% - ${S}px) 137.5px, calc(50% - ${S}px) ${B}px, 50% ${B}px)`,
         }
         return (
           <div style={{
@@ -151,6 +174,28 @@ export default function CompassPreview({ presetKey, locked = false }) {
           }} />
         )
       })()}
+
+      {/* ── "You are here" sonar blip ─────────────────────────────────────
+          A pulsing core + expanding ping rings marking the viewport centre over the shaded quadrant,
+          like a sonar contact. Its own SVG (same viewBox/placement as the dial) rendered AFTER the
+          quadrant fill so it sits on top of the shading. Positioned imperatively by the rAF loop above
+          (transform on the <g>); the pulse/ping are CSS keyframes (see index.css). */}
+      {live && (
+        <svg
+          viewBox="-85 -85 170 170" width="170" height="170"
+          style={{ position: 'absolute', left: '50%', top: 137.5, transform: 'translate(-50%, -50%)', pointerEvents: 'none', overflow: 'visible', zIndex: 2 }}
+        >
+          <g ref={blipRef} style={{ opacity: 0, transition: 'opacity 250ms ease' }}>
+            {/* Expanding ripple rings — ping outward on the Flow beat, then rest (the sonar part). */}
+            <circle className="compass-blip-ripple" r="4" fill="none" stroke={BLIP} strokeWidth="1.5" />
+            <circle className="compass-blip-ripple compass-blip-ripple--2" r="4" fill="none" stroke={BLIP} strokeWidth="1.5" />
+            {/* Soft accent glow — blurred halo that flares bright then fades on driftFlowGlowPulse. */}
+            <circle className="compass-blip-glow" r="5" fill={BLIP} />
+            {/* Core — the steady accent dot that breathes gently on the beat. */}
+            <circle className="compass-blip-core" r="2.8" fill={BLIP} />
+          </g>
+        </svg>
+      )}
 
       {/* ── Axis pills ────────────────────────────────────────────────── */}
       {/* Top — yHigh (orange) */}

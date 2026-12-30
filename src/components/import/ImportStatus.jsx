@@ -1,5 +1,5 @@
 import { usePlaylistStore } from '../../store/usePlaylistStore'
-import { C, FONT, NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE } from './tokens'
+import { C, FONT, PF_MODULE, PF_SHADOW_RAISED } from './tokens'
 
 // Non-blocking import status chip. It floats over the bottom of the map and never intercepts pointer
 // events — the map stays fully interactive. Everything reads off one monotonic counter (importMapped
@@ -42,8 +42,8 @@ export default function ImportStatus() {
           height: 40,
           padding: '0 18px',
           borderRadius: 100,
-          background: NEO_BAR_BG,
-          boxShadow: `${NEO_BAR_SHADOW}, ${NEO_BAR_EDGE}`,
+          background: PF_MODULE,
+          boxShadow: PF_SHADOW_RAISED,
           fontFamily: FONT,
           whiteSpace: 'nowrap',
         }}

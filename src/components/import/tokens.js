@@ -10,7 +10,7 @@ export const C = {
   textPrimary: '#FFFFFF',  // Text/Primary
   textSecondary: '#848484',// Text/Secondary
   iconPrimary: '#808080',  // Icons/Primary
-  accent1: '#F27F37',      // accent/1 — orange (CTA, progress, active state)
+  accent1: '#E85D2C',      // accent/1 — orange (CTA, progress, active state)
   accent2: '#4B6AE5',      // accent/2 — blue (secondary emphasis)
   // Reconciliation status — approximating Wire Compatibility/Strong + Mild
   green: '#5FB87A',
@@ -44,7 +44,7 @@ export const ACCENT1_FILL = 'rgba(20,20,22,0.2)'
 // rail, the rows, the Flow knob and the search icon without each reading as a different material.
 export const SELECTED = {
   fill: ACCENT1_FILL,                     // #141416 @ 20% — translucent dark glass
-  border: '#F27F37',                      // accent/1 ring
+  border: '#E85D2C',                      // accent/1 ring
   blur: 'blur(2px)',                      // GLASS radius 2 — matches the stack badge's frost
   drop: '4px 4px 5px 0px #000000',        // dx/dy 4, blur 5, solid black — same hard drop as the badge
   // Flat glass, to match the Slice-14 stack badge (StackBadge): NO gloss. `sheen` and `rim` are kept as
@@ -202,3 +202,21 @@ export const NEO_TRAY_BG    = '#111113'
 export const NEO_TRAY_INSET = 'inset 3px 3px 6px 0px rgba(0,0,0,0.7), inset -1px -1px 3px 0px rgba(255,255,255,0.04)'
 export const NEO_PANEL_SHADOW = 'drop-shadow(-6px -6px 12px rgba(255,255,255,0.025)) drop-shadow(6px 6px 14px rgba(0,0,0,0.65))'
 export const NEO_PANEL_EDGE  = 'inset 1px 1px 1px 0px rgba(255,255,255,0.05), inset -1px -1px 2px 0px rgba(0,0,0,0.35)'
+
+// —— Portfolio neomorphic system (bobokhat.com) ————————————————————————————————————————————————
+// The look/feel Orion is migrating to, component by component (icon rail first). Lighter + warmer than
+// the NEO_* set above, and the bevel is BAKED INTO a single box-shadow rather than layered as a
+// separate edge overlay — so a raised surface needs only its shadow token, no rim <div>. Same single
+// top-left light source. Pattern: solid container → recessed well → raised keys; a key swaps
+// raised→recessed on press/active. Values mirror the portfolio's dark-mode tokens (its globals.css):
+// PF_SURFACE is the page/well ground, PF_MODULE the raised cards/keys.
+export const PF_SURFACE = '#1a1a1a'   // page / recessed-well ground (= the map grid surface)
+export const PF_MODULE  = '#242424'   // raised cards / keys / capsules
+export const PF_SHADOW_RAISED      = '6px 6px 14px rgba(0,0,0,0.55), -4px -4px 10px rgba(255,255,255,0.035), inset 1.5px 1.5px 2px rgba(255,255,255,0.12), inset -1.5px -1.5px 3px rgba(0,0,0,0.4)'
+// "Lifted higher" raised shadow — the hover peak for card/row lifts (deeper, farther drop). Only the
+// outer cast grows; the inner bevel is unchanged. Mirrors the portfolio's --shadow-raised-overshoot.
+export const PF_SHADOW_RAISED_LG   = '7.5px 7.5px 17px rgba(0,0,0,0.58), -5px -5px 12px rgba(255,255,255,0.038), inset 1.5px 1.5px 2px rgba(255,255,255,0.12), inset -1.5px -1.5px 3px rgba(0,0,0,0.4)'
+export const PF_SHADOW_RAISED_SM   = '3px 3px 7px rgba(0,0,0,0.55), -2px -2px 5px rgba(255,255,255,0.035), inset 1px 1px 1px rgba(255,255,255,0.12), inset -1px -1px 1.5px rgba(0,0,0,0.4)'
+export const PF_SHADOW_RECESSED    = 'inset 4px 4px 9px rgba(0,0,0,0.5), inset -3px -3px 7px rgba(255,255,255,0.03), inset 1px 1px 2px rgba(0,0,0,0.35)'
+export const PF_SHADOW_RECESSED_SM = 'inset 2px 2px 4.5px rgba(0,0,0,0.5), inset -1.5px -1.5px 3.5px rgba(255,255,255,0.03), inset 0.5px 0.5px 1px rgba(0,0,0,0.35)'
+export const PF_WELL_RIM = 'rgba(255,255,255,0.07)'

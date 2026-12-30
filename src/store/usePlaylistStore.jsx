@@ -278,6 +278,14 @@ export function PlaylistProvider({ children }) {
   const registerMapControls = useCallback((controls) => { mapControlsRef.current = controls }, [])
   const focusTrack = useCallback((trackId) => { mapControlsRef.current?.focusTrack?.(trackId) }, [])
 
+  // Live normalized position of the map viewport centre in compass space. The map writes this every
+  // frame (imperatively, via the ref — NOT state, so panning never re-renders the app: the quadrant
+  // push below is already careful to only touch the store on change for exactly this reason), and the
+  // compass widget's "you are here" sonar dot reads it in its own rAF loop. x,y ∈ ~[-1,1]: x = -1 at
+  // the xLow pole … +1 at xHigh, y = -1 at the yHigh (top) pole … +1 at yLow (bottom). `active` stays
+  // false until the map reports a real viewport, so the dot never flashes at the centre before mount.
+  const vibePosRef = useRef({ x: 0, y: 0, active: false })
+
   // A chain references ids from the active playlist — switching playlists invalidates it. The open
   // deck likewise points at a track in the old playlist, so it closes on a swap.
   useEffect(() => { setChain([]); setOrphanGroups([]); setDeckTrackId(null) }, [activePlaylistId])
@@ -560,6 +568,7 @@ export function PlaylistProvider({ children }) {
     toggleSetBuilderMinimized,
     activeQuadrant,
     setActiveQuadrant,
+    vibePosRef,
     activePreset,
     customXFeature,
     customYFeature,

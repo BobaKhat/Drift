@@ -1,7 +1,7 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { generateJourneyNarrative } from '../lib/journey'
-import { NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE } from './import/tokens'
+import { PF_MODULE, PF_SHADOW_RAISED } from './import/tokens'
 
 // Journey — a small HUD readout in the bottom-right of the map that opens a deterministic text summary
 // of the connected set's energy arc (2–4 sentences). It only appears in set-builder mode once the
@@ -16,17 +16,16 @@ import { NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE } from './import/tokens'
 // to dismiss. The single accent + mono-style caps label + corner brackets carry the instrument identity.
 
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
-const ACCENT1 = '#F27F37'
+const ACCENT1 = '#E85D2C'
 const TEXT_SECONDARY = '#848484'
 const EDGE = 16 // matches the map's HUD corner inset (brackets, coord readout)
 
-// Surface material — the same raised neomorphic slab the top-right toolbar pill wears (NEO_BAR_BG face +
-// the outer light/dark pair + the NEO_BAR_EDGE inner bevel), so the Journey pill and its popover read as
-// the same instrument family as the toolbar. Composed into one boxShadow since these are flat divs (the
-// toolbar layers the bevel as a separate overlay).
+// Surface material — the portfolio raised MODULE the top-right toolbar pill now wears (PF_MODULE face +
+// PF_SHADOW_RAISED, bevel baked into the one shadow), so the Journey pill and its popover read as the same
+// instrument family as the rest of the migrated map chrome.
 const HUD_SURFACE = {
-  background: NEO_BAR_BG,
-  boxShadow: `${NEO_BAR_SHADOW}, ${NEO_BAR_EDGE}`,
+  background: PF_MODULE,
+  boxShadow: PF_SHADOW_RAISED,
 }
 
 // Small L-bracket at one corner of the popover — the HUD's corner-bracket motif (#71). `corner` is one
@@ -44,7 +43,7 @@ function CornerBracket({ corner }) {
         position: 'absolute', width: len, height: len,
         [isTop ? 'top' : 'bottom']: inset,
         [isLeft ? 'left' : 'right']: inset,
-        borderStyle: 'solid', borderColor: 'rgba(242,127,55,0.55)', borderWidth: 0,
+        borderStyle: 'solid', borderColor: 'rgba(232,93,44,0.55)', borderWidth: 0,
         borderTopWidth: isTop ? 1 : 0,
         borderBottomWidth: isTop ? 0 : 1,
         borderLeftWidth: isLeft ? 1 : 0,
@@ -199,7 +198,7 @@ export default function JourneyTrigger({ tracks, hidden = false }) {
           // A faint accent outer glow when the popover is open, so the pill reads "active" — layered on
           // top of the toolbar-slab shadow the pill wears at rest.
           boxShadow: open
-            ? `${HUD_SURFACE.boxShadow}, 0 0 10px 0 rgba(242,127,55,0.35)`
+            ? `${HUD_SURFACE.boxShadow}, 0 0 10px 0 rgba(232,93,44,0.35)`
             : HUD_SURFACE.boxShadow,
           transition: 'box-shadow 140ms ease',
         }}

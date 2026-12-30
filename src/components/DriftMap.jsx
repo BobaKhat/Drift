@@ -27,12 +27,7 @@ import FlowToggle from './FlowToggle'
 import JourneyTrigger from './JourneyTrigger'
 import {
   SELECTED,
-  NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE,
-  NEO_BTN_BG, NEO_BTN_HOVER_BG, NEO_BTN_PRESS_BG,
-  NEO_BTN_RAISED, NEO_BTN_HOVER, NEO_BTN_PRESS,
-  NEO_CHEV_RAISED, NEO_CHEV_HOVER,
-  NEO_TRAY_BG, NEO_TRAY_INSET,
-  NEO_PANEL_SHADOW, NEO_PANEL_EDGE,
+  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 
 // Flow-space canvas dimensions. A large canvas gives songs room to separate as you
@@ -311,12 +306,12 @@ const edgeTypes = { wire: WireEdge }
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
 const AXIS_COLOR = 'rgba(255,255,255,0.12)' // crosshair lines — present but subtle, never competing with songs
 const TICK_LEN = 15 // screen px length of the axis endpoint ticks (counter-scaled to hold this at any zoom)
-const TICK_COLOR = '#F27F37' // Y ticks: solid ACCENT1 orange — the energy-axis calibration mark
+const TICK_COLOR = '#E85D2C' // Y ticks: solid ACCENT1 orange — the energy-axis calibration mark
 const TICK_COLOR_X = '#4B6AE5' // X ticks: solid ACCENT2 purple — matches the mood-axis pole pills
 const TICK_W = 3 // tick thickness, shared by both axes so the orange Y ticks read the same weight as the purple X ticks; pill-capped
-const ACCENT1 = '#F27F37' // Intense / Chill (energy axis)
+const ACCENT1 = '#E85D2C' // Intense / Chill (energy axis)
 const ACCENT2 = '#4B6AE5' // Dark / Bright (mood axis)
-const MAP_BG = '#141415'
+const MAP_BG = '#1a1a1a' // the grid surface — matches the portfolio's page background (--surface, dark)
 const CARD = '#141416'
 const BORDER = '#222224'
 const TEXT_SECONDARY = '#848484'
@@ -524,7 +519,7 @@ function AxisLayer({ preset, geom }) {
   const dimsRef = useRef({ w: 0, h: 0 })
   const [chipOpen, setChipOpen] = useState(false)
 
-  const { setActiveQuadrant } = usePlaylistStore()
+  const { setActiveQuadrant, vibePosRef } = usePlaylistStore()
   const setActiveQuadrantRef = useRef(setActiveQuadrant)
   useEffect(() => { setActiveQuadrantRef.current = setActiveQuadrant }, [setActiveQuadrant])
   const prevQuadrantRef = useRef(null)
@@ -561,6 +556,14 @@ function AxisLayer({ preset, geom }) {
       const centreVisible = sx >= M && sx <= w - M && sy >= M && sy <= h - M
       chipRef.current.style.opacity = centreVisible ? 0 : 1
     }
+
+    // Live compass position of the viewport centre, normalized so 0 is the crosshair and ±1 lands on
+    // the axis poles (the dial brackets AXIS_INSET..1-AXIS_INSET, so halfW/halfH span centre→pole).
+    // Written to a ref, not the store, so the compass "you are here" dot can track the pan every frame
+    // without the per-frame store churn the quadrant push below is deliberately written to avoid.
+    const halfW = W * (0.5 - AXIS_INSET)
+    const halfH = H * (0.5 - AXIS_INSET)
+    vibePosRef.current = { x: (cxCanvas - W / 2) / halfW, y: (cyCanvas - H / 2) / halfH, active: true }
 
     // Compass quadrant: TR/TL/BR/BL based on the canvas point under the viewport centre.
     const quadrant = cyCanvas <= H / 2
@@ -829,9 +832,9 @@ function SearchBar({ tracks, rf, onHighlight }) {
       <div
         style={{
           padding: 7,
-          background: NEO_BAR_BG,
+          background: PF_MODULE,
           borderRadius: 100,
-          boxShadow: NEO_BAR_SHADOW,
+          boxShadow: PF_SHADOW_RAISED,
           position: 'relative',
         }}
       >
@@ -842,9 +845,9 @@ function SearchBar({ tracks, rf, onHighlight }) {
             gap: 8,
             height: 56,
             padding: '0 6px 0 20px',
-            background: NEO_TRAY_BG,
+            background: PF_SURFACE,
             borderRadius: 100,
-            boxShadow: NEO_TRAY_INSET,
+            boxShadow: PF_SHADOW_RECESSED_SM,
           }}
         >
           <input
@@ -899,14 +902,6 @@ function SearchBar({ tracks, rf, onHighlight }) {
             <MagnifierIcon color={ACCENT1} />
           </div>
         </div>
-        {/* Raised-slab inner rim — a faint top-left highlight + bottom-right inner shade (no border).
-            Same overlay the toolbar pill uses: it rides above the children so the rim is never clipped
-            by them, and pointerEvents:none keeps it off the input and the icon underneath. */}
-        <div style={{
-          position: 'absolute', inset: 0, borderRadius: 'inherit',
-          boxShadow: NEO_BAR_EDGE,
-          pointerEvents: 'none',
-        }} />
       </div>
 
       {/* Results dropdown */}
@@ -917,7 +912,7 @@ function SearchBar({ tracks, rf, onHighlight }) {
             top: 'calc(100% + 8px)',
             left: 0,
             right: 0,
-            background: CARD,
+            background: PF_MODULE,
             borderRadius: 16,
             border: `1px solid ${BORDER}`,
             boxShadow: '0 8px 32px rgba(0,0,0,0.65)',
@@ -954,6 +949,8 @@ function SearchBar({ tracks, rf, onHighlight }) {
 const ICON_SPRING = { type: 'spring', stiffness: 400, damping: 15 }
 // One-shot pulses read cleaner as a keyframe tween than a spring between keyframes.
 const PULSE_TWEEN = { duration: 0.4, ease: 'easeInOut' }
+// Portfolio "clicky" press/magnify spring (motion.ts SPRING.snappy) — used on the standalone chevron.
+const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
 
 // Recenter / fit-view glyph (Figma): a viewfinder — four bracketed corners around a centre dot.
 // Hover: the whole viewfinder pulses inward toward its centre and springs back out — "locking on".
@@ -1065,20 +1062,20 @@ function ToolButton({ icon: Icon, onClick, radius = 10 }) {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        // Raised at rest (extruded, lit top-left); floats a touch higher on hover (larger offset/blur);
-        // sinks to an inset well on press, dropping to the darker press background with the accent ring
-        // on top. The ring stays an INSET shadow, not a border: a border would shrink the content box to
-        // 47px and drop the 20px glyph onto a half-pixel (13.5), blurring it — a shadow doesn't touch
-        // layout, so the glyph stays put at 15px.
-        background: pressed ? NEO_BTN_PRESS_BG : (hover ? NEO_BTN_HOVER_BG : NEO_BTN_BG),
+        // Portfolio key material (.btn .btn-ghost): a raised module key (PF_MODULE + PF_SHADOW_RAISED_SM)
+        // that KEEPS its surface on hover — only the glyph tints accent (ghost) — and presses IN to the
+        // recessed well with the accent ring on press. No hover-magnify here: these three nest concentric
+        // in the tray (the positional end-caps), so they press but don't grow. The ring stays an INSET
+        // shadow, not a border, so it never shifts the 20px glyph onto a half-pixel.
+        background: PF_MODULE,
         boxShadow: pressed
-          ? `inset 0 0 0 1.5px ${SELECTED.border}, ${NEO_BTN_PRESS}`
-          : (hover ? NEO_BTN_HOVER : NEO_BTN_RAISED),
-        transition: 'box-shadow 120ms ease, background 120ms ease',
+          ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}`
+          : PF_SHADOW_RAISED_SM,
+        transition: 'box-shadow 120ms ease',
         cursor: onClick ? 'pointer' : 'default',
       }}
     >
-      <Icon color={pressed ? ACCENT1 : ICON_PRIMARY} />
+      <Icon color={(pressed || hover) ? ACCENT1 : ICON_PRIMARY} />
     </motion.div>
   )
 }
@@ -1133,7 +1130,7 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
       <div style={{
         display: 'flex', alignItems: 'center', gap: 14,
         height: 70, boxSizing: 'border-box',
-        padding: '8px 30px', background: NEO_BAR_BG, borderRadius: 100, boxShadow: NEO_BAR_SHADOW,
+        padding: '8px 30px', background: PF_MODULE, borderRadius: 100, boxShadow: PF_SHADOW_RAISED,
         position: 'relative',
       }}>
         {/* Label rides directly on the pill surface — no tray behind it. The split between the label (on
@@ -1160,19 +1157,20 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
         <div style={{
           display: 'flex', alignItems: 'center', gap: 6,
           padding: 7, borderRadius: 100,
-          background: NEO_TRAY_BG, boxShadow: NEO_TRAY_INSET,
+          background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM,
         }}>
           <ToolButton icon={RecenterIcon} onClick={handleFitView} radius="20px 10px 10px 20px" />
           <ToolButton icon={ZoomInIcon} onClick={handleZoomIn} />
           <ToolButton icon={ZoomOutIcon} onClick={handleZoomOut} radius="10px 20px 20px 10px" />
         </div>
-        {/* Chevron toggle — raised, but on the PILL rather than in the tray, so it takes the outer-glow
-            recipe (NEO_CHEV_*) instead of the wells' inner bevel. There's no trench floor beside it for
-            an outer light shadow to wash out, which is the whole reason the tray buttons can't have one;
-            see the rule at the top of the NEO_* block. The glyph rotates when the compass is open while
-            the button surface stays put, and the open state sinks it inset. */}
+        {/* Chevron toggle — a standalone ghost key on the PILL slab (PF_SHADOW_RAISED_SM), so unlike the
+            nested tray buttons it magnifies on hover (clicky). The glyph rotates when the compass is open
+            while the button surface stays put, and the open state sinks it into the recessed well + ring. */}
         <motion.button
           initial="rest" animate="rest" whileHover={reduce ? undefined : 'hover'}
+          whileTap={reduce ? undefined : { scale: 0.9 }}
+          variants={{ rest: { scale: 1 }, hover: { scale: 1.1 } }}
+          transition={CLICKY_SPRING}
           onClick={() => setCompassOpen((o) => !o)}
           onPointerEnter={() => setChevHover(true)}
           onPointerLeave={() => setChevHover(false)}
@@ -1180,11 +1178,12 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
             width: 34, height: 34, borderRadius: '50%', flexShrink: 0, padding: 0,
             border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: compassOpen ? NEO_BTN_PRESS_BG : (chevHover ? NEO_BTN_HOVER_BG : NEO_BTN_BG),
-            // Open = the app's selected state (like the tray buttons + rail): sunk in with an accent-orange
-            // ring over the press, and the glyph below turns orange to match.
-            boxShadow: compassOpen ? `inset 0 0 0 1.5px ${SELECTED.border}, ${NEO_BTN_PRESS}` : (chevHover ? NEO_CHEV_HOVER : NEO_CHEV_RAISED),
-            transition: 'box-shadow 120ms ease, background 120ms ease',
+            background: PF_MODULE,
+            // Standalone ghost key on the pill slab: raised at rest, magnifies on hover (clicky) and tints
+            // its glyph accent (surface unchanged), and sinks to the recessed well + accent ring when the
+            // compass is open — the app-wide selected state, same as the rail's active key.
+            boxShadow: compassOpen ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}` : PF_SHADOW_RAISED_SM,
+            transition: 'box-shadow 120ms ease',
           }}
         >
           {/* Hover nudges the chevron down a couple px and back — a hint of the drawer it drops. The
@@ -1200,34 +1199,22 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
               transition: 'transform 220ms ease',
               transform: compassOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             }}>
-              <path d="M1 1.5L6 6L11 1.5" stroke={compassOpen ? ACCENT1 : stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M1 1.5L6 6L11 1.5" stroke={(compassOpen || chevHover) ? ACCENT1 : stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </motion.div>
         </motion.button>
-        {/* Raised-slab inner rim — a faint top-left highlight + bottom-right inner shade (no border) */}
-        <div style={{
-          position: 'absolute', inset: 0, borderRadius: 'inherit',
-          boxShadow: NEO_BAR_EDGE,
-          pointerEvents: 'none',
-        }} />
       </div>
       </div>
 
-      {/* Compass card — slides in below toolbar when open */}
+      {/* Compass card — slides in below toolbar when open; same raised module material as the pill. */}
       {compassOpen && (
         <div style={{
           width: 373, padding: 15, borderRadius: 20,
-          background: NEO_BAR_BG,
-          filter: NEO_PANEL_SHADOW,
+          background: PF_MODULE,
+          boxShadow: PF_SHADOW_RAISED,
           position: 'relative',
         }}>
-          <CompassPreview presetKey={activePreset} />
-          {/* Raised-panel inner rim — top-left highlight + bottom-right inner shade (no border) */}
-          <div style={{
-            position: 'absolute', inset: 0, borderRadius: 'inherit',
-            boxShadow: NEO_PANEL_EDGE,
-            pointerEvents: 'none',
-          }} />
+          <CompassPreview presetKey={activePreset} live />
         </div>
       )}
     </div>
@@ -2183,6 +2170,16 @@ function DriftMapInner({ tracks }) {
   // below, so nodes suppress morphing/labels and play the entrance fade instead of the population bloom.
   const bloomCtx = useMemo(() => ({ ...bloom, entering }), [bloom, entering])
 
+  // Flow-on activation pulse: when Flow mode flips OFF→ON, fire a one-shot accent wavefront that ripples
+  // across the map from the top-left corner (echoes the portfolio boot splash). Keyed by a nonce so the
+  // CSS animation replays on every ON; the element unmounts itself on animationend.
+  const [flowPulseKey, setFlowPulseKey] = useState(0)
+  const prevFlowRef = useRef(flowMode)
+  useEffect(() => {
+    if (flowMode && !prevFlowRef.current) setFlowPulseKey((k) => k + 1)
+    prevFlowRef.current = flowMode
+  }, [flowMode])
+
   return (
     <div
       ref={wrapperRef}
@@ -2287,6 +2284,18 @@ function DriftMapInner({ tracks }) {
       )}
       <SearchBar tracks={tracks} rf={rf} onHighlight={handleHighlight} />
       <ToolBar rf={rf} presetName={presetConfig.label} activePreset={activePreset} geom={geom} />
+      {/* Flow-on activation pulse — a one-shot accent wavefront rippling across the map from the top-left
+          corner (see index.css .flow-pulse-ring). Sits over the map content but under the floating chrome
+          (zIndex 3 < the toolbar/search's 4), clipped to the rounded map card. Replays per ON via the key. */}
+      {flowPulseKey > 0 && (
+        <div
+          key={flowPulseKey}
+          aria-hidden="true"
+          style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'inherit', pointerEvents: 'none', zIndex: 3 }}
+        >
+          <div className="flow-pulse-ring" onAnimationEnd={() => setFlowPulseKey(0)} />
+        </div>
+      )}
       {/* Compatibility card — fixed bottom-right, shown while a wire is selected (Decision Log #31). */}
       {selectedTracks && (
         <CompatibilityCard sourceTrack={selectedTracks.s} targetTrack={selectedTracks.t} />

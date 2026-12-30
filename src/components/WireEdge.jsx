@@ -29,7 +29,7 @@ export const WIRE_STRONG = WIRE_COLORS.strong
 // every wire's dash pattern repeats every FLOW_SPACING and slides one spacing per FLOW_PERIOD_S, the
 // pulses read as a single coherent marching wave that hands off seamlessly across wire boundaries.
 export const DARK_WIRE = 'rgba(255,255,255,0.12)' // flow-mode cable — matches the axis crosshair (AXIS_COLOR)
-export const FLOW_STROBE_COLOR = '#F27F37'
+export const FLOW_STROBE_COLOR = '#E85D2C'
 export const FLOW_SPEED = 340        // canvas units / second — the constant pulse pace (song positions are canvas units)
 export const FLOW_SPACING = 1500     // canvas units between consecutive pulses; a chain N spacings long shows ~N pulses
 export const FLOW_PULSE_LEN = 240    // canvas-unit length of the bright comet dash (the rest of a spacing is the dark gap)

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { usePlaylistStore } from '../store/usePlaylistStore'
-import { C, FONT, MONO, RADIUS, NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE, NEO_BAR_HOVER_BG, NEO_BAR_HOVER } from './import/tokens'
+import { C, FONT, RADIUS, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_LG } from './import/tokens'
 
 // Playlists panel body (replaces the Slice-4 placeholder). Shows playlist NAMES + song counts,
-// not song lists — the map is the song list. Active playlist gets the orange accent indicator.
+// not song lists — the map is the song list. Active playlist gets the light-grey raised-module fill
+// (PF_MODULE) rather than an accent-orange block — orange is reserved for the Path Builder head, and the
+// panels are standardising on the portfolio neomorphic grey for selected surfaces.
 export default function PlaylistPanel() {
   const { playlists, activePlaylistId, setActivePlaylist, openImport } = usePlaylistStore()
   const [importHover, setImportHover] = useState(false)
@@ -12,7 +14,7 @@ export default function PlaylistPanel() {
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, fontFamily: FONT }}>
       {/* Title — matches the Explore By / Set Builder panel headings. */}
       <div style={{ marginBottom: 18 }}>
-        <h2 style={{ margin: 0, fontFamily: MONO, fontSize: 24, fontWeight: 600, color: '#fff', lineHeight: 1.1 }}>
+        <h2 style={{ margin: 0, fontFamily: FONT, fontSize: 24, fontWeight: 600, color: '#fff', lineHeight: 1.1 }}>
           Playlists
         </h2>
       </div>
@@ -31,7 +33,7 @@ export default function PlaylistPanel() {
               style={{
                 position: 'relative',
                 textAlign: 'left',
-                background: active ? C.card : 'transparent',
+                background: active ? PF_MODULE : 'transparent',
                 border: 'none',
                 borderRadius: 8,
                 padding: '10px 12px',
@@ -39,8 +41,12 @@ export default function PlaylistPanel() {
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2,
+                transition: 'background 150ms ease',
               }}
             >
+              {/* Orange accent chip pinned to the left edge of the active row — the original selected marker
+                  (Slice 5). The grey PF_MODULE fill carries "selected"; this thin accent bar is what keeps
+                  the orange read without colouring the whole block. */}
               {active && (
                 <div
                   style={{
@@ -55,10 +61,10 @@ export default function PlaylistPanel() {
                   }}
                 />
               )}
-              <span style={{ fontSize: 14, fontWeight: 500, color: active ? C.textPrimary : C.textSecondary }}>
+              <span style={{ fontSize: 14, fontWeight: 500, color: active ? '#fff' : C.textSecondary }}>
                 {p.name}
               </span>
-              <span style={{ fontSize: 12, color: C.textSecondary }}>
+              <span style={{ fontSize: 12, color: active ? 'rgba(255,255,255,0.8)' : C.textSecondary }}>
                 {`${p.count} song${p.count === 1 ? '' : 's'}`}
               </span>
             </button>
@@ -66,37 +72,32 @@ export default function PlaylistPanel() {
         })}
       </div>
 
-      {/* Matches the Explore By preset rows' resting style (ExploreByPanel: 58px pill, raised slab off
-          the neomorphic system, 16px/500 label). Those rows are a radio group with an indicator knob and
-          an active state; this is a one-shot action, so it takes the shell only — no knob, label centred
-          — and keeps the accent-orange label that marks it as the panel's CTA. */}
+      {/* Matches the Explore By preset rows' resting style (58px pill, raised PF_MODULE off the portfolio
+          system, 16px/500 label), lifting to PF_SHADOW_RAISED_LG on hover. Those rows are a radio group
+          with an indicator; this is a one-shot action, so it takes the shell only — label centred — and
+          keeps the accent-orange label that marks it as the panel's CTA. */}
       <button
         onClick={() => openImport('welcome')}
         onPointerEnter={() => setImportHover(true)}
         onPointerLeave={() => setImportHover(false)}
         style={{
-          position: 'relative',
           marginTop: 16,
           height: 58,
           borderRadius: RADIUS.pill,
-          background: importHover ? NEO_BAR_HOVER_BG : NEO_BAR_BG,
+          background: PF_MODULE,
           border: 'none',
-          boxShadow: importHover ? NEO_BAR_HOVER : NEO_BAR_SHADOW,
+          boxShadow: importHover ? PF_SHADOW_RAISED_LG : PF_SHADOW_RAISED,
+          transform: importHover ? 'translateY(-2px)' : 'translateY(0)',
           color: C.accent1,
           fontFamily: FONT,
           fontSize: 16,
           fontWeight: 500,
           cursor: 'pointer',
           flexShrink: 0,
-          transition: 'box-shadow 150ms ease, background 150ms ease',
+          transition: 'transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 180ms ease',
         }}
       >
-        <div style={{
-          position: 'absolute', inset: 0, borderRadius: 'inherit',
-          boxShadow: NEO_BAR_EDGE,
-          pointerEvents: 'none',
-        }} />
-        <span style={{ position: 'relative' }}>Import more</span>
+        Import more
       </button>
     </div>
   )

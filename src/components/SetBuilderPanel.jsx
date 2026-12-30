@@ -2,9 +2,8 @@ import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
-  C, FONT, MONO, INSET, ACCENT1_FILL, SELECTED,
-  NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE, NEO_BAR_HOVER_BG, NEO_BAR_HOVER,
-  NEO_BTN_BG, NEO_BTN_HOVER_BG, NEO_CHEV_RAISED, NEO_CHEV_HOVER,
+  C, FONT, ACCENT1_FILL, SELECTED,
+  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { formatSetMeta } from '../lib/setChain'
 import { SongThumb, RowText, TrackMeta, SongCardRow, ROW_ART, ROW_PY, ROW_GAP } from './SongListRow'
@@ -25,7 +24,7 @@ const ACCENT2 = C.accent2 // #4B6AE5 — the Disconnected section's accent (matc
 // one row in the list, and it's read against its own sibling: ORPHAN_BG below is accent-2 blue @ 20% on
 // the same row geometry. Neutralising the head while the orphan groups stayed blue is what broke the
 // pair. Head = orange @ 20%, orphans = blue @ 20%, both tinted, both meaning "this row has a role".
-const HEAD_BG = 'rgba(242,127,55,0.2)' // C.accent1 @ 20%
+const HEAD_BG = 'rgba(232,93,44,0.2)' // C.accent1 @ 20%
 const ORPHAN_BG = 'rgba(75,106,229,0.2)' // Figma group container fill
 
 // Row metrics + the shared song-row sub-components (SongThumb/RowText/TrackMeta/SongCardRow) now live in
@@ -92,11 +91,13 @@ function ChainRow({ track, index, isHead, isTail, isSolo, shift, lifted, onGripD
       style={{
         display: 'flex', alignItems: 'center', gap: 10,
         padding: `${ROW_PY}px 10px`, borderRadius: 10,
-        background: isHead ? HEAD_BG : C.card,
-        border: `1px solid ${isHead ? ACCENT : C.border}`,
+        // Normal rows are raised module cards (like the Explore By rows); the HEAD keeps its permanent
+        // accent role — orange @20% tint + a 1.5px accent border — reading as the app's accent-ring selected.
+        background: isHead ? HEAD_BG : PF_MODULE,
+        border: isHead ? `1.5px solid ${ACCENT}` : 'none',
         cursor: 'pointer', userSelect: 'none',
         transform: lifted ? `translateY(${shift}px) scale(1.04)` : `translateY(${shift}px)`,
-        boxShadow: lifted ? '0 14px 30px rgba(0,0,0,0.6)' : 'none',
+        boxShadow: lifted ? '0 14px 30px rgba(0,0,0,0.6)' : PF_SHADOW_RAISED_SM,
         zIndex: lifted ? 20 : 1,
         position: 'relative',
         opacity: lifted ? 0.97 : 1,
@@ -413,11 +414,9 @@ export default function SetBuilderPanel() {
       {/* Title + minimize (Slice 9 final #5) — collapse the panel to a thin bottom tab for full map
           visibility while staying in build mode. */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 18 }}>
-        <h2 style={{ margin: 0, fontFamily: MONO, fontSize: 24, fontWeight: 600, color: '#fff', lineHeight: 1.1 }}>Path Builder</h2>
-        {/* Same construction as the toolbar's chevron: a raised button sitting directly on a slab (the
-            panel), so it takes the outer-glow recipe rather than the tray buttons' inner bevel — there's
-            no trench floor next to it for the outer light to wash out. See the rule atop the NEO_* block.
-            Was recessed (INSET + a border), which read as a hole in the panel rather than a control. */}
+        <h2 style={{ margin: 0, fontFamily: FONT, fontSize: 24, fontWeight: 600, color: '#fff', lineHeight: 1.1 }}>Path Builder</h2>
+        {/* Ghost key on the panel, same as the toolbar chevron / rail keys: a raised module (PF_MODULE +
+            PF_SHADOW_RAISED_SM) whose glyph tints accent on hover. */}
         <motion.button
           initial="rest" animate="rest" whileHover={reduce ? undefined : 'hover'}
           onClick={toggleSetBuilderMinimized}
@@ -427,10 +426,11 @@ export default function SetBuilderPanel() {
           style={{
             width: 32, height: 32, flexShrink: 0, borderRadius: '50%',
             border: 'none', padding: 0,
-            background: minHover ? NEO_BTN_HOVER_BG : NEO_BTN_BG,
-            boxShadow: minHover ? NEO_CHEV_HOVER : NEO_CHEV_RAISED,
+            // Ghost key (like the toolbar chevron / rail keys): raised module, glyph tints accent on hover.
+            background: PF_MODULE,
+            boxShadow: PF_SHADOW_RAISED_SM,
             display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-            transition: 'box-shadow 120ms ease, background 120ms ease',
+            transition: 'box-shadow 120ms ease',
           }}
         >
           {/* Hover nudges the bar down a couple px and back — a hint of the panel dropping to its tab. */}
@@ -440,7 +440,7 @@ export default function SetBuilderPanel() {
           >
             {/* universal minimize = single horizontal bar */}
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M1.5 6H10.5" stroke={C.textSecondary} strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M1.5 6H10.5" stroke={minHover ? ACCENT : C.textSecondary} strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </motion.div>
         </motion.button>
@@ -448,7 +448,7 @@ export default function SetBuilderPanel() {
 
       {/* Library-scoped search */}
       <div ref={searchRef} style={{ position: 'relative', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 5px 5px 22px', background: NEO_BAR_BG, borderRadius: 100 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 5px 5px 22px', background: PF_SURFACE, borderRadius: 100, boxShadow: PF_SHADOW_RECESSED_SM }}>
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
@@ -463,7 +463,7 @@ export default function SetBuilderPanel() {
           </div>
         </div>
         {showDropdown && (
-          <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, background: C.card, borderRadius: 14, border: `1px solid ${C.border}`, boxShadow: '0 8px 32px rgba(0,0,0,0.65)', overflow: 'hidden', zIndex: 10 }}>
+          <div style={{ position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0, background: PF_MODULE, borderRadius: 14, border: `1px solid ${C.border}`, boxShadow: '0 8px 32px rgba(0,0,0,0.65)', overflow: 'hidden', zIndex: 10 }}>
             {results.length === 0 ? (
               <div style={{ padding: '12px 16px', fontSize: 13, color: C.textSecondary }}>No songs found</div>
             ) : (
@@ -503,7 +503,17 @@ export default function SetBuilderPanel() {
           </div>
         </div>
       ) : (
-        <div ref={scrollRef} className="drift-scrollbar" style={{ marginTop: 12, display: 'flex', flexDirection: 'column', gap: ROW_GAP, flex: 1, overflowY: 'auto', minHeight: 0 }}>
+        <div ref={scrollRef} className="hide-scrollbar" style={{
+          // The rows cast PF_SHADOW_RAISED_SM and the head carries a 1.5px accent border. `overflowY: auto`
+          // forces overflow-x to compute to `auto` too, so a flush scrollport clips those shadows on every
+          // edge — the down-right drop and the up-left light both get sliced at the card's own box. A padding
+          // gutter (10px top/bottom for the 10px drop, 12px sides) gives the shadow room inside the scrollport;
+          // the matching negative horizontal margin pulls the port back out into the panel's 22px padding so
+          // the rows keep their full width and stay aligned with the search bar / footer. marginTop 2 +
+          // paddingTop 10 preserves the old 12px gap under the count line.
+          margin: '2px -12px 0', padding: '10px 12px',
+          display: 'flex', flexDirection: 'column', gap: ROW_GAP, flex: 1, overflowY: 'auto', minHeight: 0,
+        }}>
           {chainTracks.map((track, i) => (
             <div key={chain[i]} ref={(el) => { rowRefs.current[i] = el }}>
               <ChainRow
@@ -587,20 +597,21 @@ export default function SetBuilderPanel() {
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               background: copied
                 ? `${copyHover ? SELECTED.hoverSheen : SELECTED.sheen}, ${SELECTED.fill}`
-                : (copyHover ? NEO_BAR_HOVER_BG : NEO_BAR_BG),
-              border: `1px solid ${copied ? SELECTED.border : 'transparent'}`,
+                : PF_MODULE,
+              border: copied ? `1.5px solid ${SELECTED.border}` : 'none',
               boxShadow: copied
                 ? `${copyHover ? SELECTED.hoverDrop : SELECTED.drop}, ${SELECTED.rim}`
-                : `${copyHover ? NEO_BAR_HOVER : NEO_BAR_SHADOW}, ${NEO_BAR_EDGE}`,
+                : (copyHover ? PF_SHADOW_RAISED_LG : PF_SHADOW_RAISED),
               backdropFilter: copied ? SELECTED.blur : undefined,
               WebkitBackdropFilter: copied ? SELECTED.blur : undefined,
-              color: copied ? ACCENT : C.textSecondary,
+              transform: (copyHover && !copied) ? 'translateY(-1px)' : 'translateY(0)',
+              color: (copied || copyHover) ? ACCENT : C.textSecondary,
               fontFamily: FONT, fontSize: 15, fontWeight: 500,
               cursor: 'pointer',
-              transition: 'color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease',
+              transition: 'color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 180ms ease',
             }}
           >
-            <CopyIcon color={copied ? ACCENT : C.textSecondary} />
+            <CopyIcon color={(copied || copyHover) ? ACCENT : C.textSecondary} />
             {copied ? 'Copied!' : 'Copy Tracklist'}
           </button>
           <button
@@ -611,14 +622,9 @@ export default function SetBuilderPanel() {
           </button>
         </div>
       ) : (
-        // Two visual states (Slice 11 polish #5), and they're the Explore By row's two states exactly.
-        // DISABLED = a raised slab off the neomorphic system, gray label — the row at rest. ACTIVE (set
-        // savable, or mid-save) = the selected glass chip, accent ring + accent label — the row lit. A
-        // transparent border on the disabled state keeps the two the same size.
-        // Hover is a lift in whichever state the button is wearing — glass sheen + longer drop when
-        // accented, the slab's own lift when not. It's gated on canSave rather than `accented`: mid-save
-        // and post-save the button still looks accented but is disabled, and a control that lifts under
-        // the cursor while refusing the click is worse than one that sits still.
+        // Ghost button: a grey raised module whose LABEL tints accent once the set is savable (or mid/
+        // post-save) — only the text is orange, the surface stays grey. Hover lifts it, gated on canSave
+        // (mid/post-save it reads accent but is disabled, so it shouldn't lift under the cursor).
         (() => { const accented = canSave || phase === 'saving' || phase === 'saved'; const lift = saveHover && canSave; return (
         <button
           onClick={handleSave}
@@ -628,19 +634,16 @@ export default function SetBuilderPanel() {
           style={{
             marginTop: 16, flexShrink: 0, borderRadius: 100, boxSizing: 'border-box',
             padding: '15px 15px 15px 30px',
-            background: accented
-              ? `${lift ? SELECTED.hoverSheen : SELECTED.sheen}, ${SELECTED.fill}`
-              : (lift ? NEO_BAR_HOVER_BG : NEO_BAR_BG),
-            border: `1px solid ${accented ? SELECTED.border : 'transparent'}`,
-            boxShadow: accented
-              ? `${lift ? SELECTED.hoverDrop : SELECTED.drop}, ${SELECTED.rim}`
-              : `${lift ? NEO_BAR_HOVER : NEO_BAR_SHADOW}, ${NEO_BAR_EDGE}`,
-            backdropFilter: accented ? SELECTED.blur : undefined,
-            WebkitBackdropFilter: accented ? SELECTED.blur : undefined,
+            // Ghost treatment: the surface stays a grey raised module; only the LABEL tints accent when
+            // the set is savable (or mid/post-save). Lifts a touch on hover while it's actionable.
+            background: PF_MODULE,
+            border: 'none',
+            boxShadow: lift ? PF_SHADOW_RAISED_LG : PF_SHADOW_RAISED,
+            transform: lift ? 'translateY(-1px)' : 'translateY(0)',
             color: accented ? ACCENT : C.textSecondary,
             fontFamily: FONT, fontSize: 16, fontWeight: 500, textAlign: 'center',
             cursor: canSave ? 'pointer' : 'default',
-            transition: 'color 160ms ease, background 160ms ease, border-color 160ms ease, box-shadow 160ms ease',
+            transition: 'color 160ms ease, box-shadow 160ms ease, transform 180ms ease',
           }}
         >
           {phase === 'saving' ? 'Saving…' : phase === 'saved' ? 'Saved!' : 'Save and Complete'}

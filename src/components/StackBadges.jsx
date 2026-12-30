@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE } from './import/tokens'
+import { C, PF_MODULE, PF_SHADOW_RAISED } from './import/tokens'
 import { SongCardRow, ROW_GAP } from './SongListRow'
 
 // —— Stack badge + proximity popover (Slice 14) ————————————————————————————————————————
@@ -8,7 +8,7 @@ import { SongCardRow, ROW_GAP } from './SongListRow'
 // every song in the cluster. Both are pixel-built from Figma (badge 748:3517, popover 748:3483).
 
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
-const ACCENT1 = '#F27F37'
+const ACCENT1 = '#E85D2C'
 
 // Screen-px the badge floats ABOVE the representative node's centre. The badge lives in the pane's
 // ViewportPortal counter-scaled to a constant screen size, so this offset is a constant screen
@@ -41,7 +41,7 @@ export function StackBadge({ count, onOpen }) {
         background: 'rgba(20,20,22,0.2)',
         border: `1px solid ${ACCENT1}`,
         boxShadow: hover
-          ? `4px 4px 5px 0px rgba(0,0,0,1), 0 0 12px 1px rgba(242,127,55,0.55)`
+          ? `4px 4px 5px 0px rgba(0,0,0,1), 0 0 12px 1px rgba(232,93,44,0.55)`
           : `4px 4px 5px 0px rgba(0,0,0,1)`,
         backdropFilter: 'blur(2px)', WebkitBackdropFilter: 'blur(2px)',
         color: ACCENT1, fontFamily: FONT, fontWeight: 600, fontSize: 24, lineHeight: 1,
@@ -67,7 +67,7 @@ function CloseIcon() {
 // intensifies on hover, sinks to an inset well with an accent ring on press. No CSS border.
 const XBTN_REST = 'inset 0 0 0 1px rgba(255,255,255,0.05), -3px -3px 6px rgba(255,255,255,0.06), 3px 3px 6px rgba(0,0,0,0.8)'
 const XBTN_HOVER = 'inset 0 0 0 1px rgba(255,255,255,0.07), -3px -3px 8px rgba(255,255,255,0.09), 4px 4px 9px rgba(0,0,0,0.9)'
-const XBTN_PRESS = 'inset 2px 2px 5px rgba(0,0,0,0.7), inset -1px -1px 2px rgba(255,255,255,0.04), inset 0 0 0 1px rgba(242,127,55,0.85)'
+const XBTN_PRESS = 'inset 2px 2px 5px rgba(0,0,0,0.7), inset -1px -1px 2px rgba(255,255,255,0.04), inset 0 0 0 1px rgba(232,93,44,0.85)'
 
 function CloseButton({ onClose }) {
   const [hover, setHover] = useState(false)
@@ -107,10 +107,10 @@ export const StackPopover = function StackPopover({ innerRef, songs, tiers, onSe
         position: 'absolute', zIndex: 7,
         width: 320, maxHeight: 380, boxSizing: 'border-box', padding: 12,
         display: 'flex', flexDirection: 'column',
-        // Same raised slab as the toolbar pill + search bar: NEO_BAR_BG surface, NEO_BAR_SHADOW
-        // extrusion, NEO_BAR_EDGE inner rim — one material across all the map's floating chrome. No border.
-        background: NEO_BAR_BG, borderRadius: 12,
-        boxShadow: `${NEO_BAR_SHADOW}, ${NEO_BAR_EDGE}`,
+        // Same portfolio raised MODULE as the toolbar pill + search bar (PF_MODULE + PF_SHADOW_RAISED,
+        // bevel baked in) — one material across all the map's floating chrome. No border.
+        background: PF_MODULE, borderRadius: 12,
+        boxShadow: PF_SHADOW_RAISED,
       }}
     >
       {/* Pinned header */}

@@ -26,7 +26,7 @@ const AXIS_CLEAR = 12                        // keep node centres this far off t
 // PILL_MARGIN = gap held beyond the pill (covers the node radius + a comfortable buffer).
 const PILL_HH = 12
 const PILL_MARGIN = 22
-const ACCENT1 = '#F27F37'                    // energy axis (Y) — orange, matches the live map's ticks/pills
+const ACCENT1 = '#E85D2C'                    // energy axis (Y) — orange, matches the live map's ticks/pills
 const ACCENT2 = '#4B6AE5'                    // mood axis (X) — purple
 // Tick positions, pulled inward from the live map's true PAD edges so they clear the (proportionally
 // large) pole pills in this mini container — otherwise the pills, which sit on top, hide them.
@@ -39,7 +39,7 @@ const POLE = { yHigh: 'Intense', yLow: 'Chill', xLow: 'Dark', xHigh: 'Bright' } 
 // Curated palette sampled from typical album art — warm oranges, deep purples, electric blues, muted
 // pinks, teals. Each node picks one on creation (as "r, g, b" so it composes into rgba() strings).
 const PALETTE = [
-  '242, 127, 55',   // warm orange
+  '232, 93, 44',   // warm orange
   '255, 176, 59',   // amber
   '251, 146, 60',   // tangerine
   '138, 79, 255',   // deep purple

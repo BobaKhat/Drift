@@ -5,9 +5,8 @@ import DeckVisualizer from './DeckVisualizer'
 import { resolvePreview } from '../lib/preview'
 import { FEATURE_POLES, getFeatureValue, resolvePreset } from '../lib/presets'
 import {
-  C, FONT, INSET,
-  NEO_TILE_BG, NEO_TILE_SHADOW, NEO_SCREEN_BG, NEO_SCREEN_INSET, NEO_WELL_INSET,
-  NEO_BTN_BG, NEO_RAIL_RAISED, NEO_TRAY_BG,
+  C, FONT,
+  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { CAMELOT_WHEEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
 import { camelotColor } from '../lib/camelot'
@@ -34,10 +33,15 @@ const SUB = C.textSecondary  // #848484
 const MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
 
 const labelStyle = { fontFamily: FONT, fontSize: 12, fontWeight: 500, color: SUB }
-// Every bento tile's face + cast (NEO_TILE_SHADOW): a machined module, cast down-right onto the panel
-// with a chamfer catching the light up-left. No borders — the bevel is the edge.
-const TILE_BG = NEO_TILE_BG
-const TILE_SHADOW = NEO_TILE_SHADOW
+// Every bento tile is a raised portfolio-neomorphic MODULE (PF_MODULE + PF_SHADOW_RAISED): the face sits a
+// step above the panel's PF_SURFACE ground, with the cast + chamfer baked into one shadow. No borders — the
+// bevel is the edge. Same design system as the SetBuilder / Explore By / Playlists panels.
+const TILE_BG = PF_MODULE
+const TILE_SHADOW = PF_SHADOW_RAISED
+// Dark readout screens sunk INTO the tiles (disc platter, BPM/Camelot circles, Compatible-Keys well, slider
+// tracks). A near-black face so album art / numbers / the LED field read against it, dropped below the tile
+// face with the PF recessed shadow.
+const SCREEN = '#0d0d0f'
 
 // —— Responsive spacing + type ————————————————————————————————————————————————————————
 // The visualizer holds an aspect-ratio floor (never a thin strip) that tracks the responsive width;
@@ -412,7 +416,7 @@ function MeterTile({ track, open }) {
       <div style={{
         position: 'relative', flex: 1, alignSelf: 'stretch', overflow: 'hidden',
         borderRadius: `${WELL_R_LEFT}px ${WELL_H / 2}px ${WELL_H / 2}px ${WELL_R_LEFT}px`,
-        background: '#000', boxShadow: NEO_WELL_INSET,
+        background: '#000', boxShadow: PF_SHADOW_RECESSED_SM,
       }}>
         {/* Dot-matrix panel. The mask lives HERE, on a wrapper pinned to the well — not on the fill.
             That's the load-bearing detail: mask-size is relative to the element it's on, so masking
@@ -555,12 +559,10 @@ function TrackInfoBar({ track }) {
           {track.artist ?? ''}
         </div>
       </div>
-      {/* Play/pause button (Slice 13). A standalone round button on a dark surface — the same case as the
-          icon rail's, so it shares that recipe outright (the token's name says RAIL; the case is general).
-          Rim + outer light + outer dark, not the tiles' bevel: this one is meant to be pressed, and the
-          tiles around it are not. Its face stays NEO_BTN_BG, a step ABOVE the tile it sits on, which is
-          the same gap the rail's buttons hold over the rail. Filled with the album-color glyph; toggles
-          this track's 30-second preview. Dimmed + disabled when the track has no available preview. */}
+      {/* Play/pause button (Slice 13). A raised portfolio-neomorphic key (PF_MODULE + PF_SHADOW_RAISED_SM) —
+          the same material as the tiles, lifted a touch more by its own shadow so it reads as a control that
+          sits proud of the now-playing module rather than part of it. Filled with the album-color glyph;
+          toggles this track's 30-second preview. Dimmed + disabled when the track has no available preview. */}
       {/* Visible companion to the disabled/greyed play button so the empty state reads as intentional
           ("no preview for this track") rather than a broken control. Only rendered when disabled. */}
       {disabled && (
@@ -578,8 +580,8 @@ function TrackInfoBar({ track }) {
         aria-label={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         style={{
           width: 60, height: 60, borderRadius: '50%', flexShrink: 0, marginLeft: 12, // 12px gap + 12 = 24 (doubled)
-          background: NEO_BTN_BG, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          boxShadow: NEO_RAIL_RAISED, border: 'none', padding: 0,
+          background: PF_MODULE, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          boxShadow: PF_SHADOW_RAISED_SM, border: 'none', padding: 0,
           opacity: disabled ? 0.4 : 1, cursor: disabled ? 'default' : 'pointer',
         }}
       >
@@ -719,7 +721,7 @@ function PlaybackDisc({ track }) {
         onPointerCancel={endScrub}
         style={{
           position: 'relative', width: '74%', aspectRatio: '1 / 1',
-          borderRadius: '50%', background: NEO_SCREEN_BG, boxShadow: NEO_SCREEN_INSET,
+          borderRadius: '50%', background: SCREEN, boxShadow: PF_SHADOW_RECESSED,
           cursor: active ? (scrubbing ? 'grabbing' : 'grab') : 'default',
           touchAction: 'none', userSelect: 'none',
         }}
@@ -766,18 +768,16 @@ function PlaybackDisc({ track }) {
 const CIRCLE_MAX = 84 // px — caps the circles at their regular-window size so they don't keep growing
                       // (and overflowing the narrower pill) at very wide/tall viewports
 
-// A dark readout screen sunk into the raised pill, not a module sitting on it — so the shadow is purely
-// inset and the face drops below the tile rather than stepping above it. Uses the strong recessed-well
-// INSET (visible #373737 bottom-right lip) rather than NEO_SCREEN_INSET, whose 0.04-white lip vanishes on
-// the near-black fill and left the well reading flat. The accent ring stays a border: it's the
-// Camelot/BPM colour coding, not part of the shader.
+// A dark readout screen (SCREEN) sunk into the raised pill, not a module sitting on it — so the shadow is
+// purely inset (PF_SHADOW_RECESSED) and the face drops below the tile rather than stepping above it. The
+// accent ring stays a border: it's the Camelot/BPM colour coding, not part of the shader.
 function StatCircle({ value, label, ringColor, ringWidth, valueColor }) {
   return (
     <div style={{
       height: '100%', maxHeight: CIRCLE_MAX, aspectRatio: '1 / 1', flexShrink: 0, borderRadius: '50%',
-      border: `${ringWidth}px solid ${ringColor}`, background: NEO_SCREEN_BG, boxSizing: 'border-box',
+      border: `${ringWidth}px solid ${ringColor}`, background: SCREEN, boxSizing: 'border-box',
       display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      boxShadow: INSET,
+      boxShadow: PF_SHADOW_RECESSED,
     }}>
       <div style={{ fontFamily: FONT, fontSize: F_NUM, fontWeight: 600, color: valueColor, lineHeight: 1 }}>{value}</div>
       <div style={{ fontFamily: FONT, fontSize: F_TILE_LABEL, fontWeight: 500, color: SUB, marginTop: 2 }}>{label}</div>
@@ -922,8 +922,8 @@ function CompatibleKeys({ track }) {
       {/* Recessed inset well (same recipe as the search bar / slider wells) holding the diagram. */}
       <div style={{
         flex: 1, minHeight: 0, marginTop: 8,
-        borderRadius: 10, background: '#0d0d0f',
-        boxShadow: 'inset 2px 2px 4px 0px rgba(0,0,0,0.8), inset -1px -1px 2px 0px rgba(255,255,255,0.03)',
+        borderRadius: 10, background: SCREEN,
+        boxShadow: PF_SHADOW_RECESSED_SM,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
       }}>
         {wheel ? (
@@ -1016,13 +1016,15 @@ function ReadonlySlider({ value, display, color, leftLabel, rightLabel }) {
         <PoleSizer words={LOW_POLES} />
       </span>
       <div style={{ position: 'relative', height: 17 }}>
-        {/* Recessed track well — the shallower well recipe, since the knob rides in it. The fill and knob
-            keep their own bevels: they're the preset's accent colour, not a neomorphic surface. */}
-        <div style={{ position: 'absolute', top: 3, bottom: 3, left: 0, right: 0, borderRadius: 100, background: NEO_TRAY_BG, boxShadow: NEO_WELL_INSET }} />
-        {/* Filled portion */}
-        <div style={{ position: 'absolute', top: 3, bottom: 3, left: 0, width: `${pct}%`, borderRadius: 100, background: color, boxShadow: 'inset -1px -1px 3px 0px #373737, inset 2px 2px 2px 0px #000000' }} />
-        {/* Knob */}
-        <div style={{ position: 'absolute', top: '50%', left: `${pct}%`, transform: 'translate(-50%,-50%)', width: 20, height: 20, borderRadius: '50%', background: color, border: `2px solid ${C.border}`, boxShadow: 'inset -1px -1px 3px 0px #373737, inset 2px 2px 2px 0px #000000' }} />
+        {/* Recessed track well — the portfolio's progress-bar recipe (ScrollProgress): the groove is the
+            SURFACE colour pushed in by the recessed shadow alone (PF_SURFACE + PF_SHADOW_RECESSED_SM), not a
+            darker screen. The raised tile around it plays the role the portfolio's bg-module plate does. */}
+        <div style={{ position: 'absolute', top: 3, bottom: 3, left: 0, right: 0, borderRadius: 100, background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM }} />
+        {/* Filled portion — a RAISED accent bar sitting proud in the groove, matching the portfolio fill
+            (bg-accent + shadow-raised-sm), rather than the old inset bevel that read as pressed-in too. */}
+        <div style={{ position: 'absolute', top: 3, bottom: 3, left: 0, width: `${pct}%`, borderRadius: 100, background: color, boxShadow: PF_SHADOW_RAISED_SM }} />
+        {/* Knob — the raised accent cap riding the fill, same raised recipe. */}
+        <div style={{ position: 'absolute', top: '50%', left: `${pct}%`, transform: 'translate(-50%,-50%)', width: 20, height: 20, borderRadius: '50%', background: color, boxShadow: PF_SHADOW_RAISED_SM }} />
         {/* Value above the knob — its centre is clamped ~16px inside the track so the number never
             pokes past the tile's padding at the extremes (0 / 100). `lineHeight: 1` is load-bearing:
             it's a single line, so the default ~1.3 line box is pure slack, and trimming it is what
@@ -1152,7 +1154,7 @@ export default function DeckPanel() {
       style={{
         position: 'fixed', top: PAGE_INSET, right: PAGE_INSET, bottom: PAGE_INSET,
         width: PANEL_W, maxWidth: `calc(100vw - ${PAGE_INSET * 2}px)`,
-        background: C.panel, border: `1px solid ${C.border}`, borderRadius: 20,
+        background: PF_SURFACE, border: `1px solid ${C.border}`, borderRadius: 20,
         boxShadow: '-6px 4px 24px 0px rgba(0,0,0,0.5)',
         zIndex: 18, display: 'flex', flexDirection: 'column',
         transform: open ? 'translateX(0)' : `translateX(calc(100% + ${PAGE_INSET + 8}px))`,

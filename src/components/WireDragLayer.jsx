@@ -18,7 +18,7 @@ import { BADGE_FLOAT, BADGE_RADIUS } from './StackBadges'
 // Screen math mirrors the map's AxisLayer: container-relative px = flowCoord * zoom + viewportOffset.
 
 const DASH_WHITE = 'rgba(255,255,255,0.85)'
-const ACCENT_ORANGE = '#F27F37'
+const ACCENT_ORANGE = '#E85D2C'
 
 // Cursor-to-badge distance (screen px) at which a dragged wire targets a stack badge instead of a
 // node. A wire released here opens the proximity popover to pick which clustered song to wire to.
@@ -174,7 +174,7 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
           path.setAttribute('d', bezierPath(src.x, src.y, outCard, edgeX, edgeY))
           path.setAttribute('stroke', ACCENT_ORANGE)
           path.setAttribute('stroke-dasharray', '6 6')
-          path.style.filter = 'drop-shadow(0 0 5px rgba(242,127,55,0.7))'
+          path.style.filter = 'drop-shadow(0 0 5px rgba(232,93,44,0.7))'
         }
         const origin = originSocketRef.current
         if (origin) {
@@ -357,9 +357,9 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
     <svg style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none', zIndex: 6, overflow: 'visible' }}>
       <path ref={pathRef} style={{ display: 'none' }} fill="none" stroke={DASH_WHITE} strokeWidth={2} strokeDasharray="6 6" strokeLinecap="round" />
       {/* Origin = the OUT (source) socket: FILLED orange, black ring + soft glow (Slice 9 r4 #2). */}
-      <circle ref={originSocketRef} style={{ display: 'none', filter: 'drop-shadow(0 0 5px rgba(242,127,55,0.8))' }} r={SOCKET_SIZE / 2} fill="#F27F37" stroke="#000000" strokeWidth={2} />
+      <circle ref={originSocketRef} style={{ display: 'none', filter: 'drop-shadow(0 0 5px rgba(232,93,44,0.8))' }} r={SOCKET_SIZE / 2} fill="#E85D2C" stroke="#000000" strokeWidth={2} />
       {/* Target = the IN socket on the snapped song: HOLLOW near-black, thin orange ring. */}
-      <circle ref={targetSocketRef} style={{ display: 'none' }} r={SOCKET_SIZE / 2} fill="#060606" stroke="#F27F37" strokeWidth={1} />
+      <circle ref={targetSocketRef} style={{ display: 'none' }} r={SOCKET_SIZE / 2} fill="#060606" stroke="#E85D2C" strokeWidth={1} />
       <g ref={errorRef} style={{ display: 'none' }}>
         <circle r={9} fill="#0c0c0c" stroke="#FF2B2B" strokeWidth={1.5} />
         <path d="M -3.5 -3.5 L 3.5 3.5 M 3.5 -3.5 L -3.5 3.5" stroke="#FF2B2B" strokeWidth={1.6} strokeLinecap="round" />

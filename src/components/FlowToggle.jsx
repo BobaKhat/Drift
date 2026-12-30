@@ -1,9 +1,7 @@
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
   C, FONT, SELECTED,
-  NEO_BAR_BG, NEO_BAR_SHADOW, NEO_BAR_EDGE,
-  NEO_BTN_BG, NEO_BTN_RAISED,
-  NEO_TRAY_BG, NEO_TRAY_INSET,
+  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { SetCreationIcon } from './LeftNav'
 
@@ -12,16 +10,14 @@ import { SetCreationIcon } from './LeftNav'
 // traveling strobe). It appears in the toolbar area once the chain has a head, and slides a knob
 // inside a recessed track between the two states.
 //
-// The pill and track are the same two levels as the toolbar and the search bar: a raised slab with a
-// well cut into it (see the NEO_* block in import/tokens).
+// The pill and track are the portfolio's two levels (PF_*): a raised MODULE slab with a recessed WELL cut
+// into it — the same material as the toolbar, search bar and rail.
 //
-// Two knob states, cross-faded as the knob slides. OFF = a raised knob in that well, shaded like the
-// toolbar's buttons. ON = the selected shader (Figma node 913-12) — a 0.5px accent ring + translucent
-// dark glass fill + frosted blur + drop shadow + a flat accent glyph. The ON state deliberately does NOT
-// use the neomorphic recipe: it's the app-wide active/selected treatment, shared with the icon rail and
-// the Explore By rows, and the knob has to keep reading as a member of that set when it's lit.
-// Slides RIGHT (Off) → LEFT (Flow). "Off" stays gray; "Flow" lights accent alongside the knob's ring and
-// glyph, so everything naming the live state is accent and everything naming the idle one is gray.
+// Two knob states, cross-faded as the knob slides. OFF = a raised grey module knob in the well (PF_MODULE
+// + PF_SHADOW_RAISED_SM), grey glyph. ON = the app's accent-RING "selected" chip (same as the icon-rail
+// active key + the search-bar icon): a 1.5px accent border over translucent dark glass + drop, accent glyph.
+// Slides RIGHT (Off) → LEFT (Flow). "Off" stays gray; "Flow" lights accent, so everything naming the live
+// state is accent and everything naming the idle one is gray.
 
 const W = 136
 const H = 70
@@ -57,8 +53,8 @@ export default function FlowToggle() {
       title={on ? 'Flow on' : 'Flow off'}
       style={{
         position: 'relative', width: W, height: H, flexShrink: 0, overflow: 'hidden',
-        borderRadius: 100, background: NEO_BAR_BG,
-        boxShadow: NEO_BAR_SHADOW,
+        borderRadius: 100, background: PF_MODULE,
+        boxShadow: PF_SHADOW_RAISED,
         cursor: 'pointer', userSelect: 'none',
       }}
     >
@@ -66,7 +62,7 @@ export default function FlowToggle() {
           9px EDGE inset gives it the same kind of gutter the tray buttons get from their 7px padding. */}
       <div style={{
         position: 'absolute', inset: TRACK, borderRadius: 100,
-        background: NEO_TRAY_BG, boxShadow: NEO_TRAY_INSET,
+        background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM,
       }} />
 
       {/* Labels — both mounted and cross-faded so "Off"/"Flow" dissolve into each other rather than
@@ -83,21 +79,21 @@ export default function FlowToggle() {
         width: DISC, height: DISC, pointerEvents: 'none',
         transition: 'left 320ms cubic-bezier(0.34,1.3,0.64,1)',
       }}>
-        {/* OFF — a raised knob riding in the well, shaded like the toolbar's buttons. */}
+        {/* OFF — a raised grey module knob riding in the well, grey glyph. */}
         <div style={{
           ...KNOB_BASE,
-          background: NEO_BTN_BG,
-          boxShadow: NEO_BTN_RAISED,
+          background: PF_MODULE,
+          boxShadow: PF_SHADOW_RAISED_SM,
           opacity: on ? 0 : 1, transition: FADE,
         }}>
           <span style={GLYPH_BOX}><SetCreationIcon color={C.iconPrimary} /></span>
         </div>
-        {/* ON — selected shader (Figma node 913-12): 0.5px accent ring + translucent dark glass fill +
-            glass sheen + solid-black drop + a flat accent glyph (no inner shadow). */}
+        {/* ON — the accent-ring "selected" chip (icon-rail active key / search icon): a 1.5px accent
+            border over translucent dark glass + drop, with an accent glyph. */}
         <div style={{
           ...KNOB_BASE,
           background: `${SELECTED.sheen}, ${SELECTED.fill}`,
-          border: `0.5px solid ${SELECTED.border}`,
+          border: `1.5px solid ${SELECTED.border}`,
           boxShadow: `${SELECTED.drop}, ${SELECTED.rim}`,
           backdropFilter: SELECTED.blur, WebkitBackdropFilter: SELECTED.blur,
           opacity: on ? 1 : 0, transition: FADE,
@@ -105,13 +101,6 @@ export default function FlowToggle() {
           <span style={GLYPH_BOX}><SetCreationIcon color={C.accent1} /></span>
         </div>
       </div>
-
-      {/* Raised-slab inner rim — same overlay the toolbar pill and search bar carry. */}
-      <div style={{
-        position: 'absolute', inset: 0, borderRadius: 'inherit',
-        boxShadow: NEO_BAR_EDGE,
-        pointerEvents: 'none',
-      }} />
     </div>
   )
 }

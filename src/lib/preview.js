@@ -1,5 +1,9 @@
 import { supabase } from './supabase'
-import { getVerifiedItunesMatch } from './itunes'
+import { getVerifiedItunesMatch, lookupItunesPreview } from './itunes'
+// Demo tracks' iTunes track IDs, keyed by "name|artist" (same pattern as restingFigures). The demo rows
+// are served from Supabase, not this JSON, so the ID can't ride on the track object — it's looked up here
+// by name/artist at play time. Imports / non-demo tracks aren't in the map and fall through to their URL.
+import ITUNES_IDS from '../data/itunesIds.json'
 
 // Lazy resolver + cache for a track's 30-second preview URL (Slice 13, Decision #76). Mirrors the
 // album-art model: a preview is looked up at most once, persisted to Supabase (tracks.preview_url),
@@ -60,6 +64,14 @@ export async function resolvePreview(track, { force = false } = {}) {
   // preview_url alone doesn't stick: the lazy lookup below just re-resolves the same wrong preview and
   // re-persists it on the next play. Checked even under `force` — a blocked track must never resolve.
   if (track.preview_blocked) return null
+  // Fresh-at-play-time (demo library): re-resolve a FRESH preview URL by iTunes track ID every play, since
+  // the stored URL expires. The ID comes from the track row if present, else the bundled name|artist map.
+  // The stored preview_url is the fallback below (and a full search if that's gone too).
+  const itunesId = track.itunes_id ?? ITUNES_IDS[`${track.name}|${track.artist}`]
+  if (itunesId) {
+    const fresh = await lookupItunesPreview(itunesId)
+    if (fresh) return fresh
+  }
   if (!force) {
     if (track.preview_url) return track.preview_url
     if (previewCache.has(track.id)) return previewCache.get(track.id)

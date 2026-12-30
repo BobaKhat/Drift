@@ -7,6 +7,16 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
 import { useAudio } from '../store/useAudioStore'
 import { useAlbumColor } from './useAlbumColor'
 import { C } from './import/tokens'
+import {
+  MODES, MODE_COUNT, N_MUSIC, F_REF,
+  Q, SHARPEN, TOP_K, TOPK_HYST, TILT, SMOOTH_TAU, RELEASE_TAU, RELEASE_ON, DIST_FLOOR, DRIVE_TAU, LEVEL_TAU, DRIVE_EPS,
+  DECK_ORDER_BIAS, REST_SHARPEN, REST_TOPK, REST_ORDER_BIAS,
+} from './chladniPlate'
+// Precomputed resting figures: per track (keyed "name|artist") the sparse [modeIdx, share] distribution of
+// the preview's LOUDEST section under the gentler rest-params. When the deck isn't playing, the plate eases
+// into this — the song's own characteristic figure — instead of decaying flat. Built offline (see the
+// resting-figure experiment); tracks without a usable preview simply have no entry and rest flat.
+import RESTING_FIGURES from '../data/restingFigures.json'
 
 // Deck View hero visualizer (Slice 14, V8 — Chladni cymatics). 65,536 grains of sand on a
 // vibrating plate. The plate's resonant modes are driven by the music's frequency peaks; grains
@@ -57,6 +67,17 @@ const DENSITY_TEX = 64             // density splat target; deliberately coarse 
 // Bass transients (CPU) → a decaying kick (GPU) that briefly throws extra dust off the plate.
 const BASS_ONSET = 0.15
 const BASS_JUMP = 0.08
+
+// RESTING drive level — how hard the plate is "driven" by the precomputed resting figure when nothing is
+// playing. Gentle but enough that the figure forms and reads as settled (vs the 0..2 live drive). The
+// resting figure eases in/out through the same smoothing as the live drive, so play/pause blend for free.
+const RESTING_LEVEL = 0.8
+// Pressing play must not just swap the INPUT (resting vector → live FFT) but also EASE the drive PARAMS
+// from the gentle rest settings (REST_SHARPEN/TOPK, no order bias) to the sharp live ones — otherwise the
+// live branch would instantly collapse the broad resting figure to two sharp modes and the figure would
+// snap. playRamp runs 0 (paused) → 1 (playing) over this time constant; the live drive lerps its params by it.
+const PLAY_RAMP_TAU = 0.8
+const lerp = (a, b, t) => a + (b - a) * t
 
 const FALLBACK_RGB = [0.5, 0.53, 0.62] // neutral slate when no album colour is available
 const BG = 0x0a0a0a                    // matches the panel; there is no plate, so this IS the backdrop
@@ -254,6 +275,33 @@ function selectModeForTrack(track, complexity) {
 const MODE_KEYS = ['n1', 'k1', 'phi1', 's1', 'n2', 'k2', 'phi2', 's2']
 const sameMode = (a, b) => !!a && !!b && MODE_KEYS.every((k) => a[k] === b[k])
 
+// —— RESTING-FIGURE FALLBACK (shape-picker, in the eigenmode basis). A track with no precomputed resting
+// profile — an unrecoverable demo preview, or any imported track — still needs a stable paused figure
+// rather than resting flat. The shape-picker's (n,m) pick IS an eigenmode (n spokes × m rings), so we pick
+// the two eigenmodes it names and return the same sparse [modeIdx, share] format the precomputed profiles
+// use. Same hash → same figure, so the fallback is a stable per-track identity (just not derived from the
+// song's real audio — it's the old shape-picker's deterministic figure).
+const EIGEN_INDEX = (() => { const o = {}; MODES.forEach((m, i) => { o[`${m.n},${m.m}`] = i }); return o })()
+function nearestEigen(n, m) {
+  const exact = EIGEN_INDEX[`${n},${m}`]
+  if (exact != null) return exact
+  let best = 0, bd = Infinity
+  for (let i = 0; i < MODES.length; i++) { const d = Math.abs(MODES[i].n - n) * 2 + Math.abs(MODES[i].m - m); if (d < bd) { bd = d; best = i } }
+  return best
+}
+function shapePickerRest(track) {
+  const c = clamp01(complexityOf(track))
+  const rnd = mulberry32(hashStr(String(track?.id ?? `${track?.name ?? ''}${track?.artist ?? ''}`)))
+  const maxN = Math.floor(2 + c * 4), maxM = Math.floor(1 + c * 3)
+  const n1 = Math.floor(rnd() * (maxN + 1)); let n2 = Math.floor(rnd() * (maxN + 1))
+  const m1 = 1 + Math.floor(rnd() * maxM), m2 = 1 + Math.floor(rnd() * maxM)   // eigenmode m is 1-indexed
+  if (n1 === n2 && m1 === m2) n2 = (n2 + 1) % (maxN + 1)
+  const a2 = 0.5 + rnd() * 0.5, w = 1 + a2
+  const i1 = nearestEigen(n1, m1), i2 = nearestEigen(n2, m2)
+  if (i1 === i2) return [[i1, 1]]
+  return [[i1, +(1 / w).toFixed(4)], [i2, +(a2 / w).toFixed(4)]]
+}
+
 // —— Graceful fallback: capabilities + a static 2D Chladni figure —————————————————————————————————————
 // Used when WebGL is unavailable, a shader won't compile, or the context is lost. The figure is drawn
 // from the SAME mode parameters the WebGL sim uses for the track (selectModeForTrack), so the fallback
@@ -397,19 +445,22 @@ void main() { gl_FragColor = texture2D(uSource, vUv); }
 
 // The mode field, shared by BOTH simulation passes.
 //
-// A figure is TWO circular eigenmodes superimposed, each packed into a vec4 as (n, k, φ, s):
-//   n  angular mode number — the spoke count. Integer, 0..6.
-//   k  the m-th zero of J_n — sets the rings. J_n(k·r) is zero at r = 1 and m-1 times inside it.
-//   φ  phase — rotates the term around the disc.
-//   s  weight, pre-divided by max|J_n| on the CPU (see BESSEL_PEAK). The pair is normalised so the
-//      field comes back in -1..1 already, with no amplitude uniform for the shader to divide out.
+// The figure is a SUPERPOSITION of the solved free-edge mode table (see chladniPlate.js). Each mode's
+// SHAPE is constant and packed into a vec4 as (n, λ, φ, c); its live amplitude rides a parallel float array:
+//   n  angular mode number — the spoke count. Integer, 0..12.
+//   λ  the plate eigenvalue — the radial argument is λ·r, so r = 1 is the physical rim.
+//   φ  phase — rotates the term around the disc; a fixed per-mode orientation set on the CPU.
+//   c  the J:I mix of the free-edge shape W(r) = J_n(λr) + c·I_n(λr); solved on the CPU.
+//   uAmp[i]  LIVE amplitude — how hard mode i is being driven RIGHT NOW, written every frame from the FFT,
+//      already normalised across the table and divided by each mode's peak, so the summed field comes back
+//      in -1..1 with no amplitude uniform for the shader to divide out.
 //
-// One mode alone is a real Chladni figure but a sterile one; two interfering is where the asymmetric,
-// curved, interlocking patterns come from. Their weights are deliberately unequal — see the CPU side.
+// A real forced plate rings in whatever modes the driving frequencies excite; summing the table with
+// audio-driven amplitudes is exactly that. Most amplitudes are ~0 at any instant — fieldAt skips them.
 const FIELD = /* glsl */ `
-uniform vec4 uOldA; uniform vec4 uOldB;   // the figure we're leaving
-uniform vec4 uNewA; uniform vec4 uNewB;   // the figure we're heading to
-uniform float uModeTransition;            // 0 = fully old, 1 = fully new
+#define MODE_COUNT ${MODE_COUNT}
+uniform vec4 uModes[MODE_COUNT];    // (n, λ, φ, c) per mode — constant free-edge eigenmode shape
+uniform float uAmp[MODE_COUNT];     // per-mode live amplitude — rewritten every frame from the FFT
 
 // —— BESSEL J_n, and it is the entire reason this file exists in its current form. A circular plate's
 // eigenmodes are Bessel functions of the radius, not sines of x and y, and no amount of tuning a sin·sin
@@ -476,13 +527,13 @@ float besselJ1(float x) {
 float besselSeries(float n, float x) {
   float h = x * 0.5;
   float term = 1.0;
-  for (int i = 1; i <= 6; i++) {          // term = h^n / n!
+  for (int i = 1; i <= 12; i++) {         // term = h^n / n! (n runs 0..12)
     if (float(i) > n) break;
     term *= h / float(i);
   }
   float sum = term;
   float h2 = h * h;
-  for (int m = 1; m <= 8; m++) {          // T_m = T_{m-1} · -h² / (m(m+n))
+  for (int m = 1; m <= 18; m++) {         // T_m = T_{m-1} · -h² / (m(m+n)); 18 terms converge to float at x = n = 12
     term *= -h2 / (float(m) * (n + float(m)));
     sum += term;
   }
@@ -498,7 +549,7 @@ float besselJ(float n, float x) {
 
   float jPrev = besselJ0(x);
   float jCurr = besselJ1(x);
-  for (int i = 1; i < 6; i++) {
+  for (int i = 1; i < 12; i++) {
     if (float(i) >= n) break;
     float jNext = (2.0 * float(i) / x) * jCurr - jPrev;
     jPrev = jCurr;
@@ -507,36 +558,53 @@ float besselJ(float n, float x) {
   return jCurr;
 }
 
-// The plate's displacement at a point: two eigenmodes, each a Bessel radial profile times an angular
-// cosine. The nodal set — where this is zero — is a union of concentric CIRCLES (the zeros of J_n, laid
-// out by k) and radial DIAMETERS (the zeros of the cosine, counted by n), which is the whole upgrade:
-// rings, spokes, and the curved rosettes that appear where the two terms interfere.
-float circularChladni(vec2 p, vec4 a, vec4 b) {
-  float r = length(p);
-  // atan(0, 0) is undefined and would hand back a NaN that propagates into the grain's velocity and
-  // never leaves. Guarding it costs nothing and loses nothing: at this radius an n >= 1 term is ~0
-  // anyway (J_n vanishes like r^n at the origin) and an n = 0 term has no angular dependence at all, so
-  // there is no angle the field could be sensitive to here.
-  float th = r > 1e-4 ? atan(p.y, p.x) : 0.0;
-
-  return besselJ(a.x, a.y * r) * cos(a.x * th + a.z) * a.w
-       + besselJ(b.x, b.y * r) * cos(b.x * th + b.z) * b.w;
+// MODIFIED BESSEL I_n — the second half of the free-edge mode shape W(r) = J_n(λr) + c·I_n(λr). Its
+// ascending series is ALL-POSITIVE, so it never cancels and is stable at every argument; 64 terms hold
+// float precision across this table's λ range. It grows like e^x, which is exactly why fieldAt clamps the
+// radius to the plate before calling it.
+float besselI(float n, float x) {
+  float h = x * 0.5;
+  float term = 1.0;
+  for (int i = 1; i <= 12; i++) {
+    if (float(i) > n) break;
+    term *= h / float(i);
+  }
+  float sum = term;
+  float h2 = h * h;
+  for (int m = 1; m <= 64; m++) {
+    term *= h2 / (float(m) * (n + float(m)));
+    sum += term;
+  }
+  return sum;
 }
 
-// Plate displacement, already normalised to -1..1 (the CPU pre-scales the weights). Both endpoints are
-// real eigenmode superpositions, and a linear combination of two solutions is itself a solution, so
-// every intermediate frame of a crossfade is still a displacement field a real plate could hold — the
-// plate is simply ringing at both figures at once, which is exactly what one does while being driven
-// from one resonance to another. The gradient must be taken on this blended sum, not per-mode.
+// Plate displacement at a point: the whole free-edge mode table summed. Each mode is a radial shape
+// W(r) = J_n(λr) + c·I_n(λr) times an angular cosine, weighted by its LIVE amplitude (uAmp[i], written
+// every frame from the FFT). Interference between the modes ringing at once gives the curved, interlocking
+// figures; a linear combination of eigenmodes is itself a valid displacement field, so every frame is a
+// shape a real plate could hold and the field moves continuously as the audio moves the amplitudes — the
+// forced-plate upgrade over the old hash-picked pair of modes held for the song.
 //
-// The two guards are not micro-optimisation. Settled is the state the plate is in almost all of the
-// time, and skipping the dead mode there halves the Bessel work in both simulation passes — which is
-// most of the frame's cost. uModeTransition is a uniform, so the branch is coherent across every
-// fragment on the GPU and is genuinely free.
+// The radius is CLAMPED to the rim (r ≤ 1) before the radial evaluation: I_n grows exponentially, and
+// beyond the physical plate the mode shape is undefined anyway, so the field holds its rim value across the
+// containment margin rather than blowing up. The angle still comes from the true p. The amplitude < epsilon
+// skip is what keeps this affordable — at any instant only a handful of modes are driven hard; the rest cost
+// a single compare instead of a full Bessel pair. The atan guard is kept: atan(0,0) is a NaN that would
+// poison a grain's velocity, and at the centre an n >= 1 term is ~0 and n = 0 has no angle anyway.
 float fieldAt(vec2 p) {
-  if (uModeTransition >= 1.0) return circularChladni(p, uNewA, uNewB);
-  if (uModeTransition <= 0.0) return circularChladni(p, uOldA, uOldB);
-  return mix(circularChladni(p, uOldA, uOldB), circularChladni(p, uNewA, uNewB), uModeTransition);
+  float rr = length(p);
+  float th = rr > 1e-4 ? atan(p.y, p.x) : 0.0;
+  float r = min(rr, 1.0);
+
+  float sum = 0.0;
+  for (int i = 0; i < MODE_COUNT; i++) {
+    float amp = uAmp[i];
+    if (amp < 1e-4) continue;
+    float n = uModes[i].x, lam = uModes[i].y, phi = uModes[i].z, c = uModes[i].w;
+    float radial = besselJ(n, lam * r) + c * besselI(n, lam * r);
+    sum += radial * cos(n * th + phi) * amp;
+  }
+  return sum;
 }
 
 // Height of the sand pile at a point. Grains that reach a nodal line don't all lie flat at y=0 —
@@ -561,7 +629,8 @@ uniform float uDeltaTime;
 uniform float uBass;
 uniform float uMids;
 uniform float uHighs;
-uniform float uAmplitude;     // overall audio energy 0..1 — how hard the plate is being driven
+uniform float uAmplitude;     // forced-plate drive level (0..2) — how hard the plate is being driven
+uniform float uFieldChange;   // 0..1 — how fast the mode distribution is reorganising (seek-rate recovery)
 uniform float uBassImpulse;   // decaying bass-transient burst 0..1
 uniform float uAmbient;       // cached-energy tremble for when nothing is playing
 uniform float uIdle;          // 1 = silent, 0 = playing
@@ -653,7 +722,6 @@ ${FIELD}
 // The two hops. Both are budgeted as an INTEGRAL, not a per-frame force, and both are gated to
 // grounded grains — which is also what makes them self-limiting: a grain only receives the kick for
 // the one or two frames before it leaves the surface, and then it is ballistic.
-#define TRANS_HOP 0.030   // song change: grains stranded far off the incoming figure jump for it
 #define BASS_HOP 0.018    // kick drum: grains over the antinodes LAUNCH, grains on the lines don't
 
 varying vec2 vUv;
@@ -709,11 +777,12 @@ void main() {
   // they drift. Mids (melody, vocals) sharpen the seek further; a mid-heavy section visibly pulls
   // the figure into focus. The 0.5 floor is what lets the pattern still form while paused.
   //
-  // The transition term is the recovery: while the field is crossfading to a new figure the sand has
-  // to cross the plate, and at the normal seek rate it doesn't all get there before the music moves
-  // on. 4× at the start of a crossfade, easing to 1× once settled.
+  // The field-change term is the recovery: when the spectrum moves the amplitudes and the nodal lines
+  // migrate across the plate, the sand has to chase them, and at the normal seek rate it doesn't all
+  // arrive before the figure moves again. Up to 4× while the field is reorganising hard, easing to 1×
+  // once it settles.
   float seek = (0.5 + uAmplitude * 1.2) * (1.0 + uMids * 0.5)
-             * (1.0 + (1.0 - uModeTransition) * 3.0);
+             * (1.0 + uFieldChange * 3.0);
 
   // STICTION is suspended at the rim. Static friction is what strands grains mid-cell (the point of
   // it), but a grain pressed against the rim wall sits where the field's gradient is weakest, so the
@@ -770,16 +839,7 @@ void main() {
     // touching the macro figure.
     velocity.y += sin(uTime * 18.0 + phase * 60.0) * uHighs * 0.002 * fs / mass;
 
-    // 3c. TRANSITION HOP. While the field is crossfading, a grain sitting far from the INCOMING
-    // figure's nodal lines is standing on a part of the plate that is about to start shaking hard —
-    // so it jumps. This is what makes a song change read as an event: the sand visibly leaps and
-    // re-lands rather than sliding across the plate like filings under a magnet.
-    if (uModeTransition < 0.98) {
-      float newDn = circularChladni(pp, uNewA, uNewB);
-      velocity.y += abs(newDn) * TRANS_HOP * (1.0 - uModeTransition) * fs / mass;
-    }
-
-    // 3d. BASS TRANSIENT → the plate gets HIT and the sand launches, hardest over the antinodes. The
+    // 3c. BASS TRANSIENT → the plate gets HIT and the sand launches, hardest over the antinodes. The
     // 0.2 floor keeps a kick faintly felt even on the lines, where |dn| = 0.
     //
     // How much a grain actually receives is NOT uBassImpulse's full decay envelope, and it is worth
@@ -1172,17 +1232,19 @@ export default function DeckVisualizer({ track, open }) {
   // Album-art accent (same extraction as the ambient glow / track bar): 'r, g, b' or null.
   const albumRgb = useAlbumColor(track?.album_art_url)
 
-  // Per-track values, read by the frame loop. THE FIGURE COMES FROM HERE — from the track's cached
-  // SoundNet features, not from the FFT. Live audio is broadly the same shape for every dance record
-  // ever made (a bass lump, a mid hump, some highs), which is precisely why driving mode selection
-  // from it made every song look identical. The cached features are different per song by
-  // definition, so that is what the figure is keyed to; the FFT's job is reduced to how hard the
-  // plate shakes.
+  // Per-track values, read by the frame loop. The LIVE figure is driven by the FFT (the forced plate); the
+  // RESTING figure (`rest`, shown while paused) is the track's own precomputed loudest-section distribution.
+  // `mode` is only the 2D-fallback figure now. Live audio is broadly the same shape for every dance record,
+  // so the resting profile — derived from THIS preview's real spectrum — is what gives each paused song a
+  // distinct, stable identity (the hash-picked `mode` never carried real information).
   const featRef = useRef(null)
   featRef.current = {
     id: track?.id ?? null,
     album: albumRgb ? albumRgb.split(',').map((v) => Number(v) / 255) : null,
-    mode: selectModeForTrack(track),
+    mode: selectModeForTrack(track),            // 2D (WebGL-failure) fallback figure only
+    // Resting figure (shown while paused): the precomputed real-audio profile if the track has one, else
+    // the shape-picker in the eigenmode basis — so every track has a stable resting figure, never flat.
+    rest: RESTING_FIGURES[`${track?.name}|${track?.artist}`] ?? shapePickerRest(track),
     complexity: complexityOf(track),
     // Cached energy also sets how much the sand trembles while paused: a loud song reads as a loud
     // song even sitting still.
@@ -1409,18 +1471,14 @@ export default function DeckVisualizer({ track, open }) {
     // uniform objects by reference — the frame loop writes them once and both passes see it. Two
     // copies would be a standing invitation for the position pass to clamp grains to a pile computed
     // from a field the velocity pass isn't using.
-    // A figure needs TWO vec4s — one per superimposed eigenmode — so old and new cost four between
-    // them. There is no separate amplitude pair any more: the weights live in the .w of each vec4, and
-    // are already normalised and peak-divided by selectModeForTrack.
-    const m0 = f.mode
-    const termA = (md) => new THREE.Vector4(md.n1, md.k1, md.phi1, md.s1)
-    const termB = (md) => new THREE.Vector4(md.n2, md.k2, md.phi2, md.s2)
+    // The forced-plate field: the whole solved mode table as constant (n, λ, φ, c) vec4s, plus a parallel
+    // live-amplitude array the frame loop rewrites every frame from the FFT. ampArray is ALSO kept as
+    // st.modeAmp below, so the drive writes its per-mode amplitudes straight into this uniform's backing.
+    const modeVecs = MODES.map((md) => new THREE.Vector4(md.n, md.lambda, md.phi, md.c))
+    const ampArray = new Float32Array(MODE_COUNT)
     const fieldUniforms = {
-      uOldA: { value: termA(m0) },
-      uOldB: { value: termB(m0) },
-      uNewA: { value: termA(m0) },
-      uNewB: { value: termB(m0) },
-      uModeTransition: { value: 1 },
+      uModes: { value: modeVecs },
+      uAmp: { value: ampArray },
     }
 
     const velocityMat = new THREE.ShaderMaterial({
@@ -1435,6 +1493,7 @@ export default function DeckVisualizer({ track, open }) {
         uMids: { value: 0 },
         uHighs: { value: 0 },
         uAmplitude: { value: 0 },
+        uFieldChange: { value: 0 },
         uBassImpulse: { value: 0 },
         uAmbient: { value: f.ambient },
         uIdle: { value: 1 },
@@ -1565,30 +1624,22 @@ export default function DeckVisualizer({ track, open }) {
       prevBass: 0,
       album: [...c0],
       freq: null,
-      // Mode state: the figure we're showing, the one we're leaving, and how far between.
-      activeMode: m0,
-      previousMode: m0,
-      transition: 1,          // 1 = settled on activeMode
-      trackId: null,          // song-change detection
-      baseMode: m0,           // the track's own figure, before any in-song energy shift
-      shift: 0,               // -1 breakdown / 0 normal / +1 drop
-      shiftHeld: 0,
-      smoothedEnergy: 0,
+      // Forced-plate drive state (see the frame loop). modeAmp IS the uAmp uniform's backing array, so
+      // writing it each frame updates the field directly.
+      trackId: null,          // song-change detection — clears the TOP_K hysteresis set
+      restTarget: null,       // this track's dense resting distribution (from the precomputed sparse profile)
+      rawAmp: new Float32Array(MODE_COUNT),    // per-mode FFT energy this frame (tilted, sharpened, TOP_K-gated)
+      targetAmp: new Float32Array(MODE_COUNT), // unit-sum target distribution
+      dist: new Float32Array(MODE_COUNT),      // smoothed distribution (rise SMOOTH_TAU / fall RELEASE_TAU)
+      modeAmp: fieldUniforms.uAmp.value,       // final per-mode amplitudes → the uAmp uniform backing
+      inSet: new Uint8Array(MODE_COUNT),       // TOP_K membership (hysteresis across frames)
+      levelAvgLog: -1,        // rolling log-domain loudness baseline (-1 = unseeded)
+      driveLevel: 0,          // fast-smoothed overall drive level → uAmplitude
+      playRamp: 0,            // 0 paused ↔ 1 playing — eases the drive params on play (rest → live)
+      fieldChange: 0,         // how fast the distribution is reorganising → uFieldChange
       impulse: 0,             // decaying bass transient
       posRead: posA, posWrite: posB, velRead: velA, velWrite: velB,
       frames: 0, fpsAcc: 0, fpsN: 0, bloomOn: true,
-    }
-
-    // Start a crossfade to `mode`, unless it's already what we're showing or heading to. Guarded on
-    // transition >= 1: we keep exactly ONE old mode, so interrupting a live crossfade would have to
-    // snap the half-blended field to a new baseline, and the sand would visibly jump.
-    const requestMode = (mode) => {
-      // Compared by VALUE, not identity: selectModeForTrack mints a fresh object on every call, so
-      // an identity check would fire a pointless crossfade to the figure we're already showing.
-      if (!mode || sameMode(mode, st.activeMode) || st.transition < 1) return
-      st.previousMode = st.activeMode
-      st.activeMode = mode
-      st.transition = 0
     }
 
     st.frame = (now) => {
@@ -1612,46 +1663,126 @@ export default function DeckVisualizer({ track, open }) {
 
       const ft = featRef.current
 
-      // — MODE SELECTION happens on SONG CHANGE, not per frame. The figure is a property of the
-      // track, so it is computed once from cached features and then simply held.
+      // —— TRACK CHANGE → clear the TOP_K hysteresis set so the new track's modes aren't blocked by the old
+      // track's protected winners. The rolling baseline (levelAvgLog) and the smoothed distribution are
+      // deliberately NOT reset — they re-converge within a couple of seconds, and a stale baseline is far
+      // less damaging than reseeding from an often-silent post-switch frame (which would pin the drive at
+      // its 2× cap and wash the figure out). The album colour still glides below.
       if (ft.id !== st.trackId) {
         st.trackId = ft.id
-        st.baseMode = ft.mode
-        st.shift = 0
-        st.shiftHeld = 0
-        st.smoothedEnergy = ft.complexity   // don't fire a false "drop" on the first second
-        requestMode(ft.mode)
-      }
-
-      // — WITHIN a song, the pattern only moves on a big, SUSTAINED energy shift — a drop or a
-      // breakdown, judged against THIS track's own baseline rather than an absolute level. A
-      // breakdown in a banger and the loudest moment of a ballad are different things, and keying off
-      // the track's own energy is what keeps them different. The 2-second smoothing (0.01/frame) and
-      // the 1-second dwell are what stop a single loud bar from re-throwing the figure.
-      if (live) {
-        st.smoothedEnergy += (st.amp - st.smoothedEnergy) * (1 - Math.pow(1 - 0.01, dt * 60))
-        const delta = st.smoothedEnergy - ft.complexity
-        const wantShift = Math.abs(delta) > 0.3 ? Math.sign(delta) : 0
-        if (wantShift !== st.shift) {
-          st.shiftHeld += dt
-          if (st.shiftHeld > 1.0) {
-            st.shift = wantShift
-            st.shiftHeld = 0
-            // Same song, same hash — so the drop winds THIS track's own figure tighter (or a
-            // breakdown opens it out) instead of swapping in some other song's shape.
-            requestMode(selectModeForTrack(track, ft.complexity + wantShift * 0.25))
-          }
-        } else {
-          st.shiftHeld = 0
+        st.inSet.fill(0)
+        // Build this track's dense resting target from its sparse [modeIdx, share] profile — the precomputed
+        // real-audio figure, or the shape-picker fallback (ft.rest is never null for a real track, so the
+        // plate never rests flat).
+        st.restTarget = null
+        if (ft.rest && ft.rest.length) {
+          const a = new Float32Array(MODE_COUNT)
+          for (const [i, s] of ft.rest) a[i] = s
+          st.restTarget = a
         }
       }
 
-      // — and CROSSFADE THE FIELD, not the mode numbers. Sliding the numbers themselves would put the
-      // plate at fractional modes for most of its life — fields that no plate can actually ring at.
-      // Blending the two fields keeps both endpoints real eigenmodes, and the blend is itself a
-      // legitimate superposition, so the nodal lines still move continuously across the plate and the
-      // grains still ride along — but every frame is a shape a real plate could hold.
-      if (st.transition < 1) st.transition = Math.min(1, st.transition + dt / 0.6)
+      // Ease the drive PARAMS from rest → live on play (see PLAY_RAMP_TAU), so the broad resting figure
+      // sharpens into the live figure rather than snapping to two sharp modes the instant you press play.
+      st.playRamp += ((live ? 1 : 0) - st.playRamp) * (1 - Math.exp(-dt / PLAY_RAMP_TAU))
+      const drvSharpen = lerp(REST_SHARPEN, SHARPEN, st.playRamp)
+      const drvTopK = Math.max(1, Math.round(lerp(REST_TOPK, TOP_K, st.playRamp)))
+      const drvBias = lerp(REST_ORDER_BIAS, DECK_ORDER_BIAS, st.playRamp)
+
+      // —— FORCED-PLATE DRIVING. Each mode's amplitude comes from the FFT energy in a band of width freq/Q
+      // centred on its resonant frequency; the modes are summed into the displacement field (GLSL fieldAt).
+      // This is the upgrade: the figure is never chosen or held — it is a live readout of which resonances
+      // the music is exciting right now, so the pattern morphs with the track like sand on a real plate.
+      let levelTarget = 0
+      if (live) {
+        const binHz = an.context.sampleRate / an.fftSize
+        const nBins = st.freq.length
+        for (let i = 0; i < N_MUSIC; i++) {   // music set only; the tone-only 244 Hz extra stays 0
+          const f0 = MODES[i].freq
+          const half = (f0 / Q) * 0.5                    // band width = freq / Q, centred on freq
+          let lo = Math.floor((f0 - half) / binHz)
+          let hi = Math.ceil((f0 + half) / binHz)
+          if (lo < 0) lo = 0
+          if (hi > nBins - 1) hi = nBins - 1
+          let s = 0, cnt = 0
+          for (let b = lo; b <= hi; b++) { s += st.freq[b]; cnt++ }
+          let raw = cnt > 0 ? (s / cnt) / 255 : 0
+          raw *= Math.pow(f0 / F_REF, TILT)              // pink-noise (1/f) correction so bass doesn't always win
+          // contrast (let the dominant mode dominate) + a mild low-order bias so the fine-mesh high modes
+          // don't win as easily at the small deck scale. Both EASE in from the rest params on play (drv*).
+          st.rawAmp[i] = Math.pow(raw, drvSharpen) / (1 + drvBias * (MODES[i].n + MODES[i].m))
+        }
+        // TOP_K with hysteresis: keep only the strongest modes, zero the rest, then sum the survivors. A
+        // mode already in the set holds while it stays above TOPK_HYST × the K-th threshold; an outsider
+        // must reach the threshold outright, so modes don't flicker at the boundary.
+        const cut = Array.from(st.rawAmp).sort((a, b) => b - a)[drvTopK - 1]
+        let rawSum = 0
+        for (let i = 0; i < MODE_COUNT; i++) {
+          const stays = st.rawAmp[i] >= (st.inSet[i] ? TOPK_HYST * cut : cut)
+          if (stays && st.rawAmp[i] > 0) { st.inSet[i] = 1; rawSum += st.rawAmp[i] }
+          else { st.inSet[i] = 0; st.rawAmp[i] = 0 }
+        }
+        // Split the drive into a DISTRIBUTION (relative weights → the figure's shape) and a LEVEL (how hard
+        // it's driven). The level is rawSum against a ROLLING baseline in the LOG domain (a geometric mean,
+        // because rawSum spans ~5 orders of magnitude), capped at 2×. Seed the baseline only from a frame
+        // with real energy, so an often-silent startup/post-switch frame can't pin the drive at its cap.
+        const logRaw = Math.log(rawSum + 1)
+        if (st.levelAvgLog < 0) {
+          if (rawSum > DRIVE_EPS) st.levelAvgLog = logRaw
+        } else {
+          st.levelAvgLog += (logRaw - st.levelAvgLog) * (1 - Math.exp(-dt / LEVEL_TAU))
+        }
+        if (st.levelAvgLog >= 0) {
+          levelTarget = Math.min(2, Math.exp(logRaw - st.levelAvgLog))
+          const invSum = rawSum > 1e-9 ? 1 / rawSum : 0
+          for (let i = 0; i < MODE_COUNT; i++) st.targetAmp[i] = st.rawAmp[i] * invSum   // unit-sum shares
+        }
+        // else: baseline still unseeded → leave levelTarget 0 and targetAmp untouched (skip this frame).
+      } else if (st.restTarget) {
+        // RESTING: ease into the track's own precomputed figure (its preview's loudest section), gently
+        // driven. The SAME smoothing that morphs the figure while playing also blends in and out of this
+        // on pause / play / clip-end — so the plate always has a settled shape to return to, the song's own.
+        for (let i = 0; i < MODE_COUNT; i++) st.targetAmp[i] = st.restTarget[i]
+        levelTarget = RESTING_LEVEL
+      } else {
+        for (let i = 0; i < MODE_COUNT; i++) st.targetAmp[i] = 0   // no resting profile (e.g. imported track) → flat
+      }
+
+      // —— SMOOTHING. Rising weights chase on SMOOTH_TAU; falling weights relax on RELEASE_TAU (asymmetric),
+      // so a mode that just lost its energy clears before the next winner piles on (that pile-up is the mush
+      // — a dozen faint modes ringing at once instead of a few sharp ones). The LEVEL rides DRIVE_TAU (fast),
+      // so a drop hits immediately even while the shape eases over ~SMOOTH_TAU.
+      const riseScalar = 1 - Math.exp(-dt / SMOOTH_TAU)
+      const fallScalar = RELEASE_ON ? (1 - Math.exp(-dt / RELEASE_TAU)) : riseScalar
+      let distSum = 0, deltaSum = 0
+      for (let i = 0; i < MODE_COUNT; i++) {
+        const prev = st.dist[i]
+        const alpha = st.targetAmp[i] >= prev ? riseScalar : fallScalar
+        const next = prev + (st.targetAmp[i] - prev) * alpha
+        deltaSum += Math.abs(next - prev)
+        st.dist[i] = next
+        distSum += next
+      }
+      st.driveLevel += (levelTarget - st.driveLevel) * (1 - Math.exp(-dt / DRIVE_TAU))
+
+      // Floor: zero the smoothing's residual tail (a TOP_K-dropped mode decays toward 0 but never reaches
+      // it), then renormalise over the survivors — a clean few-mode figure instead of a ghost tail.
+      let distMax = 0
+      for (let i = 0; i < MODE_COUNT; i++) if (st.dist[i] > distMax) distMax = st.dist[i]
+      const floorV = distMax * DIST_FLOOR
+      distSum = 0
+      for (let i = 0; i < MODE_COUNT; i++) {
+        if (st.dist[i] < floorV) st.dist[i] = 0
+        else distSum += st.dist[i]
+      }
+      // Recombine into the per-mode amplitudes the field reads: unit-normalise, scale by the drive level,
+      // and divide by each mode's Bessel peak so |displacement| stays on a fixed scale. modeAmp IS the uAmp
+      // uniform's backing array, so this write updates the field for BOTH simulation passes at once.
+      const invDist = distSum > 1e-9 ? 1 / distSum : 0
+      for (let i = 0; i < MODE_COUNT; i++) st.modeAmp[i] = st.dist[i] * invDist * st.driveLevel / MODES[i].peak
+
+      // How fast the distribution is moving → the velocity pass's seek-rate recovery (lightly smoothed).
+      st.fieldChange += (Math.min(1, deltaSum / Math.max(dt, 1e-3)) - st.fieldChange) * (1 - Math.exp(-dt / 0.15))
 
       // — bass transients → the plate gets hit (a rising edge, not every loud frame).
       if (st.audio > 0.1 && bass > BASS_ONSET && bass - st.prevBass > BASS_JUMP) {
@@ -1664,15 +1795,9 @@ export default function DeckVisualizer({ track, open }) {
       const ca = ft.album ?? FALLBACK_RGB
       for (let i = 0; i < 3; i++) st.album[i] += (ca[i] - st.album[i]) * 0.08
 
-      // — the field. These uniform objects are SHARED by both simulation materials (same references),
-      // so writing them once here updates the velocity pass and the position pass together.
-      const om = st.previousMode
-      const nm = st.activeMode
-      fieldUniforms.uOldA.value.set(om.n1, om.k1, om.phi1, om.s1)
-      fieldUniforms.uOldB.value.set(om.n2, om.k2, om.phi2, om.s2)
-      fieldUniforms.uNewA.value.set(nm.n1, nm.k1, nm.phi1, nm.s1)
-      fieldUniforms.uNewB.value.set(nm.n2, nm.k2, nm.phi2, nm.s2)
-      fieldUniforms.uModeTransition.value = st.transition
+      // — uFieldChange rides the velocity pass alone (the position pass only samples the field for pile
+      // height); uModes/uAmp are already written above via the shared backing array.
+      velocityMat.uniforms.uFieldChange.value = st.fieldChange
 
       // — DENSITY first, from the positions the velocity pass is about to read. It must be rebuilt
       // every frame and it must NOT accumulate across frames: this is a snapshot of where the sand is
@@ -1697,7 +1822,7 @@ export default function DeckVisualizer({ track, open }) {
       vu.uBass.value = bass
       vu.uMids.value = mids
       vu.uHighs.value = highs
-      vu.uAmplitude.value = st.amp * st.audio
+      vu.uAmplitude.value = st.driveLevel
       vu.uBassImpulse.value = st.impulse
       vu.uAmbient.value = ft.ambient
       vu.uIdle.value = 1 - st.audio

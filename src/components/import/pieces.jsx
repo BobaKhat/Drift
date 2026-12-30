@@ -1,12 +1,12 @@
 import { useState } from 'react'
-import { C, FONT, RADIUS, SELECTED, NEO_SCREEN_BG, NEO_RAIL_SURFACE, NEO_BTN_PRESS_BG, NEO_BTN_PRESS } from './tokens'
+import { C, FONT, RADIUS, PF_MODULE, PF_SURFACE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './tokens'
 
-// Shared presentational primitives for the import flow — flat treatment (no neomorphic bevels): solid
-// fills, clean 1px borders, and only a plain drop shadow on the modal itself so it lifts off the map.
+// Shared presentational primitives for the import flow, on the portfolio neomorphic system (PF_*):
+// a raised module modal, raised keys that press/ghost-tint, and recessed wells for fields.
 
-// Floating modal shell over the map. Flat slab in the icon rail's CONTAINER colour (NEO_RAIL_SURFACE
-// #0F0F0F) so every import pop-up matches the rail, with a clean 1px border and a soft, non-directional
-// drop shadow (elevation, not extrusion) so the edge reads against the busy map behind it.
+// Floating modal shell over the map. Uses the slide-out PANEL surface (PF_SURFACE) + the panels' hairline
+// border, so every import pop-up reads as the same material as the panels, plus the PF raised bevel and a
+// big ambient drop so it clearly floats off the busy map behind it.
 export function ModalCard({ width, children, style }) {
   return (
     <div
@@ -14,11 +14,11 @@ export function ModalCard({ width, children, style }) {
         position: 'relative',
         width,
         maxWidth: 'calc(100vw - 140px)',
-        background: NEO_RAIL_SURFACE,
+        background: PF_SURFACE,
         border: `1px solid ${C.border}`,
         borderRadius: RADIUS.card,
         padding: 30,
-        boxShadow: '0 12px 32px rgba(0,0,0,0.55)',
+        boxShadow: `${PF_SHADOW_RAISED}, 0 24px 60px rgba(0,0,0,0.5)`,
         display: 'flex',
         flexDirection: 'column',
         fontFamily: FONT,
@@ -43,18 +43,16 @@ const basePill = {
   border: 'none',
   padding: '0 30px',
   whiteSpace: 'nowrap',
-  transition: 'opacity 150ms ease, background 150ms ease, box-shadow 150ms ease',
+  transition: 'color 150ms ease, background 150ms ease, box-shadow 150ms ease, transform 150ms ease, opacity 150ms ease',
 }
 
-// Hero CTA (Explore the demo library / Map my music / Done). States:
-//   • DISABLED  — flat dark inactive button (neutral fill, gray text, no accent), reads as "not yet".
-//   • SELECTED  — the icon rail's active-button recipe verbatim: sunk-in dark face (NEO_BTN_PRESS_BG), an
-//                 inset accent ring + press shadow, white label. A held "you're on this" look, not a lift.
-//   • ENABLED   — the flat selected-button look: accent-tinted fill under a 1px accent border with accent
-//                 text; hover brightens the fill.
-export function PrimaryButton({ children, onClick, disabled, selected, style }) {
+// Hero / primary CTA (Explore the demo library / Map my music / Done). The portfolio's SOLID action:
+//   • DISABLED  — a dim raised module key, grey text, no accent — reads as "not yet".
+//   • GHOST     — a raised GREY module key with accent TEXT (surface stays grey); lifts on hover.
+//   • ENABLED   — fills accent with white label (.btn-solid), raised; lifts a touch on hover.
+export function PrimaryButton({ children, onClick, disabled, ghost, style }) {
   const [hover, setHover] = useState(false)
-  const lift = hover && !disabled && !selected
+  const lift = hover && !disabled
   return (
     <button
       onClick={onClick}
@@ -64,10 +62,10 @@ export function PrimaryButton({ children, onClick, disabled, selected, style }) 
       style={{
         ...basePill,
         ...(disabled
-          ? { background: C.card, border: `1px solid ${C.border}`, color: C.textSecondary, cursor: 'not-allowed' }
-          : selected
-            ? { background: NEO_BTN_PRESS_BG, color: C.accent1, boxShadow: `inset 0 0 0 1.5px ${SELECTED.border}, ${NEO_BTN_PRESS}` }
-            : { background: lift ? 'rgba(242,127,55,0.20)' : 'rgba(242,127,55,0.12)', border: `1px solid ${C.accent1}`, color: C.accent1 }),
+          ? { background: PF_MODULE, color: C.textSecondary, boxShadow: PF_SHADOW_RAISED_SM, cursor: 'not-allowed', opacity: 0.5 }
+          : ghost
+            ? { background: PF_MODULE, color: C.accent1, boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM, transform: lift ? 'translateY(-1px)' : 'translateY(0)' }
+            : { background: C.accent1, color: '#fff', boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM, transform: lift ? 'translateY(-1px)' : 'translateY(0)' }),
         ...style,
       }}
     >
@@ -76,8 +74,8 @@ export function PrimaryButton({ children, onClick, disabled, selected, style }) 
   )
 }
 
-// Secondary button (Paste your tracklist / Back). Flat: solid card fill under a 1px border, no bevel or
-// drop. Hover steps the fill and border a touch lighter.
+// Secondary button (Paste your tracklist / Back). Portfolio GHOST: a raised module key whose label tints
+// accent on hover, surface unchanged; lifts a touch.
 export function SecondaryButton({ children, onClick, disabled, style }) {
   const [hover, setHover] = useState(false)
   const lift = hover && !disabled
@@ -89,9 +87,10 @@ export function SecondaryButton({ children, onClick, disabled, style }) {
       onPointerLeave={() => setHover(false)}
       style={{
         ...basePill,
-        background: lift ? '#1c1c1e' : C.card,
-        border: `1px solid ${lift ? '#333335' : C.border}`,
-        color: C.textSecondary,
+        background: PF_MODULE,
+        boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM,
+        color: lift ? C.accent1 : C.textSecondary,
+        transform: lift ? 'translateY(-1px)' : 'translateY(0)',
         opacity: disabled ? 0.4 : 1,
         ...style,
       }}
@@ -101,11 +100,11 @@ export function SecondaryButton({ children, onClick, disabled, style }) {
   )
 }
 
-// Input/textarea field (paste box, playlist-name field). Flat: a slightly darker fill than the modal
-// under a 1px border — reads as a field without the carved-in inset shadow.
+// Input/textarea field (paste box, playlist-name field). A recessed WELL (PF_SURFACE + PF_SHADOW_RECESSED_SM)
+// carved into the module modal — the portfolio's field treatment.
 export const wellStyle = {
-  background: NEO_SCREEN_BG, // #0d0d0f — a step darker than the modal so the field reads
-  border: `1px solid ${C.border}`,
+  background: PF_SURFACE,
+  boxShadow: PF_SHADOW_RECESSED_SM,
   borderRadius: RADIUS.well,
   color: C.textPrimary,
   fontFamily: FONT,

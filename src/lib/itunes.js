@@ -20,6 +20,21 @@ export async function searchItunes(artist, title) {
   }
 }
 
+// —— Fresh preview URL by iTunes track ID (Deck play time) ————————————————————————————
+// iTunes preview URLs expire, but the track ID is permanent. The demo library stores each track's ID
+// (itunes_id) and re-resolves a FRESH preview URL by ID on every play via the Lookup endpoint (routed
+// through the same /api/itunes/* rewrite as search). Returns the previewUrl or null.
+export async function lookupItunesPreview(id) {
+  try {
+    const res = await fetch(`/api/itunes/lookup?id=${encodeURIComponent(id)}`)
+    if (!res.ok) return null
+    const data = await res.json()
+    return data.results?.[0]?.previewUrl ?? null
+  } catch {
+    return null
+  }
+}
+
 // —— Album-art query cleaning ————————————————————————————————————————————————————————
 // Art lookups (iTunes + Deezer) want the barest "first-artist title": extra artists and
 // mix/version tags are the main cause of misses. This is intentionally separate from the

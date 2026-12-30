@@ -15,7 +15,7 @@ import { C, ORPHAN_CORAL, ORPHAN_INACTIVE, SELECTED } from './import/tokens'
 // album-art gradient (Slice 12 #4) — the color the ambient glow already derived for this cover.
 export const colorThief = new ColorThief()
 export const artColorCache = new Map()
-export const ART_FALLBACK = 'rgba(242,127,55,0.3)' // #F27F37 @ 30%
+export const ART_FALLBACK = 'rgba(232,93,44,0.3)' // #E85D2C @ 30%
 
 // Album-art sources ship covers at 600–1000px, but a node paints its art at ≤42px (≤128 device px
 // at DPR 2, counting the hover 2× on circle-tier art). Rendering 200+ full-res covers stacks up
@@ -47,7 +47,7 @@ const NODE_CARD_BASE = '#121212'
 // Pull the r,g,b out of an 'rgb(...)' / 'rgba(...)' color so we can re-emit it at any alpha.
 function rgbParts(color) {
   const m = /(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(color || '')
-  return m ? `${m[1]}, ${m[2]}, ${m[3]}` : '242, 127, 55'
+  return m ? `${m[1]}, ${m[2]}, ${m[3]}` : '232, 93, 44'
 }
 // The Deck playback card's album wash (Slice 12 #4), reused on pill/card nodes: a left→right tint from
 // the cover's dominant colour (@38%) fading out by 72%, painted OVER an opaque base — so the node reads
@@ -136,7 +136,7 @@ export const NODE_PILL_H = 50
 export const NODE_CARD_H = 62
 
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
-const ACCENT1 = '#F27F37' // set-builder head accent + sockets (Decision Log color styles)
+const ACCENT1 = '#E85D2C' // set-builder head accent + sockets (Decision Log color styles)
 
 // Circle-tier head size bump (Decision Log #42). Shared with WireEdge/WireDragLayer so the wire's
 // boundary offset matches the visually-bumped socket position exactly.
@@ -228,7 +228,7 @@ function Socket({ cardinal, role, extraClass, onGrab }) {
         // OUT (source, drag-from) = FILLED orange; IN (target) = HOLLOW near-black (Slice 9 r4 #2).
         background: isOut ? ACCENT1 : SOCKET_NEAR_BLACK,
         border: isOut ? '2px solid #000000' : `1px solid ${ACCENT1}`,
-        boxShadow: isOut ? `0 0 6px rgba(242,127,55,0.7)` : 'none',
+        boxShadow: isOut ? `0 0 6px rgba(232,93,44,0.7)` : 'none',
         pointerEvents: 'none',
       }}
     />
@@ -491,7 +491,7 @@ function TrackNode({ id, data }) {
     ? (effCard ? 'rgba(255,255,255,0.5)' : ACCENT1)
     : (effCircle ? 'transparent' : 'rgba(255,255,255,0.12)')
   const headGlow = isHead && !effCircle
-    ? `0 0 0 1px ${ACCENT1}, 0 0 16px rgba(242,127,55,0.45)`
+    ? `0 0 0 1px ${ACCENT1}, 0 0 16px rgba(232,93,44,0.45)`
     : null
 
   // Orphan treatment (Decision Log #36, Slice 9 r2 #4). At REST: quiet — a muted dark-gray dashed
@@ -510,7 +510,7 @@ function TrackNode({ id, data }) {
   // dim floor. `glow` is the tier string or undefined; only dimmed songs carry it.
   // The pre-connect target (wire snapped to this song) glows orange to match the connection affordance
   // — it wins over the compatibility tier so even a non-matching target lights up while snapped.
-  const compatGlow = snapTarget ? '0 0 9px 2px rgba(242,127,55,0.85), 0 0 24px 7px rgba(242,127,55,0.45)'
+  const compatGlow = snapTarget ? '0 0 9px 2px rgba(232,93,44,0.85), 0 0 24px 7px rgba(232,93,44,0.45)'
     : !dimmed ? null
     : glow === 'strong' ? '0 0 8px 1px rgba(30,255,184,0.75), 0 0 22px 6px rgba(30,255,184,0.40)'
     : glow === 'mild' ? '0 0 8px 1px rgba(247,203,41,0.70), 0 0 22px 6px rgba(247,203,41,0.35)'
@@ -546,7 +546,7 @@ function TrackNode({ id, data }) {
   // pan (only the head, chain, snap target and compatibility-glow songs keep a shadow). A search
   // highlight still wins, so a found song lights up even while dimmed.
   const baseShadow = highlighted
-    ? '0 0 0 2.5px #F27F37, 0 0 18px rgba(242,127,55,0.45)'
+    ? '0 0 0 2.5px #E85D2C, 0 0 18px rgba(232,93,44,0.45)'
     // snapTarget's orange glow (folded into compatGlow) wins over orphan/head/art so the pre-connect
     // target always lights up, even when it's an orphan being re-plugged.
     : (snapTarget ? compatGlow : (orphanGlow || headGlow || artGlow || compatGlow || (dimActive ? 'none' : '0 0 20px rgba(255,255,255,0.08), 0 0 40px rgba(255,255,255,0.04)')))
@@ -681,7 +681,7 @@ function TrackNode({ id, data }) {
         <div style={{
           position: 'absolute', inset: -6, borderRadius: '50%',
           border: `2px solid ${ACCENT1}`,
-          boxShadow: `0 0 14px 2px rgba(242,127,55,0.55)`,
+          boxShadow: `0 0 14px 2px rgba(232,93,44,0.55)`,
           pointerEvents: 'none', zIndex: 0,
         }} />
       )}
