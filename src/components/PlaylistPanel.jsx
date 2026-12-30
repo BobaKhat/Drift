@@ -9,6 +9,7 @@ import { C, FONT, RADIUS, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_LG } fro
 export default function PlaylistPanel() {
   const { playlists, activePlaylistId, setActivePlaylist, openImport } = usePlaylistStore()
   const [importHover, setImportHover] = useState(false)
+  const [hoverId, setHoverId] = useState(null)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, fontFamily: FONT }}>
@@ -19,34 +20,44 @@ export default function PlaylistPanel() {
         </h2>
       </div>
 
-      <div className="drift-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1, overflowY: 'auto' }}>
+      {/* Bleed matches Explore By: raised rows card-lift on hover, so the scroll clip needs headroom on
+          every side or the top row shears. */}
+      <div className="drift-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: 10, flex: 1, overflowY: 'auto', margin: '-12px -20px', padding: '12px 20px' }}>
         {playlists.length === 0 && (
           <div style={{ fontSize: 12, color: C.textSecondary, opacity: 0.6 }}>No playlists yet</div>
         )}
 
         {playlists.map((p) => {
           const active = p.id === activePlaylistId
+          const lift = hoverId === p.id
           return (
             <button
               key={p.id}
               onClick={() => setActivePlaylist(p.id)}
+              onPointerEnter={() => setHoverId(p.id)}
+              onPointerLeave={() => setHoverId((h) => (h === p.id ? null : h))}
               style={{
                 position: 'relative',
                 textAlign: 'left',
-                background: active ? PF_MODULE : 'transparent',
+                // Raised module key, same register as the Explore By rows: every row you can click is a key
+                // (PF_MODULE + PF_SHADOW_RAISED) that card-lifts on hover. Flat is reserved for fields and the
+                // onboarding screens.
+                background: PF_MODULE,
                 border: 'none',
-                borderRadius: 8,
-                padding: '10px 12px',
+                borderRadius: 10,
+                padding: '10px 14px',
                 cursor: 'pointer',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2,
-                transition: 'background 150ms ease',
+                flexShrink: 0,
+                boxShadow: lift ? PF_SHADOW_RAISED_LG : PF_SHADOW_RAISED,
+                transform: lift ? 'translateY(-2px)' : 'translateY(0)',
+                transition: 'transform 220ms cubic-bezier(0.34, 1.4, 0.64, 1), box-shadow 180ms ease',
               }}
             >
-              {/* Orange accent chip pinned to the left edge of the active row — the original selected marker
-                  (Slice 5). The grey PF_MODULE fill carries "selected"; this thin accent bar is what keeps
-                  the orange read without colouring the whole block. */}
+              {/* Orange accent chip pinned to the left edge of the active row — the selected marker. Rows no
+                  longer swap fill (all are raised grey keys), so the chip + white label carry "selected". */}
               {active && (
                 <div
                   style={{
@@ -61,7 +72,7 @@ export default function PlaylistPanel() {
                   }}
                 />
               )}
-              <span style={{ fontSize: 14, fontWeight: 500, color: active ? '#fff' : C.textSecondary }}>
+              <span style={{ fontSize: 14, fontWeight: 500, color: active ? '#fff' : (lift ? C.accent1 : C.textSecondary), transition: 'color 180ms ease' }}>
                 {p.name}
               </span>
               <span style={{ fontSize: 12, color: active ? 'rgba(255,255,255,0.8)' : C.textSecondary }}>

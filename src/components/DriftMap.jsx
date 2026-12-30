@@ -823,31 +823,20 @@ function SearchBar({ tracks, rf, onHighlight }) {
 
   return (
     <div ref={wrapperRef} style={{ position: 'absolute', left: 20, top: 20, width: 350, zIndex: 4 }}>
-      {/* Extruded outer slab (Figma 925:49, 350×70) with the input field recessed into it — the 7px
-          gutter is what lets the inset field read as carved out of the slab rather than sat on it.
-          Padding carries the whole gutter now. It used to be 6px padding + a 1px border, but the system
-          is borderless (the shadows are the edge), so the border's 1px moved into the padding — same
-          7px gutter, and the slab still lands at exactly 350×70 (matching the toolbar's height), since
-          the height is content-driven and so escapes border-box: 56 + 7 + 7. */}
-      <div
-        style={{
-          padding: 7,
-          background: PF_MODULE,
-          borderRadius: 100,
-          boxShadow: PF_SHADOW_RAISED,
-          position: 'relative',
-        }}
-      >
+        {/* Flat search field floating over the map. Per the design rule (a recess needs raised material to
+            carve into), this dropped its old raised-slab + recessed-input treatment for a single flat field:
+            solid dark fill + hairline border via .drift-search (which also lights the border accent on
+            :focus-within), plus a soft drop so it floats off the map. Same flat field as the panels' search,
+            just an opaque fill for legibility over the busy map. */}
         <div
+          className="drift-search"
           style={{
-            display: 'flex',
-            alignItems: 'center',
             gap: 8,
             height: 56,
             padding: '0 6px 0 20px',
-            background: PF_SURFACE,
-            borderRadius: 100,
-            boxShadow: PF_SHADOW_RECESSED_SM,
+            background: '#141416',
+            boxShadow: '0 6px 20px rgba(0,0,0,0.5)',
+            position: 'relative',
           }}
         >
           <input
@@ -902,7 +891,6 @@ function SearchBar({ tracks, rf, onHighlight }) {
             <MagnifierIcon color={ACCENT1} />
           </div>
         </div>
-      </div>
 
       {/* Results dropdown */}
       {showDropdown && (
