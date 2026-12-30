@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
   C, FONT, ACCENT1_FILL, SELECTED,
-  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG, PF_SHADOW_RECESSED_SM,
+  PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG,
 } from './import/tokens'
 import { formatSetMeta } from '../lib/setChain'
 import { SongThumb, RowText, TrackMeta, SongCardRow, ROW_ART, ROW_PY, ROW_GAP } from './SongListRow'
@@ -448,7 +448,7 @@ export default function SetBuilderPanel() {
 
       {/* Library-scoped search */}
       <div ref={searchRef} style={{ position: 'relative', flexShrink: 0 }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '5px 5px 5px 22px', background: PF_SURFACE, borderRadius: 100, boxShadow: PF_SHADOW_RECESSED_SM }}>
+        <div className="drift-search">
           <input
             value={query}
             onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
