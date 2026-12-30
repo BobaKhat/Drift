@@ -142,9 +142,11 @@ export default function ExploreByPanel() {
 
       {/* ——— Scrollable body ——— */}
       {/* overflowY:auto forces overflow-x to auto too (CSS: a non-visible axis makes the visible one
-          compute to auto), which clipped the rows' raised drop shadow on the right. The -20/+20 bleed
-          gives the shadow room INSIDE the scroll clip (rows stay put) so it's no longer cut off. */}
-      <div className="drift-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: 0, flex: 1, minHeight: 0, overflowY: 'auto', margin: '0 -20px', padding: '0 20px' }}>
+          compute to auto), which clipped the rows' raised drop shadow on the right. A negative-margin /
+          equal-padding bleed gives the clip room on every side while the rows stay put: ±20 horizontal for
+          the side shadow, ±12 vertical so the TOP row's hover card-lift (translateY(-2px) + its raised
+          highlight) isn't sheared off at the top edge. */}
+      <div className="drift-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: 0, flex: 1, minHeight: 0, overflowY: 'auto', margin: '-12px -20px', padding: '12px 20px' }}>
 
         {/* Preset rows */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: 15 }}>
