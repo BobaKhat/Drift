@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePlaylistStore } from '../../store/usePlaylistStore'
 import { C, FONT } from './tokens'
-import { ModalCard, PrimaryButton, SecondaryButton, wellStyle } from './pieces'
+import { EditorialCard, PrimaryButton, SecondaryButton, wellStyle } from './pieces'
 
 const STEPS = [
   'In Spotify, open a playlist. Click the first song, hold ⇧ Shift and click the last to select all.',
@@ -24,7 +24,7 @@ export default function PasteStepsCard() {
   }
 
   return (
-    <ModalCard width={570} style={{ gap: 24, alignItems: 'flex-start' }}>
+    <EditorialCard width={570} style={{ gap: 24, alignItems: 'flex-start' }}>
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24, width: '100%' }}>
         <h1 style={{ fontFamily: FONT, fontSize: 32, fontWeight: 600, color: C.textPrimary, letterSpacing: '-1.6px', margin: 0 }}>
           Paste your tracklist
@@ -67,6 +67,6 @@ export default function PasteStepsCard() {
           </div>
         </div>
       </div>
-    </ModalCard>
+    </EditorialCard>
   )
 }
