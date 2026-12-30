@@ -1,9 +1,5 @@
 import { supabase } from './supabase'
 import { DEMO_PLAYLISTS, demoTrackRow } from '../data/demoLibrary'
-// Demo tracks whose preview is dead and unrecoverable (removed from demoLibrary.json). The demo rows live
-// in Supabase, seeded once and never pruned, so they're filtered out here by "name|artist" at load time.
-import DEMO_REMOVED from '../data/demoRemoved.json'
-const REMOVED_SET = new Set(DEMO_REMOVED)
 
 // Playlist persistence. One playlist is active on the map at a time; switching swaps the
 // visible songs. user_id is 'demo' for the shared demo library, or a per-browser id (see
@@ -60,7 +56,7 @@ export async function getPlaylistTracks(playlistId) {
     .select('track_id, tracks(*)')
     .eq('playlist_id', playlistId)
   if (error) throw new Error(`getPlaylistTracks failed: ${error.message}`)
-  return (data || []).map((r) => r.tracks).filter(Boolean).filter((t) => !REMOVED_SET.has(`${t.name}|${t.artist}`))
+  return (data || []).map((r) => r.tracks).filter(Boolean)
 }
 
 // Link tracks into a playlist, skipping any already present (V1: add-only, no removal).
