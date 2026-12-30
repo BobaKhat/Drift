@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { usePlaylistStore } from '../../store/usePlaylistStore'
 import { demoArtUrls } from '../../data/demoLibrary'
 import { C, FONT, RADIUS } from './tokens'
-import { ModalCard } from './pieces'
+import { EditorialCard } from './pieces'
 import MiniMapLoader from './MiniMapLoader'
 
 // Reassuring, non-literal status lines that crossfade while the import runs. Order is shuffled once per
@@ -88,7 +88,7 @@ export default function ProgressCard() {
   }, [activeTracks])
 
   return (
-    <ModalCard width={520} style={{ gap: 20, alignItems: 'flex-start' }}>
+    <EditorialCard width={520} style={{ gap: 20, alignItems: 'flex-start' }}>
       <h1 style={{ fontFamily: FONT, fontSize: 28, fontWeight: 600, color: C.textPrimary, letterSpacing: '-1px', margin: 0 }}>
         Mapping your music
       </h1>
@@ -132,6 +132,6 @@ export default function ProgressCard() {
           }}
         />
       </div>
-    </ModalCard>
+    </EditorialCard>
   )
 }

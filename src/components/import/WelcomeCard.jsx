@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePlaylistStore } from '../../store/usePlaylistStore'
 import { C, FONT, MONO, RADIUS, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM } from './tokens'
-import { PrimaryButton } from './pieces'
+import { EditorialCard, PrimaryButton } from './pieces'
 
 // Ghost secondary CTA — a raised module key (one step smaller than the primary) whose label tints accent
 // on hover (portfolio ghost), surface unchanged; lifts a touch for feedback.
@@ -49,27 +49,7 @@ export default function WelcomeCard() {
   const { loadDemo, goImportStep } = usePlaylistStore()
 
   return (
-    <div
-      style={{
-        position: 'relative',
-        width: 570,
-        maxWidth: 'calc(100vw - 140px)',
-        padding: '46px 44px 48px',
-        // Flat frosted hero panel — NOT a raised module. The blur lets the dimmed map read through, so it
-        // floats as a pane of glass rather than a slab; a single soft ambient drop gives the float, with no
-        // neomorphic bevel. Same surface family as the panels, just one hairline and a gentle translucency.
-        background: 'rgba(18,18,20,0.62)',
-        backdropFilter: 'blur(18px)',
-        WebkitBackdropFilter: 'blur(18px)',
-        border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: 24,
-        boxShadow: '0 32px 72px rgba(0,0,0,0.58)',
-        display: 'flex',
-        flexDirection: 'column',
-        alignItems: 'center',
-        fontFamily: FONT,
-      }}
-    >
+    <EditorialCard width={570} style={{ padding: '46px 44px 48px', alignItems: 'center' }}>
       {/* Brand eyebrow — a tracked monospace mark with a small accent cue, so Orion signs the hero. */}
       <div style={{ display: 'inline-flex', alignItems: 'center', gap: 9, fontFamily: MONO, fontSize: 12, fontWeight: 500, letterSpacing: '3.5px', textTransform: 'uppercase', color: C.textSecondary }}>
         <span style={{ width: 6, height: 6, borderRadius: '50%', background: C.accent1, boxShadow: '0 0 9px rgba(232,93,44,0.8)' }} />
@@ -107,6 +87,6 @@ export default function WelcomeCard() {
       <GhostCTA onClick={() => goImportStep('steps')} style={{ width: 330, marginTop: 22 }}>
         Paste your tracklist
       </GhostCTA>
-    </div>
+    </EditorialCard>
   )
 }

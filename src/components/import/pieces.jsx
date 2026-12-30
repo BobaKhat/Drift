@@ -30,6 +30,38 @@ export function ModalCard({ width, children, style }) {
   )
 }
 
+// Editorial modal shell — the FLAT counterpart to ModalCard, for the first-run presentational screens
+// (Welcome, Mapping your music). A raised neomorphic slab reads as a control panel, which is the wrong
+// register for a hero or a status screen; this is a flat, frosted pane floating over the dimmed map
+// instead — same token family (surface tint, hairline, DM Sans, radius), just no raised bevel: the blur
+// lets the map read through, and a single soft ambient drop gives the float. Neomorphism stays on the
+// controls INSIDE (the CTAs, fields, bars). The in-flow control screens (paste steps, reconcile) keep
+// the raised ModalCard — only the presentational screens use this.
+export function EditorialCard({ width, children, style }) {
+  return (
+    <div
+      style={{
+        position: 'relative',
+        width,
+        maxWidth: 'calc(100vw - 140px)',
+        padding: 40,
+        background: 'rgba(18,18,20,0.62)',
+        backdropFilter: 'blur(18px)',
+        WebkitBackdropFilter: 'blur(18px)',
+        border: '1px solid rgba(255,255,255,0.06)',
+        borderRadius: 24,
+        boxShadow: '0 32px 72px rgba(0,0,0,0.58)',
+        display: 'flex',
+        flexDirection: 'column',
+        fontFamily: FONT,
+        ...style,
+      }}
+    >
+      {children}
+    </div>
+  )
+}
+
 const basePill = {
   height: 60,
   borderRadius: RADIUS.pill,
