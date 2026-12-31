@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { C, PF_MODULE, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './import/tokens'
 import { SongMenuRow } from './SongListRow'
 
@@ -9,6 +10,10 @@ import { SongMenuRow } from './SongListRow'
 
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
 const ACCENT1 = '#E85D2C'
+// Shared motion springs, mirrored from the map toolbar / rail keys: CLICKY drives the key's magnify/press,
+// ICON drives the glyph's own micro-animation.
+const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
+const ICON_SPRING = { type: 'spring', stiffness: 400, damping: 15 }
 
 // Screen-px the badge floats ABOVE the representative node's centre. The badge lives in the pane's
 // ViewportPortal counter-scaled to a constant screen size, so this offset is a constant screen
@@ -54,27 +59,41 @@ export function StackBadge({ count, onOpen }) {
   )
 }
 
-// Close (X) glyph for the popover header — #808080 at rest, brightening on hover.
-function CloseIcon({ hover }) {
+// Close (X) glyph — a motion.path that spins a quarter-turn and brightens on hover, driven by the button's
+// rest/hover variant context (framer propagation), the same idiom as the toolbar glyphs.
+function CloseIcon() {
   return (
-    <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-      <path d="M1 1L11 11M11 1L1 11" stroke={hover ? '#fff' : '#808080'} strokeWidth="1.6" strokeLinecap="round" />
+    <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ overflow: 'visible' }}>
+      <motion.path
+        d="M1 1L11 11M11 1L1 11"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+        variants={{ rest: { rotate: 0, stroke: '#808080' }, hover: { rotate: 90, stroke: '#ffffff' } }}
+        transition={ICON_SPRING}
+      />
     </svg>
   )
 }
 
-// X close button — the app's standard raised key (PF_MODULE + PF_SHADOW_RAISED_SM) that presses into a
-// recessed well on tap, same as the toolbar/play keys. (Replaced a one-off neomorphic recipe.)
+// X close button — the app's tactile key: magnifies on hover and springs down on tap (CLICKY_SPRING, like
+// the play/rail keys), while its surface presses from raised (PF_SHADOW_RAISED_SM) into a recessed well
+// (PF_SHADOW_RECESSED_SM). The glyph spins via the shared hover variant. Gated on reduced-motion.
 function CloseButton({ onClose }) {
-  const [hover, setHover] = useState(false)
+  const reduce = useReducedMotion()
   const [press, setPress] = useState(false)
   return (
-    <button
+    <motion.button
       onClick={(e) => { e.stopPropagation(); onClose?.() }}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => { setHover(false); setPress(false) }}
       onPointerDown={() => setPress(true)}
       onPointerUp={() => setPress(false)}
+      onPointerLeave={() => setPress(false)}
+      initial="rest"
+      animate="rest"
+      whileHover={reduce ? undefined : 'hover'}
+      whileTap={reduce ? undefined : { scale: 0.9 }}
+      variants={{ rest: { scale: 1 }, hover: { scale: 1.08 } }}
+      transition={CLICKY_SPRING}
       style={{
         width: 28, height: 28, borderRadius: 8, flexShrink: 0, padding: 0, border: 'none',
         display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
@@ -83,8 +102,8 @@ function CloseButton({ onClose }) {
         transition: 'box-shadow 120ms ease',
       }}
     >
-      <CloseIcon hover={hover} />
-    </button>
+      <CloseIcon />
+    </motion.button>
   )
 }
 
