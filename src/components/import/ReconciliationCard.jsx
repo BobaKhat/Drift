@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { usePlaylistStore } from '../../store/usePlaylistStore'
-import { C, FONT, RADIUS } from './tokens'
-import { ModalCard, PrimaryButton, wellStyle } from './pieces'
+import { C, FONT, RADIUS, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM } from './tokens'
+import { EditorialCard, PrimaryButton } from './pieces'
 
 function defaultName() {
   const d = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
@@ -11,6 +11,36 @@ function defaultName() {
 // Cap manual retries so a persistently-missing track lands on a clear terminal state instead
 // of letting the user spin the SoundNet lookup forever. Editing artist/title resets the cap.
 const MAX_RETRIES = 2
+
+// Small inline action key for the retry / version rows — the app's raised ghost key (PF_MODULE surface +
+// accent label, lifting on hover), replacing the old transparent outline buttons so every control reads as
+// a tactile key.
+function RowActionButton({ onClick, disabled, busy, children, style }) {
+  const [hover, setHover] = useState(false)
+  const lift = hover && !disabled && !busy
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled || busy}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      style={{
+        height: 38, padding: '0 16px', borderRadius: RADIUS.pill, border: 'none',
+        background: PF_MODULE,
+        boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM,
+        transform: lift ? 'translateY(-1px)' : 'translateY(0)',
+        color: C.accent1, fontFamily: FONT, fontSize: 13, fontWeight: 500,
+        opacity: disabled ? 0.45 : 1,
+        cursor: busy ? 'wait' : disabled ? 'not-allowed' : 'pointer',
+        whiteSpace: 'nowrap', flexShrink: 0,
+        transition: 'box-shadow 160ms ease, transform 160ms ease',
+        ...style,
+      }}
+    >
+      {children}
+    </button>
+  )
+}
 
 // One editable unresolved row. Prefills with the ORIGINAL artist/title (not the last
 // variation SoundNet tried) so the user edits from what they actually pasted; the list of
@@ -73,7 +103,7 @@ function UnresolvedRow({ entry, onRetry, onAccept }) {
     setAttempts(0)
   }
 
-  const smallInput = { ...wellStyle, flex: 1, fontSize: 13, padding: '8px 10px' }
+  const smallInputStyle = { flex: 1, minWidth: 0, fontSize: 13, padding: '8px 10px' }
   // triedVariations now counts distinct queries including the original, so only advertise
   // when a real variation beyond the original actually ran (> 1).
   const triedN = entry.triedVariations ?? 0
@@ -145,33 +175,15 @@ function UnresolvedRow({ entry, onRetry, onAccept }) {
       )}
       {(() => {
         const retryBtn = (
-          <button
-            onClick={retry}
-            disabled={busy || exhausted}
-            style={{
-              height: 38,
-              padding: '0 16px',
-              borderRadius: RADIUS.pill,
-              background: 'transparent',
-              border: `1px solid ${C.accent1}`,
-              color: C.accent1,
-              fontFamily: FONT,
-              fontSize: 13,
-              fontWeight: 500,
-              opacity: exhausted ? 0.45 : 1,
-              cursor: busy ? 'wait' : exhausted ? 'not-allowed' : 'pointer',
-              whiteSpace: 'nowrap',
-              flexShrink: 0,
-            }}
-          >
+          <RowActionButton onClick={retry} disabled={exhausted} busy={busy}>
             {busy ? '…' : 'Retry'}
-          </button>
+          </RowActionButton>
         )
         return (
           <>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input value={artist} onChange={onEdit(setArtist)} placeholder="Artist" style={{ ...smallInput, minWidth: 0 }} />
-              <input value={title} onChange={onEdit(setTitle)} placeholder="Title" style={{ ...smallInput, minWidth: 0 }} />
+              <input value={artist} onChange={onEdit(setArtist)} placeholder="Artist" className="drift-field" style={smallInputStyle} />
+              <input value={title} onChange={onEdit(setTitle)} placeholder="Title" className="drift-field" style={smallInputStyle} />
               {/* Non-version rows keep Retry inline; version rows move both actions to their own row below. */}
               {entry.kind !== 'version' && retryBtn}
             </div>
@@ -179,26 +191,9 @@ function UnresolvedRow({ entry, onRetry, onAccept }) {
               <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                 {/* Accept SoundNet's match, overriding the duration guard. Same outline weight as
                     Retry — the two are equal-weight choices, not primary/secondary. */}
-                <button
-                  onClick={accept}
-                  disabled={accepting || busy}
-                  style={{
-                    flex: 1,
-                    height: 38,
-                    padding: '0 16px',
-                    borderRadius: RADIUS.pill,
-                    background: 'transparent',
-                    border: `1px solid ${C.accent1}`,
-                    color: C.accent1,
-                    fontFamily: FONT,
-                    fontSize: 13,
-                    fontWeight: 500,
-                    cursor: accepting ? 'wait' : 'pointer',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
+                <RowActionButton onClick={accept} disabled={busy} busy={accepting} style={{ flex: 1 }}>
                   {accepting ? '…' : 'Use this version'}
-                </button>
+                </RowActionButton>
                 {retryBtn}
               </div>
             )}
@@ -286,14 +281,14 @@ export default function ReconciliationCard() {
     // Fixed, viewport-bounded height: the modal is the SAME size no matter how many warnings/retries
     // are inside, and can never grow into the browser's top/bottom edges. On short screens the
     // min() clamps it to the viewport (minus a margin); the variable content scrolls internally.
-    <ModalCard width={570} style={{ gap: 20, alignItems: 'stretch', height: 'min(620px, calc(100vh - 48px))' }}>
+    <EditorialCard width={570} style={{ gap: 20, alignItems: 'stretch', height: 'min(620px, calc(100vh - 48px))' }}>
       <h1 style={{ fontFamily: FONT, fontSize: 28, fontWeight: 600, color: C.textPrimary, letterSpacing: '-1px', margin: 0, flexShrink: 0 }}>
         Your map is ready
       </h1>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flexShrink: 0 }}>
         <label style={{ fontFamily: FONT, fontSize: 12, color: C.textSecondary }}>Playlist name</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} style={{ ...wellStyle, height: 44 }} />
+        <input value={name} onChange={(e) => setName(e.target.value)} className="drift-field" style={{ height: 44 }} />
       </div>
 
       {/* Everything variable (summary counts, version warnings, retry rows) shares ONE scroll region
@@ -355,6 +350,6 @@ export default function ReconciliationCard() {
           Done
         </PrimaryButton>
       </div>
-    </ModalCard>
+    </EditorialCard>
   )
 }
