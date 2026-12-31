@@ -1,9 +1,11 @@
-import { useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect, useState } from 'react'
+import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion } from 'framer-motion'
 import PlaylistPanel from './PlaylistPanel'
 import ExploreByPanel from './ExploreByPanel'
 import SetBuilderPanel from './SetBuilderPanel'
 import { usePlaylistStore } from '../store/usePlaylistStore'
+import { HOLD_S, START_S, popIn, unfold } from '../lib/unfold'
+import { useLandingPhase } from '../lib/useLandingPhase'
 import {
   C, SELECTED,
   PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
@@ -152,36 +154,22 @@ function PlaylistsIcon({ active, lit }) {
 }
 
 // Linked-nodes glyph — two node dots joined by an S-curve wire. Default grey; active turns orange with
-// an inner shadow. Exported so the Flow toggle knob can reuse the exact Set Builder rail icon. Pass
-// `color` to render a plain, fully-connected static glyph (no gap, no motion, no active filter) — the
-// Flow toggle uses this for the dark glyph on its orange ON knob.
+// an inner shadow.
 //
 // Rebuilt from the original single combined path into separate elements so the wire can connect on hover:
 // the wire is a stroked path (matched to the original's stroke weight 2.14 and S-curve via quadratic
 // corners), and the two nodes are r5.25 circles at the original centres. Rest appearance matches the old
 // glyph except that the wire now stops ~3px short of the right node — the "disconnected" state.
-export function SetCreationIcon({ active, color, lit }) {
-  // `color` (Flow toggle) forces the static connected glyph; otherwise `lit` (hover OR active) tints the
-  // animated glyph accent (ghost), while `active` alone keeps the sunk inner-shadow filter.
+function SetCreationIcon({ active, lit }) {
+  // `lit` (hover OR active) tints the animated glyph accent (ghost), while `active` alone keeps the sunk inner-shadow filter.
   const on = lit ?? active
-  const glyphColor = color || (on ? '#E85D2C' : '#808080')
+  const glyphColor = on ? '#E85D2C' : '#808080'
   // Wire centreline: emerges from the left node (start tucked at x8, inside it), sweeps up through the
   // x=15 bend, and runs to the right node's edge (19.5, 5.25). Quadratic controls at the original sharp
   // corners give the broad rounded turns of the source art.
   const WIRE_D = 'M8 15.75 L11.79 15.75 Q15 15.75 15 12.6 L15 8.4 Q15 5.25 18.21 5.25 L19.5 5.25'
   const STROKE_W = 2.14
   const wireProps = { stroke: glyphColor, strokeWidth: STROKE_W, fill: 'none', strokeLinecap: 'round', strokeLinejoin: 'round' }
-
-  // Flow toggle: static, fully-connected glyph — unchanged from the original's look.
-  if (color) {
-    return (
-      <svg width="100%" height="100%" viewBox="0 0 30 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path d={WIRE_D} {...wireProps} />
-        <circle cx="5.25" cy="15.75" r="5.25" fill={glyphColor} />
-        <circle cx="24.75" cy="5.25" r="5.25" fill={glyphColor} />
-      </svg>
-    )
-  }
 
   // Rail glyph. At rest the wire only reaches ~halfway to the right node — it stops around the top of the
   // vertical with an upward hook, a big obvious "disconnected" gap (strokeDashoffset 0.48 hides the last
@@ -439,6 +427,94 @@ function SetBuilderMiniBar({ onExpand }) {
   )
 }
 
+// —— Rail entrance ————————————————————————————————————————————————————————————————————————————
+// On landing the rail opens from its middle: a round key wearing the brand mark pops in, the capsule extends up
+// and down from it (the mark parting in two, one riding to each end), the recessed well opens in the space
+// that leaves, then the nav keys pop in one at a time. Shares its clock with the search bar and toolbar.
+// The extension is barely underdamped: it's as tall as the window, so even a small overshoot is a lot of
+// pixels, and there are only RAIL_INSET of them to spare at each end.
+const EXTEND = { type: 'spring', stiffness: 190, damping: 21.5, mass: 0.9 }
+const WELL_LAG = 0.26 // after the capsule starts extending
+const KEYS_LAG = 0.44
+const KEY_STEP = 0.1
+const WELL_H = NAV_ITEMS.length * CIRCLE + (NAV_ITEMS.length - 1) * GAP + 2 * RAIL_GUTTER
+const RAIL_PAD = 16
+const FOLDED_PAD = (RAIL_W - CIRCLE) / 2 // centres both marks in the round key, so they read as one
+
+function IconRail({ activePanel, togglePanel }) {
+  const phase = useLandingPhase()
+  const reduce = useReducedMotion()
+  // 0 = round key, 1 = full height. Driven as a progress rather than a pixel height so it stays right at any
+  // window size, including through a resize.
+  const extend = useMotionValue(reduce ? 1 : 0)
+  useEffect(() => {
+    if (phase === 'folded') return undefined
+    if (reduce || phase === 'open') { extend.set(1); return undefined }
+    const run = animate(extend, 1, { ...EXTEND, delay: START_S + HOLD_S })
+    return () => run.stop()
+  }, [phase, reduce, extend])
+  const height = useMotionTemplate`calc(${RAIL_W}px + (100% - ${RAIL_W}px) * ${extend})`
+  const padding = useMotionTemplate`calc(${FOLDED_PAD}px + ${RAIL_PAD - FOLDED_PAD}px * ${extend}) 0`
+
+  return (
+    <div style={{ position: 'fixed', left: RAIL_INSET, top: RAIL_INSET, bottom: RAIL_INSET, width: RAIL_W, zIndex: 20, display: 'flex', alignItems: 'center', pointerEvents: 'none' }}>
+      {/* Floating icon rail — now on the portfolio's neomorphic material (bobokhat.com): a raised MODULE
+          capsule (PF_MODULE + PF_SHADOW_RAISED, bevel baked into the one shadow — no separate rim overlay)
+          with the brand marks on it, and the three nav keys in a recessed WELL (PF_SURFACE +
+          PF_SHADOW_RECESSED_SM). Same solid-container → sunken-well → raised-keys pattern as before, just
+          lifted to the lighter/warmer portfolio palette. box-sizing:border-box keeps the footprint at
+          RAIL_W, so PANEL_LEFT (the panel offset) is unchanged. */}
+      <motion.div
+        {...popIn(phase, reduce)}
+        style={{
+          position: 'relative',
+          width: RAIL_W,
+          height,
+          flexShrink: 0,
+          boxSizing: 'border-box',
+          padding,
+          background: PF_MODULE,
+          borderRadius: 999, // fully rounded (capsule) ends
+          boxShadow: PF_SHADOW_RAISED,
+          pointerEvents: phase === 'folded' ? 'none' : 'auto',
+        }}
+      >
+        {/* Brand marks — the four dots sitting directly on the capsule, one at each end. */}
+        <div style={{ position: 'relative', height: '100%' }}>
+          <div style={{ position: 'absolute', top: 0, left: FOLDED_PAD }}><BrandDots /></div>
+          <div style={{ position: 'absolute', bottom: 0, left: FOLDED_PAD }}><BrandDots /></div>
+        </div>
+
+        {/* Nav keys — grouped in the recessed well (PF_SURFACE floor + PF_SHADOW_RECESSED_SM lip), the
+            keys rising out of it. RAIL_GUTTER padding frames them like the portfolio rail's p-1. */}
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <motion.nav
+            {...unfold(phase, reduce, { from: { height: CIRCLE, opacity: 0 }, to: { height: WELL_H, opacity: 1 }, lag: WELL_LAG })}
+            style={{
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: GAP,
+              boxSizing: 'border-box', flexShrink: 0,
+              padding: RAIL_GUTTER, borderRadius: 999,
+              background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM,
+            }}
+          >
+            {NAV_ITEMS.map((item, i) => (
+              <motion.div key={item.id} {...popIn(phase, reduce, HOLD_S + KEYS_LAG + i * KEY_STEP)}>
+                <RailButton
+                  label={item.label}
+                  Icon={item.Icon}
+                  isActive={activePanel === item.id}
+                  onClick={() => togglePanel(item.id)}
+                  pinActiveHover
+                />
+              </motion.div>
+            ))}
+          </motion.nav>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
 export default function LeftNav() {
   const { activePanel, togglePanel, setBuilderMinimized, toggleSetBuilderMinimized } = usePlaylistStore()
 
@@ -447,56 +523,7 @@ export default function LeftNav() {
 
   return (
     <>
-      {/* Floating icon rail — now on the portfolio's neomorphic material (bobokhat.com): a raised MODULE
-          capsule (PF_MODULE + PF_SHADOW_RAISED, bevel baked into the one shadow — no separate rim overlay)
-          with the brand marks on it, and the three nav keys in a recessed WELL (PF_SURFACE +
-          PF_SHADOW_RECESSED_SM). Same solid-container → sunken-well → raised-keys pattern as before, just
-          lifted to the lighter/warmer portfolio palette. box-sizing:border-box keeps the footprint at
-          RAIL_W, so PANEL_LEFT (the panel offset) is unchanged. */}
-      <div
-        style={{
-          position: 'fixed',
-          left: RAIL_INSET,
-          top: RAIL_INSET,
-          bottom: RAIL_INSET,
-          width: RAIL_W,
-          boxSizing: 'border-box',
-          padding: '16px 0',
-          background: PF_MODULE,
-          borderRadius: 999, // fully rounded (capsule) ends
-          boxShadow: PF_SHADOW_RAISED,
-          zIndex: 20,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-        }}
-      >
-        {/* Brand mark (top) — the four dots sitting directly on the capsule. */}
-        <BrandDots />
-
-        {/* Nav keys — grouped in the recessed well (PF_SURFACE floor + PF_SHADOW_RECESSED_SM lip), the
-            keys rising out of it. RAIL_GUTTER padding frames them like the portfolio rail's p-1. */}
-        <nav style={{
-          display: 'flex', flexDirection: 'column', alignItems: 'center', gap: GAP,
-          padding: RAIL_GUTTER, borderRadius: 999,
-          background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM,
-        }}>
-          {NAV_ITEMS.map((item) => (
-            <RailButton
-              key={item.id}
-              label={item.label}
-              Icon={item.Icon}
-              isActive={activePanel === item.id}
-              onClick={() => togglePanel(item.id)}
-              pinActiveHover
-            />
-          ))}
-        </nav>
-
-        {/* Brand mark (bottom) — same four dots on the capsule, decorative. */}
-        <BrandDots />
-      </div>
+      <IconRail activePanel={activePanel} togglePanel={togglePanel} />
 
       {/* Slide-out panel — floating card overlaying the map's left edge. When the Set Builder is
           minimized (#5) it shrinks to a thin bottom tab so the map is fully visible. */}

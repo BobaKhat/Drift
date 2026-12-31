@@ -74,3 +74,32 @@ export async function saveSet({ playlistId, name, chain, orphanGroups = [], trac
 
   return set
 }
+
+// Read back the path last saved for a playlist by this user: { chain, orphanGroups: [[trackId…]…] }, or
+// null if there isn't one. Every save inserts a new set (the anon key can't delete rows, so a set is never
+// rewritten in place), which makes the newest one current. A save that died between its inserts leaves a set
+// with no songs; looking back over a few steps past those.
+export async function loadLatestSet({ playlistId, userId }) {
+  const { data, error } = await supabase
+    .from('sets')
+    .select('id, set_tracks(track_id, position, is_connected, group_id)')
+    .eq('playlist_id', playlistId)
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(5)
+  if (error) throw new Error(`loadLatestSet failed: ${error.message}`)
+
+  for (const set of data || []) {
+    const rows = [...(set.set_tracks || [])].sort((a, b) => a.position - b.position)
+    const chain = rows.filter((t) => t.is_connected).map((t) => t.track_id)
+    if (chain.length < 2) continue
+    const groups = new Map()
+    for (const t of rows) {
+      if (t.is_connected) continue
+      if (!groups.has(t.group_id)) groups.set(t.group_id, [])
+      groups.get(t.group_id).push(t.track_id)
+    }
+    return { chain, orphanGroups: [...groups.values()] }
+  }
+  return null
+}

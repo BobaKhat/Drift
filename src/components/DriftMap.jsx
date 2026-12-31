@@ -11,8 +11,8 @@ import {
   ViewportPortal,
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import TrackNode, { ZOOM_CARD, ZoomTierContext, BuildContext, BloomContext, SongPreviewCard, getTier, getNodeScale, NODE_ENTER_MS, NODE_PILL_W, NODE_CARD_W, NODE_PILL_H, NODE_CARD_H } from './TrackNode'
-import WireEdge, { FLOW_STROBE_NAME, FLOW_SPACING, FLOW_PULSE_LEN, FLOW_LAYERS } from './WireEdge'
+import TrackNode, { artColorCache, ZOOM_CARD, ZoomTierContext, BuildContext, BloomContext, SongPreviewCard, getTier, getNodeScale, NODE_ENTER_MS, NODE_PILL_W, NODE_CARD_W, NODE_PILL_H, NODE_CARD_H } from './TrackNode'
+import WireEdge from './WireEdge'
 import WireDragLayer from './WireDragLayer'
 import { computeStacks, stacksSignature } from '../lib/stacking'
 import { StackBadge, StackPopover, BADGE_FLOAT } from './StackBadges'
@@ -20,7 +20,11 @@ import { usePlaylistStore } from '../store/usePlaylistStore'
 import { getFeatureValue, resolvePreset } from '../lib/presets'
 import { computeBuildGraph } from '../lib/setChain'
 import { scoreCompatibility } from '../lib/compatibility'
+import { useSmoothWheelZoom } from '../lib/useSmoothWheelZoom'
+import { BAR_H, clip, popIn, unfold } from '../lib/unfold'
+import { useLandingPhase } from '../lib/useLandingPhase'
 import NebulaLayer from './NebulaLayer'
+import StarfieldLayer from './StarfieldLayer'
 import CompassPreview from './CompassPreview'
 import CompatibilityCard from './CompatibilityCard'
 import FlowToggle from './FlowToggle'
@@ -786,7 +790,8 @@ function SearchResult({ track, onSelect, isLast }) {
 }
 
 // Top-left search pill — type-ahead search over the active playlist.
-function SearchBar({ tracks, rf, onHighlight }) {
+function SearchBar({ tracks, rf, onHighlight, phase }) {
+  const reduce = useReducedMotion()
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const wrapperRef = useRef(null)
@@ -829,9 +834,14 @@ function SearchBar({ tracks, rf, onHighlight }) {
           PF_SHADOW_RAISED) with the input field recessed into it (PF_SURFACE + PF_SHADOW_RECESSED_SM). The
           7px gutter is what lets the inset field read as carved out of the slab rather than sat on it — the
           recess lives in raised material, so this treatment is valid on the map ground AND on a flat panel
-          (see the Path Builder, which uses the same component). */}
-      <div
+          (see the Path Builder, which uses the same component).
+          On landing it unfolds rightward from its magnifier key, which rides the opening edge. */}
+      <motion.div {...popIn(phase, reduce)}>
+      <motion.div
+        {...unfold(phase, reduce, { from: { width: BAR_H }, to: { width: 350 } })}
         style={{
+          ...clip(phase),
+          boxSizing: 'border-box',
           padding: 7,
           background: PF_MODULE,
           borderRadius: 100,
@@ -839,20 +849,25 @@ function SearchBar({ tracks, rf, onHighlight }) {
           position: 'relative',
         }}
       >
-        <div
+        <motion.div
+          {...unfold(phase, reduce, { from: { paddingLeft: 0 }, to: { paddingLeft: 20 } })}
           style={{
             display: 'flex',
             alignItems: 'center',
+            ...clip(phase),
+            justifyContent: 'flex-end', // while folded, anything that doesn't fit is clipped on the left
             gap: 8,
             height: 56,
-            padding: '0 6px 0 20px',
+            boxSizing: 'border-box',
+            paddingRight: 6,
             background: PF_SURFACE,
             borderRadius: 100,
             boxShadow: PF_SHADOW_RECESSED_SM,
           }}
         >
-          <input
+          <motion.input
             ref={inputRef}
+            {...unfold(phase, reduce, { from: { opacity: 0 }, to: { opacity: 1 }, fold: 4 })}
             value={query}
             onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
             onFocus={() => { if (query.length >= 2) setOpen(true) }}
@@ -900,10 +915,13 @@ function SearchBar({ tracks, rf, onHighlight }) {
               marginTop: 6,
             }}
           >
-            <MagnifierIcon color={ACCENT1} />
+            <motion.div style={{ display: 'flex' }} {...unfold(phase, reduce, { from: { rotate: -180 }, to: { rotate: 0 } })}>
+              <MagnifierIcon color={ACCENT1} />
+            </motion.div>
           </div>
-        </div>
-      </div>
+        </motion.div>
+      </motion.div>
+      </motion.div>
 
       {/* Results dropdown */}
       {showDropdown && (
@@ -1056,7 +1074,7 @@ function ToolButton({ icon: Icon, onClick, radius = 10 }) {
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => { setHover(false); if (pressed) release() }}
       style={{
-        width: 60,
+        width: '100%', // its fold in the tray sets the width (60)
         height: 40,
         borderRadius: radius,
         flexShrink: 0,
@@ -1081,14 +1099,22 @@ function ToolButton({ icon: Icon, onClick, radius = 10 }) {
   )
 }
 
+const TOOLBAR_LAG = 0.09 // the toolbar opens just behind the search bar, so the pair reads left to right
+
 // Top-right toolbar: active preset label + zoom controls + compass dropdown.
-function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
+function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase }) {
   const stroke = ICON_PRIMARY
   const [compassOpen, setCompassOpen] = useState(false)
   const [chevHover, setChevHover] = useState(false)
   const toolbarRef = useRef(null)
   // See ToolButton: gate every hover variant on reduced-motion so the transforms are skipped outright.
   const reduce = useReducedMotion()
+
+  // The label's real width, for it to unfold to. Framer's own 'auto' would measure it mid-pop, scaled down.
+  const labelRef = useRef(null)
+  const [labelW, setLabelW] = useState(0)
+  useLayoutEffect(() => { setLabelW(labelRef.current.offsetWidth) }, [presetName, phase])
+  const fold = (n, from, to) => unfold(phase, reduce, { from, to, fold: n, lag: TOOLBAR_LAG })
 
   // Dismiss the compass dropdown on any click outside the toolbar (or Escape) — same intent as the
   // Journey pill and stack popover. Listen in the CAPTURE phase: React Flow's pane calls stopPropagation
@@ -1128,19 +1154,25 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
           on Figma's own numbers: 8px pill padding + 7px tray padding + the 40px buttons = 70, which is
           exactly the search bar and Flow toggle height, so all three sit as an even row. The 3px this
           padding briefly carried was only headroom for 50px buttons — at 40 the tray fits at Figma's 8. */}
-      <div style={{
-        display: 'flex', alignItems: 'center', gap: 14,
-        height: 70, boxSizing: 'border-box',
-        padding: '8px 30px', background: PF_MODULE, borderRadius: 100, boxShadow: PF_SHADOW_RAISED,
+      {/* On landing it unfolds leftward from its chevron key: the tray's buttons fan out one by one, then the
+          label. The 14px gaps are margins on the folds, not a flex gap, so a closed fold takes no room. */}
+      <motion.div {...popIn(phase, reduce, TOOLBAR_LAG)}>
+      <motion.div {...fold(0, { paddingLeft: 18, paddingRight: 18 }, { paddingLeft: 30, paddingRight: 30 })} style={{
+        ...clip(phase),
+        display: 'flex', alignItems: 'center', justifyContent: 'flex-end',
+        height: BAR_H, minWidth: BAR_H, boxSizing: 'border-box',
+        paddingTop: 8, paddingBottom: 8, background: PF_MODULE, borderRadius: 100, boxShadow: PF_SHADOW_RAISED,
         position: 'relative',
       }}>
         {/* Label rides directly on the pill surface — no tray behind it. The split between the label (on
             the slab) and the buttons (in the trench) is the point: it separates readout from control.
             Hovering the label gives the accent dot a single heartbeat (scale only, so the text never
             shifts); the motion.div just carries the "beat" variant to the dot. */}
+        <motion.div style={{ ...clip(phase), whiteSpace: 'nowrap', flexShrink: 0 }} {...fold(4, { width: 0, marginRight: 0, opacity: 0 }, { width: phase === 'open' ? 'auto' : labelW, marginRight: 14, opacity: 1 })}>
         <motion.div
+          ref={labelRef}
           initial="rest" animate="rest" whileHover={reduce ? undefined : 'beat'}
-          style={{ display: 'flex', alignItems: 'center', gap: 5 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 5, width: 'max-content' }}
         >
           <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 500, color: TEXT_SECONDARY }}>Preset</span>
           <motion.span
@@ -1149,21 +1181,29 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
           />
           <span style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: '#fff' }}>{presetName}</span>
         </motion.div>
+        </motion.div>
         {/* Recessed tray (Figma 916:31) holding the three map controls. The chevron stays OUT of it —
             in the mockup the tray ends before the chevron, which reads right: the tray groups the map
             controls, and the dropdown affordance stays distinct. 7px padding on the 40px buttons makes
             the tray 54 tall, so its pill radius resolves to 27 — and the end buttons' 20px outer caps
             are exactly that minus the padding, which is what lets them nest concentrically in the ends.
             The end radii are positional: whichever button sits at an end gets the cap. */}
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 6,
-          padding: 7, borderRadius: 100,
+        <motion.div {...fold(1, { paddingLeft: 0, paddingRight: 0, marginRight: 0, opacity: 0 }, { paddingLeft: 7, paddingRight: 7, marginRight: 14, opacity: 1 })} style={{
+          ...clip(phase),
+          display: 'flex', alignItems: 'center', flexShrink: 0,
+          paddingTop: 7, paddingBottom: 7, borderRadius: 100,
           background: PF_SURFACE, boxShadow: PF_SHADOW_RECESSED_SM,
         }}>
-          <ToolButton icon={RecenterIcon} onClick={handleFitView} radius="20px 10px 10px 20px" />
-          <ToolButton icon={ZoomInIcon} onClick={handleZoomIn} />
-          <ToolButton icon={ZoomOutIcon} onClick={handleZoomOut} radius="10px 20px 20px 10px" />
-        </div>
+          <motion.div style={clip(phase)} {...fold(3, { width: 0, marginRight: 0 }, { width: 60, marginRight: 6 })}>
+            <ToolButton icon={RecenterIcon} onClick={handleFitView} radius="20px 10px 10px 20px" />
+          </motion.div>
+          <motion.div style={clip(phase)} {...fold(2, { width: 0, marginRight: 0 }, { width: 60, marginRight: 6 })}>
+            <ToolButton icon={ZoomInIcon} onClick={handleZoomIn} />
+          </motion.div>
+          <motion.div style={clip(phase)} {...fold(1, { width: 0 }, { width: 60 })}>
+            <ToolButton icon={ZoomOutIcon} onClick={handleZoomOut} radius="10px 20px 20px 10px" />
+          </motion.div>
+        </motion.div>
         {/* Chevron toggle — a standalone ghost key on the PILL slab (PF_SHADOW_RAISED_SM), so unlike the
             nested tray buttons it magnifies on hover (clicky). The glyph rotates when the compass is open
             while the button surface stays put, and the open state sinks it into the recessed well + ring. */}
@@ -1204,7 +1244,8 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
             </svg>
           </motion.div>
         </motion.button>
-      </div>
+      </motion.div>
+      </motion.div>
       </div>
 
       {/* Compass card — slides in below toolbar when open; a raised module hosting the recessed compass
@@ -1285,6 +1326,8 @@ function DriftMapInner({ tracks }) {
   const [nodes, setNodes, onNodesChange] = useNodesState(initialNodes)
   const [minZoom, setMinZoom] = useState(0.01)
   const rf = useReactFlow()
+  const reduce = useReducedMotion()
+  const barPhase = useLandingPhase() // search bar + toolbar entrance
   const hasFit = useRef(false)
   const wrapperRef = useRef(null)
   const zoomTimer = useRef(null)
@@ -1367,6 +1410,26 @@ function DriftMapInner({ tracks }) {
   // update, which is exactly when the Journey narrative must recompute.
   const chainTracks = useMemo(() => chain.map((id) => tracksById[id]).filter(Boolean), [chain, tracksById])
 
+  // Flow mode renders the chain as WebGL "celestial" orbs in the night-sky layer (songs fused into the
+  // scene). Each orb carries the song's canvas position + its album's dominant colour; the layer maps the
+  // position through the live viewport transform each frame. Canvas positions don't change on pan/zoom, so
+  // this stays stable during navigation (the transform is read live inside StarfieldLayer).
+  const flowNodes = useMemo(() => {
+    if (!flowMode) return null
+    const byId = new Map(nodes.map((n) => [n.id, n]))
+    return chain
+      .map((id) => {
+        const n = byId.get(id)
+        if (!n) return null
+        // Nodes use origin [0.5, 0.5], so `position` already IS the centre the wires connect to — adding
+        // half the measured size here would push every orb down-right of its wires.
+        // A resize rebuilds the nodes without their artColor, so fall back to the shared cache.
+        const art = tracksById[id]?.album_art_url || null
+        return { id, bpm: tracksById[id]?.bpm, x: n.position.x, y: n.position.y, color: n.data?.artColor || artColorCache.get(art) || '#ffd0a0', art }
+      })
+      .filter(Boolean)
+  }, [flowMode, chain, nodes, tracksById])
+
   // The wire whose compatibility card is open (Decision Log #31). Two ways in: HOVER (graze a wire → the
   // card previews that transition and follows the cursor) and PINNED (click a wire → the card freezes at
   // that point and stays until dismissed). Pinned wins over hover. Both clear on pane click / chain edit /
@@ -1424,14 +1487,8 @@ function DriftMapInner({ tracks }) {
   }, [buildMode, buildGraph, hoverGroup, tracksById, chain.length])
   const chainSet = useMemo(() => new Set(chain), [chain])
 
-  // Per chain-wire pulse geometry, in CONSTANT physical (canvas) units so the pulse speed never depends
-  // on chain length. For each wire we hand WireEdge a dash pattern + a stroke-dashoffset keyframe range,
-  // both normalized to that wire's own on-map length (its rendered path uses pathLength=1):
-  //   • dash    — a FLOW_PULSE_LEN-long bright comet, then the rest of one FLOW_SPACING as dark gap, so
-  //               pulses sit a fixed physical distance apart (⇒ a long chain carries several at once).
-  //   • from/to — the offset carries this wire's cumulative distance so its dashes line up with the
-  //               neighbours into one continuous wave; sliding from→to by exactly one FLOW_SPACING per
-  //               FLOW_PERIOD_S (in WireEdge) marches the pulses head→tail at the constant FLOW_SPEED.
+  // Where each chain wire sits along the marching pulse wave, in CONSTANT physical (canvas) units so the
+  // pulse speed never depends on chain length: its own length, and the total length of the wires before it.
   // Recomputed on node moves so the spacing stays physical as the map reflows.
   const flowTiming = useMemo(() => {
     if (!buildMode || !flowMode || chain.length < 2) return null
@@ -1441,19 +1498,7 @@ function DriftMapInner({ tracks }) {
     for (let i = 0; i < chain.length - 1; i++) {
       const a = posById.get(chain[i]), b = posById.get(chain[i + 1])
       const L = (a && b ? Math.hypot(b.x - a.x, b.y - a.y) : 1) || 1
-      const spacingN = FLOW_SPACING / L
-      const from = cum / L
-      const to = from - spacingN
-      // One dash per FLOW_LAYER — the same pulse period, but each shorter layer's offset is shifted by
-      // half its length gap so all their midpoints coincide (concentric). The full-length layer keeps the
-      // base offset; the summed layers give the hot-centre → dark-ends taper. See FLOW_LAYERS / WireEdge.
-      const layers = FLOW_LAYERS.map((ly) => {
-        const dashN = (FLOW_PULSE_LEN * ly.lenFrac) / L
-        const gapN = Math.max(0.0001, spacingN - dashN)
-        const shift = (FLOW_PULSE_LEN * (1 - ly.lenFrac)) / (2 * L) // centres the shorter dash on the pulse
-        return { dash: `${dashN.toFixed(4)} ${gapN.toFixed(4)}`, from: (from - shift).toFixed(4), to: (to - shift).toFixed(4) }
-      })
-      out.push({ layers })
+      out.push({ len: L, cum })
       cum += L
     }
     return out
@@ -1770,6 +1815,8 @@ function DriftMapInner({ tracks }) {
     clearTimeout(zoomTimer.current)
     zoomTimer.current = setTimeout(() => el.classList.remove('is-zooming'), 150)
   }, [])
+
+  useSmoothWheelZoom(wrapperRef)
 
   // Pan-time paint relief (perf). While a pan/zoom gesture is live, .is-panning promotes each node to
   // its own cached GPU layer (will-change:transform, see index.css) so the viewport translate composites
@@ -2181,15 +2228,6 @@ function DriftMapInner({ tracks }) {
   // below, so nodes suppress morphing/labels and play the entrance fade instead of the population bloom.
   const bloomCtx = useMemo(() => ({ ...bloom, entering }), [bloom, entering])
 
-  // Flow-on activation pulse: when Flow mode flips OFF→ON, fire a one-shot accent wavefront that ripples
-  // across the map from the top-left corner (echoes the portfolio boot splash). Keyed by a nonce so the
-  // CSS animation replays on every ON; the element unmounts itself on animationend.
-  const [flowPulseKey, setFlowPulseKey] = useState(0)
-  const prevFlowRef = useRef(flowMode)
-  useEffect(() => {
-    if (flowMode && !prevFlowRef.current) setFlowPulseKey((k) => k + 1)
-    prevFlowRef.current = flowMode
-  }, [flowMode])
 
   return (
     <div
@@ -2211,6 +2249,10 @@ function DriftMapInner({ tracks }) {
         zIndex: 1,
       }}
     >
+      {/* Flow-mode night sky — fades in behind the chain when Flow turns ON (the grid→space transition),
+          turning the user's path into a constellation. Non-chain songs are already hidden in flow. Sits
+          under the nodes, over the card's line grid. */}
+      <StarfieldLayer active={buildMode && flowMode} reducedMotion={reduce} nodes={flowNodes} />
       {/* Broadcast the current tier to every node. Tier changes only on a threshold crossing, so
           this re-renders nodes rarely; between crossings they hold steady while the --node-scale
           CSS var (set on this wrapper) rescales them with no React work. During the mount-suppression
@@ -2264,18 +2306,11 @@ function DriftMapInner({ tracks }) {
       {buildMode && (
         <WireDragLayer ref={dragRef} containerRef={wrapperRef} chainSet={chainSet} onConnect={connectSong} stacksRef={stacksRef} onReleaseStack={onReleaseStack} onSnapTargetChange={setSnapTargetId} />
       )}
-      {/* Strobe keyframes — one continuous linear stroke-dashoffset animation per wire PER LAYER. Each
-          slides its dash from `from` to `to` (a drop of exactly one FLOW_SPACING, so the loop is seamless)
-          over FLOW_PERIOD_S. The per-wire `from` bakes in cumulative chain distance and each layer adds its
-          centering shift, so all wires' layers stay locked into one constant-speed marching wave (#51). */}
-      {buildMode && flowMode && flowTiming && (
-        <style>{flowTiming.map((w, i) => w.layers.map((ly, li) => `@keyframes ${FLOW_STROBE_NAME}-${i}-${li}{from{stroke-dashoffset:${ly.from}}to{stroke-dashoffset:${ly.to}}}`).join('')).join('')}</style>
-      )}
       {/* Density nebula — canvas-space gas under the songs. Rendered before AxisLayer so its portal
           content is inserted first and the crosshair stays on top of the cloud; both sit below the
           nodes (ViewportPortal content renders under the node layer) and above the card's line grid,
           which is a CSS background on the wrapper below everything. */}
-      <NebulaLayer songPositions={songPositions} width={geom.W} height={H} instant={importing} reflowNonce={reflowNonce} />
+      <NebulaLayer songPositions={songPositions} width={geom.W} height={H} instant={importing} reflowNonce={reflowNonce} hidden={buildMode && flowMode} />
       <AxisLayer preset={presetConfig} geom={geom} />
       {/* Stack badges (Slice 14): one per cluster of ≥2 overlapping songs, floating above the
           representative. Rendered into the pane's ViewportPortal so they pan/zoom with the map; each is
@@ -2293,20 +2328,9 @@ function DriftMapInner({ tracks }) {
           ))}
         </ViewportPortal>
       )}
-      <SearchBar tracks={tracks} rf={rf} onHighlight={handleHighlight} />
-      <ToolBar rf={rf} presetName={presetConfig.label} activePreset={activePreset} geom={geom} />
-      {/* Flow-on activation pulse — a one-shot accent wavefront rippling across the map from the top-left
-          corner (see index.css .flow-pulse-ring). Sits over the map content but under the floating chrome
-          (zIndex 3 < the toolbar/search's 4), clipped to the rounded map card. Replays per ON via the key. */}
-      {flowPulseKey > 0 && (
-        <div
-          key={flowPulseKey}
-          aria-hidden="true"
-          style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'inherit', pointerEvents: 'none', zIndex: 3 }}
-        >
-          <div className="flow-pulse-ring" onAnimationEnd={() => setFlowPulseKey(0)} />
-        </div>
-      )}
+      <SearchBar tracks={tracks} rf={rf} onHighlight={handleHighlight} phase={barPhase} />
+      <ToolBar rf={rf} presetName={presetConfig.label} activePreset={activePreset} geom={geom} phase={barPhase} />
+      {/* (Flow-on activation wavefront removed per request — the night sky just fades in now.) */}
       {/* Compatibility card (Decision Log #31). Follows the cursor while you graze a wire (hover) and
           freezes in place when you click one (pinned); see the wire-hover state above. */}
       {selectedTracks && (

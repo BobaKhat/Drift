@@ -324,35 +324,4 @@ html, body, #root {
   .drift-node-glow { animation: none !important; opacity: 0.5 !important; }
 }
 
-/* —— Flow-mode activation pulse ————————————————————————————————————————————————————————————————
-   When Flow mode turns ON, an accent wavefront ripples across the map from the TOP-LEFT corner out to
-   the bottom-right — a one-shot "powering on" pulse that echoes the portfolio's boot splash (its ripple
-   also originates near the top-left). A ring-shaped radial gradient anchored at the map's top-left corner
-   scales up on a GPU transform and fades; mix-blend-mode:plus-lighter makes it ADD orange light to the
-   dots/nodes it passes over, so it reads as a pulse of light sweeping through rather than a flat overlay.
-   The element is 200% of the map, so the ring (at gradient-radius 50% = the full map diagonal) reaches the
-   far corner at scale 1 and clears it by 1.25. Mounted keyed in DriftMap so it replays on every ON. */
-.flow-pulse-ring {
-  position: absolute;
-  left: 0; top: 0;
-  width: 200%; height: 200%;
-  transform-origin: 0 0;
-  pointer-events: none;
-  background: radial-gradient(circle at 0 0,
-    rgba(232, 93, 44, 0) 42%,
-    rgba(232, 93, 44, 0.5) 50%,
-    rgba(232, 93, 44, 0) 60%);
-  mix-blend-mode: plus-lighter;
-  filter: blur(3px);
-  will-change: transform, opacity;
-  animation: flow-pulse-sweep 1100ms cubic-bezier(0.2, 0.6, 0.3, 1) forwards;
-}
-@keyframes flow-pulse-sweep {
-  0%   { transform: scale(0.02); opacity: 0; }
-  10%  { opacity: 1; }
-  70%  { opacity: 0.8; }
-  100% { transform: scale(1.25); opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .flow-pulse-ring { animation: none; display: none; }
-}
+/* (Flow-on activation wavefront removed per request — Flow now just fades the night sky in.) */

@@ -8,9 +8,9 @@ import {
   ensureDemoLibrary,
 } from '../lib/playlists'
 import { parseInput, runImport, runImportPass2, retryUnresolved, acceptVersion as acceptVersionLib } from '../lib/import'
-import { saveSet } from '../lib/sets'
+import { saveSet, loadLatestSet } from '../lib/sets'
 import { setArtResolvedHandler, setPreviewResolvedHandler } from '../lib/preview'
-import { getUserId, hasSeenDemo, markSeenDemo } from '../lib/identity'
+import { getUserId, hasSeenDemo, markSeenDemo, getLastPlaylistId, rememberPlaylist } from '../lib/identity'
 
 // Central app state for the playlist model + import flow.
 // One playlist is active on the map at a time; the import flow is a small state machine:
@@ -23,6 +23,9 @@ const PlaylistContext = createContext(null)
 // don't shift when a group is added or dissolved.
 let _groupSeq = 0
 const nextGroupId = () => `g${++_groupSeq}`
+
+// Fingerprint of a path (order + disconnected groups), for telling whether what's on screen is what was saved.
+const pathKey = (chain, groups) => JSON.stringify([chain, groups])
 
 // Default title for the playlist a paste-import auto-creates up front (the user can rename it from the
 // reconciliation panel if one shows). Matches the old reconcile card's default: "Import – Aug 20".
@@ -143,6 +146,10 @@ export function PlaylistProvider({ children }) {
   // songs only leave a group by being re-wired into the chain (connectSong) or dissolved.
   const [orphanGroups, setOrphanGroups] = useState([])
   const [savingSet, setSavingSet] = useState(false)
+  // Fingerprint of the path last saved for the active playlist (null = none). Comparing against it, rather
+  // than flagging edits, means undoing back to the saved path reads as saved again.
+  const [savedKey, setSavedKey] = useState(null)
+  const pathSaved = savedKey !== null && savedKey === pathKey(chain, orphanGroups.map((g) => g.tracks))
 
   // Flow mode (Slice 10): a presentation toggle over the built set. OFF = build view (all songs,
   // non-chain dimmed, compatibility-colored wires). ON = present view (only the chain lit, everything
@@ -238,10 +245,8 @@ export function PlaylistProvider({ children }) {
     setOrphanGroups([])
   }, [])
 
-  // Explicitly start a fresh set — clears the chain + orphans and drops the "saved" flag (Slice 9
-  // r3 #3). Distinct from clearChain so the panel can also reset its own button state.
-  const savedRef = useRef(false)
-  const newSet = useCallback(() => { savedRef.current = false; setChain([]); setOrphanGroups([]) }, [])
+  // Explicitly start a fresh set. The last saved path stays in the database until another is saved over it.
+  const newSet = clearChain
 
   // —— Undo / redo for set building (Cmd+Z / Cmd+Shift+Z) ————————————————————————————————————————
   // Scope = the chain + orphan groups, the state every build-mode edit (connect / unlink / reorder / clear /
@@ -311,17 +316,16 @@ export function PlaylistProvider({ children }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [buildMode, undo, redo])
 
-  // Persist the set to Supabase (Decision Log #57), gated at ≥2 songs (Decision Log #39). Unlike
-  // earlier slices this DOES NOT clear the chain (Slice 9 r3 #3): the saved set stays visible on the
-  // map + panel so the user can review and copy it. It's cleared only by starting a new set (newSet)
-  // or exiting → re-entering build mode. Returns true on success, false on failure.
+  // Persist the set to Supabase (Decision Log #57), gated at ≥2 songs (Decision Log #39). The path stays on
+  // screen, and is restored whenever this playlist is opened again (see the playlist-switch effect below);
+  // only "Start New Set" clears it. Returns true on success, false on failure.
   const saveCurrentSet = useCallback(async (name) => {
     if (chain.length < 2 || !activePlaylistId) return false
     setSavingSet(true)
     try {
       const tracksById = Object.fromEntries(activeTracks.map((t) => [t.id, t]))
       await saveSet({ playlistId: activePlaylistId, name, chain, orphanGroups, tracksById, userId })
-      savedRef.current = true // mark for the clear-on-re-entry effect; chain stays on screen
+      setSavedKey(pathKey(chain, orphanGroups.map((g) => g.tracks)))
       return true
     } catch (err) {
       console.error('[drift] saveSet failed:', err)
@@ -330,16 +334,6 @@ export function PlaylistProvider({ children }) {
       setSavingSet(false)
     }
   }, [chain, orphanGroups, activePlaylistId, activeTracks, userId])
-
-  // Re-entering build mode after a save starts a clean slate (Slice 9 r3 #3). We clear on the
-  // transition INTO 'sets' when the previous set was saved, so leaving to peek elsewhere and coming
-  // back gives a fresh set — but a save you're still viewing stays put.
-  const prevBuildRef = useRef(buildMode)
-  useEffect(() => {
-    const entered = buildMode && !prevBuildRef.current
-    prevBuildRef.current = buildMode
-    if (entered && savedRef.current) { savedRef.current = false; setChain([]); setOrphanGroups([]) }
-  }, [buildMode])
 
   // The map registers imperative controls (pan/highlight a track) here so the panel search —
   // which lives outside the map's ReactFlowProvider — can drive it (Decision Log #56).
@@ -356,8 +350,30 @@ export function PlaylistProvider({ children }) {
   const vibePosRef = useRef({ x: 0, y: 0, active: false })
 
   // A chain references ids from the active playlist — switching playlists invalidates it. The open
-  // deck likewise points at a track in the old playlist, so it closes on a swap.
-  useEffect(() => { setChain([]); setOrphanGroups([]); setDeckTrackId(null) }, [activePlaylistId])
+  // deck likewise points at a track in the old playlist, so it closes on a swap. Then the path saved
+  // for the new playlist, if any, is put back.
+  const activeTracksRef = useRef(activeTracks)
+  useEffect(() => { activeTracksRef.current = activeTracks }, [activeTracks])
+  useEffect(() => {
+    restoringRef.current = true // nor may Cmd+Z bring the previous playlist's path into this one
+    setChain([]); setOrphanGroups([]); setDeckTrackId(null); setSavedKey(null)
+    if (!activePlaylistId) return undefined
+    let cancelled = false
+    loadLatestSet({ playlistId: activePlaylistId, userId }).then((set) => {
+      // If the user already started building while this loaded, their work wins.
+      if (cancelled || !set || chainRef.current.length > 0) return
+      // Songs no longer in the playlist drop out; a disconnected group needs 2+ songs to exist.
+      const here = new Set(activeTracksRef.current.map((t) => t.id))
+      const nextChain = set.chain.filter((id) => here.has(id))
+      if (nextChain.length === 0) return
+      const groups = set.orphanGroups.map((g) => g.filter((id) => here.has(id))).filter((g) => g.length >= 2)
+      restoringRef.current = true // not an edit: Cmd+Z must not undo the restore
+      setChain(nextChain)
+      setOrphanGroups(groups.map((tracks) => ({ id: nextGroupId(), tracks }))) // fresh ids: saved ones could collide
+      setSavedKey(pathKey(set.chain, set.orphanGroups))
+    }).catch((err) => console.error('[drift] loading saved path failed:', err))
+    return () => { cancelled = true }
+  }, [activePlaylistId, userId])
 
   // When "Import more" targets the current playlist, this holds its id (null = create new).
   const importTargetRef = useRef(null)
@@ -366,6 +382,7 @@ export function PlaylistProvider({ children }) {
     const tracks = await getPlaylistTracks(playlistId)
     setActivePlaylistId(playlistId)
     setActiveTracks(tracks)
+    rememberPlaylist(playlistId)
     return tracks
   }, [])
 
@@ -415,7 +432,10 @@ export function PlaylistProvider({ children }) {
         const pls = await refreshPlaylists()
         if (cancelled) return
         const own = pls.filter((p) => p.user_id === userId)
-        if (own.length > 0) {
+        const last = pls.find((p) => p.id === getLastPlaylistId())
+        if (last && (last.user_id === userId || hasSeenDemo())) {
+          await activate(last.id)
+        } else if (own.length > 0) {
           await activate(own[0].id)
         } else if (hasSeenDemo()) {
           const demoPls = pls.filter((p) => p.user_id === 'demo')
@@ -663,6 +683,7 @@ export function PlaylistProvider({ children }) {
     redo,
     saveCurrentSet,
     savingSet,
+    pathSaved,
     registerMapControls,
     focusTrack,
     deckTrackId,

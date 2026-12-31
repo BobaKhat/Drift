@@ -134,7 +134,7 @@ const SETTLE_DELAY_MS = 500
 // what a chain is. Node origin is [0.5, 0.5], so a node's position IS its centre. The array's
 // identity is the redraw trigger, so it must come from a memo that changes only when the set or the
 // positions do — never from the live `nodes` array, which churns on hover, selection and dimming.
-export default function NebulaLayer({ songPositions, width, height, instant = false, reflowNonce = 0 }) {
+export default function NebulaLayer({ songPositions, width, height, instant = false, reflowNonce = 0, hidden = false }) {
   const wrapRef = useRef(null)
   const canvasRef = useRef(null)
   const store = useStoreApi()
@@ -305,6 +305,9 @@ export default function NebulaLayer({ songPositions, width, height, instant = fa
 
   return (
     <ViewportPortal>
+      {/* `hidden` (Flow mode's night sky) fades on an element of its own, for the same one-opacity-per-element
+          reason as above; the timing matches the sky's fade-in. */}
+      <div style={{ opacity: hidden ? 0 : 1, transition: 'opacity 850ms ease' }}>
       <div
         ref={wrapRef}
         style={{ position: 'absolute', left: 0, top: 0, width, height, pointerEvents: 'none' }}
@@ -313,6 +316,7 @@ export default function NebulaLayer({ songPositions, width, height, instant = fa
         <div className="drift-nebula-breath" style={{ width: '100%', height: '100%' }}>
           <canvas ref={canvasRef} style={{ display: 'block', width: '100%', height: '100%', opacity: 0 }} />
         </div>
+      </div>
       </div>
     </ViewportPortal>
   )

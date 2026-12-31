@@ -214,7 +214,7 @@ function CopyIcon({ color }) {
 
 export default function SetBuilderPanel() {
   const {
-    chain, orphanGroups, activeTracks, focusTrack, openDeck, saveCurrentSet, savingSet,
+    chain, orphanGroups, activeTracks, focusTrack, openDeck, saveCurrentSet, savingSet, pathSaved,
     unlinkAfter, reorderChain, dissolveGroup, removeHead, newSet, toggleSetBuilderMinimized,
   } = usePlaylistStore()
   const [query, setQuery] = useState('')
@@ -351,12 +351,12 @@ export default function SetBuilderPanel() {
     openDeck(trackId)
   }, [focusTrack, openDeck])
 
-  // Bottom button is a small state machine (Slice 9 r2 #6 / r3 #3): build → saving → saved →
-  // copyable. On a successful save the chain STAYS on screen (r3 #3); the button just becomes
-  // "Copy Tracklist" (+ a New Set action). Editing the saved chain reverts to Save so it can be
-  // re-saved; New Set / re-entering build mode clears everything.
-  const [phase, setPhase] = useState('build') // 'build' | 'saving' | 'saved' | 'copyable'
-  const savedChainIds = useRef(null)
+  // Bottom button: build → saving → saved → copyable. Whether the path is saved comes from the store
+  // (`pathSaved`), so a path restored after a refresh opens straight on "Copy Tracklist" (+ Start New Set),
+  // and any edit to it brings Save back. Only the brief moments around a click are local.
+  const [moment, setMoment] = useState(null) // null | 'saving' | 'saved' | 'failed'
+  const phase = moment === 'saving' ? 'saving' : !pathSaved ? 'build' : moment === 'saved' ? 'saved' : 'copyable'
+  const saveFailed = moment === 'failed' && phase === 'build'
   const canSave = chain.length >= 2 && !savingSet && phase === 'build'
 
   const copyTracklist = useCallback(() => {
@@ -370,25 +370,13 @@ export default function SetBuilderPanel() {
   const handleSave = useCallback(async () => {
     if (!canSave) return
     const head = tracksById[chain[0]]
-    setPhase('saving')
+    setMoment('saving')
     const ok = await saveCurrentSet(head?.name ? `${head.name} Set` : 'Untitled Set')
-    if (ok) {
-      savedChainIds.current = chain.join('|') // remember what was saved to detect later edits
-      setPhase('saved')
-      setTimeout(() => setPhase('copyable'), 1300)
-    } else {
-      setPhase('build')
-    }
+    setMoment(ok ? 'saved' : 'failed')
+    if (ok) setTimeout(() => setMoment((m) => (m === 'saved' ? null : m)), 1300)
   }, [canSave, tracksById, chain, saveCurrentSet])
 
-  const handleNewSet = useCallback(() => { savedChainIds.current = null; setPhase('build'); newSet() }, [newSet])
-
-  // If the user edits the chain after saving, revert to the Save state so they can re-save.
-  useEffect(() => {
-    if ((phase === 'saved' || phase === 'copyable') && savedChainIds.current !== null && chain.join('|') !== savedChainIds.current) {
-      setPhase('build')
-    }
-  }, [chain, phase])
+  const handleNewSet = useCallback(() => { setMoment(null); newSet() }, [newSet])
 
   // Reset the Disconnected section to collapsed whenever it empties, so a later orphan never makes
   // it spring open on its own (r4 #4 — never auto-expand).
@@ -651,7 +639,7 @@ export default function SetBuilderPanel() {
             transition: 'color 160ms ease, box-shadow 160ms ease, transform 180ms ease',
           }}
         >
-          {phase === 'saving' ? 'Saving…' : phase === 'saved' ? 'Saved!' : 'Save and Complete'}
+          {phase === 'saving' ? 'Saving…' : phase === 'saved' ? 'Saved!' : saveFailed ? 'Couldn’t save. Try again' : 'Save and Complete'}
         </button>
         ) })()
       )}

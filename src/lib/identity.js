@@ -5,6 +5,7 @@
 // anonymous visitors scoped to demo-only.
 const USER_ID_KEY = 'drift:user_id'
 const SAW_DEMO_KEY = 'drift:saw_demo'
+const LAST_PLAYLIST_KEY = 'drift:last_playlist'
 
 export function getUserId() {
   let id = localStorage.getItem(USER_ID_KEY)
@@ -24,4 +25,14 @@ export function hasSeenDemo() {
 
 export function markSeenDemo() {
   localStorage.setItem(SAW_DEMO_KEY, 'true')
+}
+
+// The playlist this browser had open last, so a refresh comes back to it (and to the path saved on it)
+// instead of always landing on the first one.
+export function getLastPlaylistId() {
+  return localStorage.getItem(LAST_PLAYLIST_KEY)
+}
+
+export function rememberPlaylist(id) {
+  localStorage.setItem(LAST_PLAYLIST_KEY, id)
 }

@@ -1,9 +1,10 @@
-import { useContext } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useCallback, useContext, useLayoutEffect, useSyncExternalStore } from 'react'
 import { getBezierPath, useStore, useInternalNode, Position } from '@xyflow/react'
 import { getNodeScale, getTier, HEAD_CIRCLE_BUMP, BuildContext } from './TrackNode'
 import { ORPHAN_CORAL, ORPHAN_INACTIVE } from './import/tokens'
 import { WIRE_COLORS } from '../lib/compatibility'
+import { flowPop } from '../lib/flowPop'
+import { publishWire } from '../lib/flowWires'
 
 // Latched chain wire. A smooth bezier that exits the source socket and enters the target socket
 // along their cardinal directions — matching the sweeping S-curves in the Figma wire components.
@@ -24,48 +25,18 @@ export const WIRE_STRONG = WIRE_COLORS.strong
 // In Flow ON every chain wire becomes a uniform dark cable and bright comet pulses glide head→tail along
 // it. The pulses move at a CONSTANT physical speed and are launched at a CONSTANT physical spacing, both
 // independent of chain length — so adding songs never speeds the pulses up (the old fixed-total-sweep
-// scheme did), it just lets a longer chain hold more pulses in flight at once. Each wire runs one
-// continuous CSS stroke-dashoffset animation (driftFlowStrobe-i keyframes injected by DriftMap); because
-// every wire's dash pattern repeats every FLOW_SPACING and slides one spacing per FLOW_PERIOD_S, the
-// pulses read as a single coherent marching wave that hands off seamlessly across wire boundaries.
-export const DARK_WIRE = 'rgba(255,255,255,0.12)' // flow-mode cable — matches the axis crosshair (AXIS_COLOR)
-export const FLOW_STROBE_COLOR = '#E85D2C'
+// scheme did), it just lets a longer chain hold more pulses in flight at once. Every wire samples the same
+// marching wave at its own cumulative distance (`flowTiming`), so pulses hand off across wire boundaries.
+// Cable and comets are drawn by StarfieldLayer, on the GPU; this file publishes each wire's shape to it (see
+// flowWires).
 export const FLOW_SPEED = 340        // canvas units / second — the constant pulse pace (song positions are canvas units)
 export const FLOW_SPACING = 1500     // canvas units between consecutive pulses; a chain N spacings long shows ~N pulses
 export const FLOW_PULSE_LEN = 240    // canvas-unit length of the bright comet dash (the rest of a spacing is the dark gap)
-// One dashoffset period slides the dash pattern forward by exactly one FLOW_SPACING. Every wire shares
-// this period, which (with the per-wire offsets from DriftMap) keeps all pulses locked into one wave.
 export const FLOW_PERIOD_S = FLOW_SPACING / FLOW_SPEED
-export const FLOW_STROBE_NAME = 'driftFlowStrobe'
-// The pulse is a soft dash gliding via ONE continuous linear stroke-dashoffset animation per layer — no
-// offset-path, no per-frame SVG mask, no JS timers — so it stays perfectly smooth and display-synced.
-//
-// LONGITUDINAL taper: rather than one flat bright dash, the pulse is a stack of CONCENTRIC dashes, each
-// shorter, all CENTERED on the same moving point (DriftMap shifts each layer's dash-offset by half its
-// length gap so their midpoints coincide). Where they overlap — the centre — the summed opacity is hot
-// orange; toward the ends fewer layers reach, so the pulse fades to the dark cable at BOTH ends.
-//
-// The count matters: a FEW flat-opacity dashes read as distinct bands (each is a plateau with a hard
-// step to the next — the "3 phases" artifact). MANY thin layers with a SMALL equal opacity instead sum
-// into a continuous ramp with no visible steps — the discrete plateaus shrink below perception. So the
-// taper is built from FLOW_TAPER_N evenly-shortening layers of low opacity, plus one wide, softly
-// blurred halo underneath for the ambient glow. `lenFrac` = dash length ÷ FLOW_PULSE_LEN.
-// (FLOW_TAPER_N trades smoothness for the number of animated paths per wire — lower it if a very long
-// chain ever janks; the look degrades gracefully toward faint banding.)
-const FLOW_TAPER_N = 12
-export const FLOW_LAYERS = [
-  // Interval bloom: rides the comet (same traveling dash) and pulses its opacity 0→peak→0 on a repeating
-  // beat (driftFlowGlowPulse), so the moving strobe flares a bright accent glow "in intervals". Widest +
-  // softest, drawn first so it sits under the comet core. `pulse` tags it for the extra animation.
-  { lenFrac: 0.85, width: 16, blur: 9, opacity: 0.5, pulse: true },
-  { lenFrac: 0.9, width: 12, blur: 8, opacity: 0.1 }, // wide dim halo — the steady ambient glow
-  ...Array.from({ length: FLOW_TAPER_N }, (_, k) => ({
-    lenFrac: 1 - (k / FLOW_TAPER_N) * (1 - 0.04), // 1.0 (full pulse) → ~0.12 (bright centre)
-    width: 3,
-    blur: 1.6,
-    opacity: 0.13,
-  })),
-]
+// On-screen diameter (CSS px) of the album disc StarfieldLayer draws for each chain song in flow. Shrinks as
+// you zoom out — ~25px at the overview, a touch over the map's normal circle nodes so a 20+ song set doesn't
+// pile up — and grows to a readable cover zoomed in. Shared so the wires end exactly at the disc's rim.
+export const flowDiscPx = (zoom) => Math.min(76, Math.max(20, 57 * Math.sqrt(zoom)))
 
 // Half-size of the node along the socket's axis (width for E/W, height for N/S), scaled the same
 // way the node's DOM is: counter-scale × the circle-tier head bump. Returned in flow units, which
@@ -84,25 +55,49 @@ function boundaryOffset(position, node, scale, isHead, tier) {
   }
 }
 
-export default function WireEdge({ source, target, sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, data }) {
+// Flow ON hides the DOM node and draws a round disc instead, so the wire ends at the disc's rim. The disc is
+// sized in screen px (flowDiscPx), hence ÷ zoom to get flow units.
+function discOffset(position, zoom, pop) {
+  const r = (flowDiscPx(zoom) / 2 / zoom) * pop
+  switch (position) {
+    case Position.Right:  return { x: r, y: 0 }
+    case Position.Left:   return { x: -r, y: 0 }
+    case Position.Top:    return { x: 0, y: -r }
+    case Position.Bottom: return { x: 0, y: r }
+    default:              return { x: 0, y: 0 }
+  }
+}
+
+// Live hover-pop scale of a song's planet (1 at rest). Only the hovered song's own wires re-render.
+function useFlowPop(id) {
+  const v = flowPop(id)
+  return useSyncExternalStore(useCallback((cb) => v.on('change', cb), [v]), () => v.get())
+}
+
+export default function WireEdge({ id, source, target, sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition, data }) {
   // Subscribe to zoom so the boundary offset tracks the live counter-scale (few chain edges, so the
   // per-frame recompute during zoom is cheap).
   const zoom = useStore((s) => s.transform[2])
   const { onWireClick, onWireHover, onWireMove, onWireLeave, flowMode, flowTiming } = useContext(BuildContext)
-  const reduce = useReducedMotion() // drop the pulsing bloom (extra motion) under reduced-motion
   const scale = getNodeScale(zoom)
   const tier = getTier(zoom)
   const sNode = useInternalNode(source)
   const tNode = useInternalNode(target)
 
-  const so = boundaryOffset(sourcePosition, sNode, scale, sNode?.data?.isHead, tier)
-  const to = boundaryOffset(targetPosition, tNode, scale, tNode?.data?.isHead, tier)
+  const sPop = useFlowPop(source)
+  const tPop = useFlowPop(target)
+
+  const so = flowMode ? discOffset(sourcePosition, zoom, sPop) : boundaryOffset(sourcePosition, sNode, scale, sNode?.data?.isHead, tier)
+  const to = flowMode ? discOffset(targetPosition, zoom, tPop) : boundaryOffset(targetPosition, tNode, scale, tNode?.data?.isHead, tier)
 
   const [path] = getBezierPath({
     sourceX: sourceX + so.x, sourceY: sourceY + so.y, sourcePosition,
     targetX: targetX + to.x, targetY: targetY + to.y, targetPosition,
     curvature: 0.35,
   })
+
+  const timing = flowMode && !data?.orphan ? flowTiming?.[data?.flowIndex ?? 0] : null
+  useLayoutEffect(() => (timing ? publishWire(id, path, timing) : undefined), [id, path, timing])
 
   // Orphan wires (Decision Log #35, #36, Slice 9 r2 #4): dashed and retained between disconnected
   // songs. At REST they're muted dark gray; on group hover (`data.bright`) they light up coral.
@@ -119,49 +114,17 @@ export default function WireEdge({ source, target, sourceX, sourceY, sourcePosit
     )
   }
 
-  // Flow ON: a uniform dark cable with the traveling orange strobe on top. The pulse is a dash sliding
-  // along the normalized (pathLength=1) path via one continuous linear stroke-dashoffset animation; its
-  // animation-delay staggers it after the upstream wires so it sweeps head→tail (Decision Log #51). The
-  // wire stays clickable.
+  // Flow ON: StarfieldLayer draws the cable and its comet; only the click target is left here.
   if (flowMode) {
-    // This wire's dash pattern + offset keyframe come from DriftMap (flowTiming), keyed by its chain
-    // position. The dash repeats every FLOW_SPACING (normalized to this wire's own length) and its
-    // driftFlowStrobe-i keyframe slides the offset one spacing per FLOW_PERIOD_S — a constant-speed,
-    // evenly-spaced stream. Both blurred layers share it so the halo and hot core glide locked together.
-    const i = data?.flowIndex ?? 0
-    const t = flowTiming?.[i]
     return (
-      <>
-        <path d={path} fill="none" stroke={DARK_WIRE} strokeWidth={2.5} strokeLinecap="round" />
-        {/* Concentric centered dashes (widest/dimmest → narrowest/hottest), each on its own sliding
-            offset keyframe but locked to the same period, so together they read as one pulse that's hot
-            in the centre and fades to the dark cable at both ends (see FLOW_LAYERS). The `pulse` layer
-            additionally swells its opacity on the interval keyframe, so the bloom flares as it travels. */}
-        {t?.layers && FLOW_LAYERS.map((ly, li) => {
-          if (ly.pulse && reduce) return null
-          const travel = `${FLOW_STROBE_NAME}-${i}-${li} ${FLOW_PERIOD_S}s linear infinite`
-          return (
-            <path
-              key={li}
-              d={path} fill="none" stroke={FLOW_STROBE_COLOR}
-              strokeWidth={ly.width} strokeLinecap="round" strokeOpacity={ly.opacity}
-              pathLength={1} strokeDasharray={t.layers[li].dash}
-              style={{
-                animation: ly.pulse ? `${travel}, driftFlowGlowPulse 2.6s ease-in-out infinite` : travel,
-                filter: `blur(${ly.blur}px)`,
-              }}
-            />
-          )
-        })}
-        <path
-          d={path} fill="none" stroke="transparent" strokeWidth={20} strokeLinecap="round"
-          style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-          onClick={(e) => { e.stopPropagation(); onWireClick?.(source, target, e.clientX, e.clientY) }}
-          onPointerEnter={(e) => onWireHover?.(source, target, e.clientX, e.clientY)}
-          onPointerMove={(e) => onWireMove?.(e.clientX, e.clientY)}
-          onPointerLeave={() => onWireLeave?.()}
-        />
-      </>
+      <path
+        d={path} fill="none" stroke="transparent" strokeWidth={20} strokeLinecap="round"
+        style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
+        onClick={(e) => { e.stopPropagation(); onWireClick?.(source, target, e.clientX, e.clientY) }}
+        onPointerEnter={(e) => onWireHover?.(source, target, e.clientX, e.clientY)}
+        onPointerMove={(e) => onWireMove?.(e.clientX, e.clientY)}
+        onPointerLeave={() => onWireLeave?.()}
+      />
     )
   }
 

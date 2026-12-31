@@ -1607,7 +1607,7 @@ export default function DeckVisualizer({ track, open }) {
     // —— Post. Bloom is fixed at construction (see BLOOM_* — it is hand-tuned against the figure's
     // readability, not derived from GLOW). Only strength moves at runtime, and only with the live
     // audio, so the plate breathes without the gaps ever filling in.
-    let composer = new EffectComposer(renderer)
+    const composer = new EffectComposer(renderer)
     composer.setPixelRatio(pr)
     composer.addPass(new RenderPass(scene, camera))
     const bloom = new UnrealBloomPass(
@@ -1624,7 +1624,7 @@ export default function DeckVisualizer({ track, open }) {
       const h = host.clientHeight
       if (!w || !h) return
       renderer.setSize(w, h, false)
-      composer?.setSize(w, h)
+      composer.setSize(w, h)
       camera.aspect = w / h
       camera.updateProjectionMatrix()
       // Grain size is a world diameter; this is the factor that projects it to device pixels at
@@ -1661,7 +1661,9 @@ export default function DeckVisualizer({ track, open }) {
       fieldChange: 0,         // how fast the distribution is reorganising → uFieldChange
       impulse: 0,             // decaying bass transient
       posRead: posA, posWrite: posB, velRead: velA, velWrite: velB,
-      frames: 0, fpsAcc: 0, fpsN: 0, bloomOn: true,
+      frames: 0, fpsAcc: 0, fpsN: 0,
+      // Bloom guard (end of st.frame). bloomFade eases the glow in and out so a switch never pops.
+      bloomOn: true, bloomFade: 1, slowRuns: 0, bloomSince: 0, retryAt: 0, retryWait: 5,
     }
 
     st.frame = (now) => {
@@ -1885,25 +1887,35 @@ export default function DeckVisualizer({ track, open }) {
       // of truth for a single physical event, free to drift apart, and the kick has to land as ONE thing:
       // the sand jumps, the grains go white-hot and the glow blooms on the same frame, or it reads as
       // three effects that happen to be near each other rather than as an impact.
-      bloom.strength = BLOOM_STRENGTH + 0.06 * st.amp * st.audio + BLOOM_PULSE * st.impulse
+      st.bloomFade += ((st.bloomOn ? 1 : 0) - st.bloomFade) * Math.min(1, dt * 5)
+      bloom.strength = (BLOOM_STRENGTH + 0.06 * st.amp * st.audio + BLOOM_PULSE * st.impulse) * st.bloomFade
 
-      if (st.bloomOn && composer) composer.render()
+      if (st.bloomOn || st.bloomFade > 0.02) composer.render()
       else renderer.render(scene, camera)
 
-      // FPS guard: past the warmup, average ~1.5s windows; a sustained miss of the 50fps budget
-      // cuts bloom permanently (the raw field must stand on its own).
+      // FPS guard, in ~1.5s windows. Two slow windows in a row (under 50fps) drop the bloom; one alone is just
+      // a hitch, like Flow mode starting up. It comes back once things run smoothly again. Bloom itself may
+      // be what tips the machine over, so each failed comeback doubles the wait before the next (5s → 60s).
       st.frames++
-      if (st.bloomOn && st.frames > 40) {
+      if (st.frames > 40) {
         st.fpsAcc += dt
         st.fpsN++
-        if (st.fpsN >= 90) {
-          if (st.fpsN / st.fpsAcc < 50) {
-            st.bloomOn = false
-            composer.dispose()
-            composer = null
-          }
+        if (st.fpsAcc >= 1.5) {
+          const fps = st.fpsN / st.fpsAcc
           st.fpsAcc = 0
           st.fpsN = 0
+          if (st.bloomOn) {
+            st.slowRuns = fps < 50 ? st.slowRuns + 1 : 0
+            if (st.slowRuns >= 2) {
+              st.bloomOn = false
+              st.retryAt = st.time + st.retryWait
+              st.retryWait = Math.min(60, st.retryWait * 2)
+            } else if (st.time - st.bloomSince > 20) st.retryWait = 5 // held up: forget past failures
+          } else if (fps >= 56 && st.time >= st.retryAt) {
+            st.bloomOn = true
+            st.bloomSince = st.time
+            st.slowRuns = 0
+          }
         }
       }
     }
@@ -1930,7 +1942,7 @@ export default function DeckVisualizer({ track, open }) {
       geometry.dispose()   // shared by `points` and `densityPoints` — one dispose, not two
       pointsMat.dispose()
       bloom.dispose()
-      composer?.dispose()
+      composer.dispose()
       renderer.dispose()
       // Actively drop the GL context (WEBGL_lose_context). renderer.dispose() alone frees three's own
       // resources but leaves the context to be reclaimed by GC — so rapidly opening/closing decks could

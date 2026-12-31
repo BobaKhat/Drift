@@ -483,6 +483,9 @@ function TrackNode({ id, data }) {
     width: artSize, height: artSize, flexShrink: 0,
     borderRadius: effCard ? 5 : '50%', overflow: 'hidden',
     transition: ART_TRANSITION,
+    // In flow (night sky) the cover is lit by the dim scene, not the bright UI — slightly darken +
+    // desaturate so it reads as a celestial body sitting IN space rather than a bright sticker over it.
+    filter: flowMode ? 'brightness(0.78) saturate(0.88)' : undefined,
   }
 
   // Head treatment differs per tier (Decision Log #42). Circle: orange halo + slight size bump.
@@ -554,7 +557,15 @@ function TrackNode({ id, data }) {
   // no ambient, no art glow — so it reads as fully recessed and can't "breathe" a glow on/off during
   // pan (only the head, chain, snap target and compatibility-glow songs keep a shadow). A search
   // highlight still wins, so a found song lights up even while dimmed.
-  const baseShadow = highlighted
+  // In Flow mode the only visible nodes are the chain — give them a bright warm-white CONSTELLATION STAR
+  // glow so they read as the brightest stars in the night sky (over the nebula), with the album art as the
+  // star's core. Wins over the normal glows while flow is on.
+  const flowStar = flowMode
+    ? '0 0 16px 3px rgba(255,241,224,0.55), 0 0 52px 20px rgba(255,234,205,0.30), 0 0 100px 42px rgba(255,228,196,0.12)'
+    : null
+  const baseShadow = flowStar
+    ? flowStar
+    : highlighted
     ? '0 0 0 2.5px #E85D2C, 0 0 18px rgba(232,93,44,0.45)'
     // snapTarget's orange glow (folded into compatGlow) wins over orphan/head/art so the pre-connect
     // target always lights up, even when it's an orphan being re-plugged.
@@ -650,7 +661,9 @@ function TrackNode({ id, data }) {
         // floor by how well it'd mix as the next song after the tail — dimOpacity (0.85 strong / 0.65
         // mild / 0.4 otherwise), paired with the colored ring above. Set from `glow` on node data.
         opacity: flowMode
-          ? (!isOrphan && !dimmed ? 1 : FLOW_DIM)
+          // Flow renders the chain as WebGL "celestial" orbs (StarfieldLayer) fused into the night sky, so
+          // the DOM song nodes are hidden entirely; only the comet wires (SVG) stay to connect them.
+          ? 0
           // Flow OFF: unconnected non-set songs stay fully OPAQUE (not transparent) but are darkened
           // 75% via the brightness filter below, so the set still reads clearly. Orphans keep their band.
           : (isOrphan ? (orphanBright ? 0.95 : 0.45) : 1),
