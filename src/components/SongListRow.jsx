@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { C, FONT } from './import/tokens'
 import { camelotColor } from '../lib/camelot'
 
@@ -71,6 +72,33 @@ export function SongCardRow({ track, onClick, highlight }) {
         padding: `${ROW_PY}px 10px`, borderRadius: 10,
         background: hl ? hl.bg : C.card,
         border: `1px solid ${hl ? hl.border : C.border}`,
+        cursor: onClick ? 'pointer' : 'default', userSelect: 'none',
+      }}
+    >
+      <SongThumb url={track?.album_art_url} />
+      <RowText track={track} />
+      <TrackMeta track={track} />
+    </div>
+  )
+}
+
+// Menu variant for floating overlays (the stack popover): the search-dropdown idiom — a seamless,
+// transparent row with a hover highlight and a hairline separator, instead of an individually bordered
+// card. Keeps the compatibility `highlight` tint (green/amber) for the wire-connect mode, which replaces
+// the hover fill when set. `isLast` drops the trailing separator.
+export function SongMenuRow({ track, onClick, highlight, isLast }) {
+  const [hover, setHover] = useState(false)
+  const hl = highlight ? HL_TIER[highlight] : null
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHover(true)}
+      onMouseLeave={() => setHover(false)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10,
+        padding: `${ROW_PY}px 14px`,
+        background: hl ? hl.bg : (hover ? 'rgba(255,255,255,0.05)' : 'transparent'),
+        borderBottom: isLast ? 'none' : `1px solid ${C.border}`,
         cursor: onClick ? 'pointer' : 'default', userSelect: 'none',
       }}
     >

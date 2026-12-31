@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { C, PF_MODULE, PF_SHADOW_RAISED } from './import/tokens'
-import { SongCardRow, ROW_GAP } from './SongListRow'
+import { C, PF_MODULE, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './import/tokens'
+import { SongMenuRow } from './SongListRow'
 
 // —— Stack badge + proximity popover (Slice 14) ————————————————————————————————————————
 // When songs overlap at pill tier and above, one representative renders in place and this badge
@@ -54,21 +54,17 @@ export function StackBadge({ count, onOpen }) {
   )
 }
 
-// Close (X) glyph for the popover header — #808080 (Figma "Icons/Primary").
-function CloseIcon() {
+// Close (X) glyph for the popover header — #808080 at rest, brightening on hover.
+function CloseIcon({ hover }) {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-      <path d="M1 1L11 11M11 1L1 11" stroke="#808080" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M1 1L11 11M11 1L1 11" stroke={hover ? '#fff' : '#808080'} strokeWidth="1.6" strokeLinecap="round" />
     </svg>
   )
 }
 
-// Neomorphic X close button (standalone raised button on the panel surface): outer glow + rim at rest,
-// intensifies on hover, sinks to an inset well with an accent ring on press. No CSS border.
-const XBTN_REST = 'inset 0 0 0 1px rgba(255,255,255,0.05), -3px -3px 6px rgba(255,255,255,0.06), 3px 3px 6px rgba(0,0,0,0.8)'
-const XBTN_HOVER = 'inset 0 0 0 1px rgba(255,255,255,0.07), -3px -3px 8px rgba(255,255,255,0.09), 4px 4px 9px rgba(0,0,0,0.9)'
-const XBTN_PRESS = 'inset 2px 2px 5px rgba(0,0,0,0.7), inset -1px -1px 2px rgba(255,255,255,0.04), inset 0 0 0 1px rgba(232,93,44,0.85)'
-
+// X close button — the app's standard raised key (PF_MODULE + PF_SHADOW_RAISED_SM) that presses into a
+// recessed well on tap, same as the toolbar/play keys. (Replaced a one-off neomorphic recipe.)
 function CloseButton({ onClose }) {
   const [hover, setHover] = useState(false)
   const [press, setPress] = useState(false)
@@ -82,12 +78,12 @@ function CloseButton({ onClose }) {
       style={{
         width: 28, height: 28, borderRadius: 8, flexShrink: 0, padding: 0, border: 'none',
         display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-        background: press ? '#161618' : (hover ? '#222224' : '#1a1a1c'),
-        boxShadow: press ? XBTN_PRESS : (hover ? XBTN_HOVER : XBTN_REST),
-        transition: 'background 120ms ease, box-shadow 120ms ease',
+        background: PF_MODULE,
+        boxShadow: press ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
+        transition: 'box-shadow 120ms ease',
       }}
     >
-      <CloseIcon />
+      <CloseIcon hover={hover} />
     </button>
   )
 }
@@ -105,30 +101,32 @@ export const StackPopover = function StackPopover({ innerRef, songs, tiers, onSe
       onClick={(e) => e.stopPropagation()}
       style={{
         position: 'absolute', zIndex: 7,
-        width: 320, maxHeight: 380, boxSizing: 'border-box', padding: 12,
-        display: 'flex', flexDirection: 'column',
-        // Same portfolio raised MODULE as the toolbar pill + search bar (PF_MODULE + PF_SHADOW_RAISED,
-        // bevel baked in) — one material across all the map's floating chrome. No border.
-        background: PF_MODULE, borderRadius: 12,
-        boxShadow: PF_SHADOW_RAISED,
+        width: 320, maxHeight: 380, boxSizing: 'border-box',
+        display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        // The app's floating-MENU treatment, same as the search dropdown: a flat PF_MODULE panel with a
+        // hairline border and a soft drop, rather than a raised bevel. Rows go edge-to-edge inside it.
+        background: PF_MODULE, borderRadius: 16,
+        border: `1px solid ${C.border}`,
+        boxShadow: '0 8px 32px rgba(0,0,0,0.65)',
       }}
     >
       {/* Pinned header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0, padding: '12px 14px' }}>
         <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.textSecondary }}>
           {songs.length} Songs In Proximity
         </span>
         <CloseButton onClose={onClose} />
       </div>
-      {/* Subtle divider — a hairline, not a heavy border */}
-      <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', width: '100%', margin: '12px 0' }} />
-      {/* Scrollable song list — the only scroll region, so the header stays put */}
-      <div className="drift-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: ROW_GAP, flex: 1, minHeight: 0, overflowY: 'auto' }}>
-        {songs.map((song) => (
-          <SongCardRow
+      {/* Hairline divider between the header and the list */}
+      <div style={{ height: 1, background: 'rgba(255,255,255,0.06)', width: '100%', flexShrink: 0 }} />
+      {/* Scrollable song list — seamless hover rows with hairline separators (search-dropdown idiom) */}
+      <div className="drift-scrollbar" style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflowY: 'auto' }}>
+        {songs.map((song, i) => (
+          <SongMenuRow
             key={song.id}
             track={{ ...song, album_art_url: song.albumArtUrl }}
             highlight={tiers?.[song.id]}
+            isLast={i === songs.length - 1}
             onClick={(e) => { e.stopPropagation(); onSelect?.(song) }}
           />
         ))}
