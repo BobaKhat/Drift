@@ -293,6 +293,37 @@ html, body, #root {
   .compass-blip-ripple { animation: none !important; opacity: 0 !important; }
 }
 
+/* —— Compatibility-tier ticker pulse ————————————————————————————————————————————————————————
+   The stack popover's green/yellow role tickers breathe on the SAME beat as the Flow strobe + compass blip
+   (driftFlowGlowPulse's 2.6s quick-flare-then-rest), so a flagged song "gives off a pulse" and the popover
+   feels alive. The glow takes the tier colour via --tier (set inline per ticker); the bar itself holds a
+   steady fill, only the emitted glow flares. All tickers share one beat, so the popover reads as one pulse. */
+.drift-tier-ticker { animation: driftTierPulse 2.6s ease-in-out infinite; }
+@keyframes driftTierPulse {
+  0%, 100% { box-shadow: 0 0 2px 0 var(--tier); }
+  22%      { box-shadow: 0 0 11px 2px var(--tier); }
+  48%      { box-shadow: 0 0 2px 0 var(--tier); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* No flare; keep a faint steady glow so the marker still reads as "live". */
+  .drift-tier-ticker { animation: none !important; box-shadow: 0 0 3px 0 var(--tier); }
+}
+
+/* —— Map compatibility-node ripple ————————————————————————————————————————————————————————————————
+   A green/yellow mixable candidate (build-mode compatibility glow) pings a tier-coloured ring OUTWARD on the
+   SAME 2.6s beat as everything else — the compass blip's sonar vibe (cf. compassBlipRipple) — over its steady
+   glow, so the map's compatible songs feel alive. transform+opacity only (GPU-cheap) since many nodes carry it. */
+.drift-node-ripple { transform-origin: center; animation: driftNodeRipple 2.6s ease-out infinite; }
+@keyframes driftNodeRipple {
+  0%   { transform: scale(1);                   opacity: 0; }
+  8%   { opacity: 0.8; }
+  40%  { transform: scale(var(--ripple-scale)); opacity: 0; }
+  100% { transform: scale(var(--ripple-scale)); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drift-node-ripple { animation: none !important; opacity: 0 !important; }
+}
+
 /* —— Flow-mode activation pulse ————————————————————————————————————————————————————————————————
    When Flow mode turns ON, an accent wavefront ripples across the map from the TOP-LEFT corner out to
    the bottom-right — a one-shot "powering on" pulse that echoes the portfolio's boot splash (its ripple

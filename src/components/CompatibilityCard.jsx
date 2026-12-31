@@ -1,3 +1,4 @@
+import { useRef, useEffect, useLayoutEffect } from 'react'
 import { scoreCompatibility, WIRE_COLORS } from '../lib/compatibility'
 import { camelotColor } from '../lib/camelot'
 import { C, FONT, RADIUS } from './import/tokens'
@@ -43,25 +44,70 @@ function Column({ label, children }) {
   )
 }
 
-export default function CompatibilityCard({ sourceTrack, targetTrack }) {
+// Position the card near a point (the cursor), offset so it doesn't sit under the pointer, flipped to the
+// other side and clamped so it never leaves the viewport. Measures the card's own box so the flip is exact.
+const OFFSET = 16, MARGIN = 12
+function placeAt(el, x, y) {
+  if (!el) return
+  const w = el.offsetWidth || 235
+  const h = el.offsetHeight || 120
+  let left = x + OFFSET
+  if (left + w > window.innerWidth - MARGIN) left = x - OFFSET - w
+  left = Math.max(MARGIN, Math.min(left, window.innerWidth - w - MARGIN))
+  let top = y + OFFSET
+  if (top + h > window.innerHeight - MARGIN) top = y - OFFSET - h
+  top = Math.max(MARGIN, Math.min(top, window.innerHeight - h - MARGIN))
+  el.style.left = `${left}px`
+  el.style.top = `${top}px`
+}
+
+// `pinned` = click-to-pin: the card parks in the bottom-right corner (its classic home) until dismissed.
+// `followRef` = hover: the card tracks the cursor each frame (imperatively, so grazing never re-renders the map).
+export default function CompatibilityCard({ sourceTrack, targetTrack, pinned = false, followRef = null }) {
   const { tier, bpmDelta, keyRelationship, sourceKey, targetKey } = scoreCompatibility(sourceTrack, targetTrack)
   const color = WIRE_COLORS[tier]
   const known = keyRelationship !== 'unknown'
   const bpmText = bpmDelta == null ? '—' : `${bpmDelta >= 0 ? '+' : '−'}${Math.abs(Math.round(bpmDelta))}`
+  const rootRef = useRef(null)
+
+  // Hover only: place before first paint (no top-left flash) from the live cursor. Pinned is parked by CSS.
+  useLayoutEffect(() => {
+    if (!pinned && followRef?.current) placeAt(rootRef.current, followRef.current.x, followRef.current.y)
+  }, [pinned, followRef])
+
+  // Hover: keep following the cursor each frame until it pins or unmounts.
+  useEffect(() => {
+    if (pinned || !followRef) return undefined
+    let raf = 0
+    const tick = () => {
+      const p = followRef.current
+      if (p) placeAt(rootRef.current, p.x, p.y)
+      raf = requestAnimationFrame(tick)
+    }
+    raf = requestAnimationFrame(tick)
+    return () => cancelAnimationFrame(raf)
+  }, [pinned, followRef])
 
   return (
     <div
-      onClick={(e) => e.stopPropagation()} // clicks on the card never dismiss it
+      ref={rootRef}
+      onClick={(e) => e.stopPropagation()} // clicks on a pinned card never dismiss it
       style={{
-        position: 'absolute', right: 20, bottom: 20, width: 235, zIndex: 7,
+        position: 'fixed', zIndex: 7, width: 235,
+        // Pinned parks in the bottom-right corner (its classic home); a hover preview rides the cursor,
+        // placed imperatively via left/top above.
+        ...(pinned ? { right: 20, bottom: 20 } : { left: 0, top: 0 }),
+        // Hover preview is pointer-transparent so it never steals the cursor from the wire it's tracking;
+        // a pinned card is interactive (it stays put and absorbs its own clicks).
+        pointerEvents: pinned ? 'auto' : 'none',
         display: 'flex', flexDirection: 'column', gap: 15,
         padding: '15px 20px', borderRadius: RADIUS.well,
-        // Same HUD/instrument material as the Journey pill and the map's axis pills (DriftMap pillBase):
-        // near-black fill, a black hairline border, and a recessed inner glow. Reads as one of the map's
-        // floating readouts rather than a bento/neomorphic panel.
-        background: '#0f0f0f',
-        border: '1px solid #000000',
-        boxShadow: '0px 0px 2.5px 0px #000000, inset 0px 0px 5px 0px rgba(80,80,80,0.5)',
+        // FLAT content card, not neomorphic: this is a readout you can't act on (it just reports the
+        // transition's BPM/key/relation), and neomorphism is reserved for tools you press. A flat fill +
+        // hairline + soft ambient drop lets it float legibly over the map without reading as a control.
+        background: C.card,
+        border: `1px solid ${C.border}`,
+        boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
         fontFamily: FONT,
       }}
     >

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { PRESETS } from '../lib/presets'
 import { usePlaylistStore } from '../store/usePlaylistStore'
+import { PF_SHADOW_RECESSED } from './import/tokens'
 
 const FONT    = "'DM Sans', system-ui, -apple-system, sans-serif"
 const ACCENT1 = '#E85D2C'
@@ -22,19 +23,15 @@ const BRACKET = '1.5px solid rgba(255,255,255,0.25)' // corner HUD L-shape
 const BRACKET_RADIUS = 6
 const sectorTrans = { transition: 'opacity 300ms ease' }
 
-// Pill shell matches Figma: border-black, drop-shadow 0 0 2.5 black, bg #0f0f0f
+// Pill shell — FLAT, not neomorphic. The compass pole labels are pure visual communication (you don't act
+// on them), so they match the map's axis pills: a flat dark fill + hairline, no bevel/shadow. Neomorphism
+// is reserved for tools you press.
 const pillShell = {
   position: 'absolute',
   display: 'inline-flex', alignItems: 'center',
   background: '#0f0f0f',
-  border: '1px solid black',
+  border: '1px solid rgba(255,255,255,0.08)',
   borderRadius: 100,
-  filter: 'drop-shadow(0px 0px 2.5px black)',
-}
-const pillInset = {
-  position: 'absolute', inset: 0, borderRadius: 'inherit',
-  boxShadow: 'inset 0px 0px 5px 0px #505050',
-  pointerEvents: 'none',
 }
 // 12px in both mounts (Explore By panel + map toolbar) so the two compasses read as one component
 // at one scale — the toolbar copy used to render its pills at 14.
@@ -89,7 +86,10 @@ export default function CompassPreview({ presetKey, locked = false, live = false
       background: '#1a1a1a',
       overflow: 'hidden',
       flexShrink: 0,
-      boxShadow: 'inset -1px -1px 3px 0px #373737, inset 2px 2px 2px 0px black',
+      // Recessed instrument SCREEN — the same recessed-well token the deck's BPM/Camelot/disc readouts use,
+      // so the compass reads as a gauge sunk into its raised host card (not a flat diagram, not a menu).
+      // Kept the #1a1a1a map-surface fill so it still reads as a small window onto the map.
+      boxShadow: PF_SHADOW_RECESSED,
     }}>
       {/* Line grid — the same 1px ruling the map uses (GRID_LINE @0.035, 22px cells), so the compass
           backdrop reads as a small window onto the map rather than its own dotted texture. */}
@@ -200,22 +200,18 @@ export default function CompassPreview({ presetKey, locked = false, live = false
       {/* ── Axis pills ────────────────────────────────────────────────── */}
       {/* Top — yHigh (orange) */}
       <div style={{ ...pillShell, left: '50%', top: 10, transform: 'translateX(-50%)', padding: '10px 25px' }}>
-        <div style={pillInset} />
         <span style={{ ...pillText, color: yHighColor, transition: 'color 300ms ease' }}>{p.yHigh}</span>
       </div>
       {/* Bottom — yLow (orange) */}
       <div style={{ ...pillShell, left: '50%', top: 228, transform: 'translateX(-50%)', padding: '10px 25px' }}>
-        <div style={pillInset} />
         <span style={{ ...pillText, color: yLowColor, transition: 'color 300ms ease' }}>{p.yLow}</span>
       </div>
       {/* Right — xHigh (blue) */}
       <div style={{ ...pillShell, right: 10, top: '50%', transform: 'translateY(-50%)', padding: '10px 15px' }}>
-        <div style={pillInset} />
         <span style={{ ...pillText, color: xHighColor, transition: 'color 300ms ease' }}>{p.xHigh}</span>
       </div>
       {/* Left — xLow (blue) */}
       <div style={{ ...pillShell, left: 10, top: '50%', transform: 'translateY(-50%)', padding: '10px 15px' }}>
-        <div style={pillInset} />
         <span style={{ ...pillText, color: xLowColor, transition: 'color 300ms ease' }}>{p.xLow}</span>
       </div>
     </div>

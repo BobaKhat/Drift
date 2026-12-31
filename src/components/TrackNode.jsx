@@ -517,6 +517,16 @@ function TrackNode({ id, data }) {
     : null
   const dimOpacity = glow === 'strong' ? 0.85 : glow === 'mild' ? 0.65 : 0.4
 
+  // Compatibility RIPPLE: a tier-coloured ring that pings OUTWARD from a mixable candidate on the shared
+  // 2.6s beat (the compass blip's sonar vibe), over the steady compatGlow — so the map's green/yellow songs
+  // feel alive. Only the green/yellow discovery tiers — not the orange snap target. Rendered as a bordered
+  // overlay (below) that scales up + fades; borderRadius inherits the node's tier shape, so it rings as a
+  // circle / pill / card alike. See .drift-node-ripple in index.css.
+  const rippleColor = snapTarget || !dimmed ? null
+    : glow === 'strong' ? '#1EFFB8'
+    : glow === 'mild' ? '#F7CB29'
+    : null
+
   // Album-art ambient glow (Slice 11.5) — the identity signal for songs COMMITTED to the set: a soft
   // 5px halo in the cover's dominant color (fallback orange @30% until sampled, or on failure/missing
   // art), plus the recessed inner shadow. Shows on chain songs — but NOT the head (keeps its orange
@@ -683,6 +693,19 @@ function TrackNode({ id, data }) {
           border: `2px solid ${ACCENT1}`,
           boxShadow: `0 0 14px 2px rgba(232,93,44,0.55)`,
           pointerEvents: 'none', zIndex: 0,
+        }} />
+      )}
+
+      {/* Compatibility ripple — a tier-coloured ring that pings outward on the shared beat (compass-blip
+          sonar vibe) over the steady compatGlow (green = strong / yellow = mild). Behind the art (zIndex 0);
+          borderRadius inherits so it rings as circle / pill / card alike. transform+opacity only — GPU-cheap. */}
+      {rippleColor && (
+        <div className="drift-node-ripple" style={{
+          position: 'absolute', inset: 0, borderRadius: 'inherit',
+          border: `1.5px solid ${rippleColor}`, pointerEvents: 'none', zIndex: 0,
+          // Per-tier end scale so the ring expands a CONSISTENT on-screen amount (~40–50px), not a fixed
+          // multiple of the node: a flat scale(2.1) that's smooth on the 32px dot balloons the 230px card.
+          '--ripple-scale': effCard ? 1.22 : effPill ? 1.3 : 2.1,
         }} />
       )}
 

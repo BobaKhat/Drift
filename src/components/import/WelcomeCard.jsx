@@ -42,9 +42,9 @@ function GhostCTA({ children, onClick, style }) {
 // neomorphic module system the rest of the deck uses: an embossed, pressable-looking slab reads as a
 // control panel, which is the wrong register for a hero. Instead this is an EDITORIAL hero — a flat,
 // frosted panel floating over the dimmed map (same tokens: surface tint, accent, font, radius; just no
-// raised bevel). Neomorphism stays where it belongs — on the CONTROLS: the two CTAs are still tactile
-// keys (the primary a solid-accent key, the secondary a ghost one), so the handoff into the app is
-// seamless. The in-flow import modals keep the raised ModalCard; only this first-touch screen is editorial.
+// raised bevel). Neomorphism stays where it belongs — on the CONTROLS: both CTAs are tactile ghost keys
+// (grey surface), the primary distinguished by accent TEXT — a "start here" invitation, not a selected
+// state. The in-flow import modals keep the raised ModalCard; only this first-touch screen is editorial.
 export default function WelcomeCard() {
   const { loadDemo, goImportStep } = usePlaylistStore()
 
@@ -66,8 +66,10 @@ export default function WelcomeCard() {
         See your music the way it feels
       </p>
 
-      {/* Primary CTA — SOLID accent key (tactile): the one action that matters, anchoring the hero. */}
-      <PrimaryButton onClick={loadDemo} style={{ width: 330, marginTop: 34 }}>
+      {/* Primary CTA — GHOST key (grey surface, accent TEXT): a solid-accent fill reads as "already
+          selected/active", the wrong signal for a first-touch choice. Orange label on a neutral key reads
+          as "the recommended first option" — an invitation, not a committed state. Still tactile (lifts on hover). */}
+      <PrimaryButton ghost onClick={loadDemo} style={{ width: 330, marginTop: 34 }}>
         Explore the demo library
       </PrimaryButton>
 

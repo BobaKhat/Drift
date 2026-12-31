@@ -5,13 +5,13 @@ import ExploreByPanel from './ExploreByPanel'
 import SetBuilderPanel from './SetBuilderPanel'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
-  C, NEO_BTN_PRESS_BG, NEO_BTN_PRESS, SELECTED,
+  C, SELECTED,
   PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 
 // Icon rail — floating rounded card (Figma node 799-4821): brand pinned top, nav icons
-// centered, profile pinned bottom. The nav icons are raised circles standing off the rail
-// surface (NEO_RAIL_*); the active one sinks in and gets an orange ring.
+// centered, profile pinned bottom. The nav icons are raised circles (PF_MODULE + PF_SHADOW_RAISED_SM)
+// standing off the rail surface; the active one sinks in (PF_SHADOW_RECESSED_SM) and gets an orange ring.
 const RAIL_INSET = 10
 const RAIL_W = 93
 const RAIL_GAP = 10
@@ -426,7 +426,7 @@ function SetBuilderMiniBar({ onExpand }) {
     >
       <span style={{ fontFamily: FONT, fontSize: 16, fontWeight: 600, color: '#fff' }}>Path Builder</span>
       {/* Same treatment as an ACTIVE icon-rail button: sunken accent-ringed press surface + orange glyph. */}
-      <span style={{ width: 30, height: 30, borderRadius: '50%', background: NEO_BTN_PRESS_BG, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 1.5px ${SELECTED.border}, ${NEO_BTN_PRESS}` }}>
+      <span style={{ width: 30, height: 30, borderRadius: '50%', background: PF_MODULE, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}` }}>
         {/* universal maximize = square outline (restores the panel). Hover swells it a touch — a hint of
             the panel growing back. */}
         <motion.svg width="12" height="12" viewBox="0 0 12 12" fill="none"

@@ -88,7 +88,7 @@ export default function WireEdge({ source, target, sourceX, sourceY, sourcePosit
   // Subscribe to zoom so the boundary offset tracks the live counter-scale (few chain edges, so the
   // per-frame recompute during zoom is cheap).
   const zoom = useStore((s) => s.transform[2])
-  const { onWireClick, flowMode, flowTiming } = useContext(BuildContext)
+  const { onWireClick, onWireHover, onWireMove, onWireLeave, flowMode, flowTiming } = useContext(BuildContext)
   const reduce = useReducedMotion() // drop the pulsing bloom (extra motion) under reduced-motion
   const scale = getNodeScale(zoom)
   const tier = getTier(zoom)
@@ -156,7 +156,10 @@ export default function WireEdge({ source, target, sourceX, sourceY, sourcePosit
         <path
           d={path} fill="none" stroke="transparent" strokeWidth={20} strokeLinecap="round"
           style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-          onClick={(e) => { e.stopPropagation(); onWireClick?.(source, target) }}
+          onClick={(e) => { e.stopPropagation(); onWireClick?.(source, target, e.clientX, e.clientY) }}
+          onPointerEnter={(e) => onWireHover?.(source, target, e.clientX, e.clientY)}
+          onPointerMove={(e) => onWireMove?.(e.clientX, e.clientY)}
+          onPointerLeave={() => onWireLeave?.()}
         />
       </>
     )
@@ -176,7 +179,10 @@ export default function WireEdge({ source, target, sourceX, sourceY, sourcePosit
       <path
         d={path} fill="none" stroke="transparent" strokeWidth={20} strokeLinecap="round"
         style={{ pointerEvents: 'stroke', cursor: 'pointer' }}
-        onClick={(e) => { e.stopPropagation(); onWireClick?.(source, target) }}
+        onClick={(e) => { e.stopPropagation(); onWireClick?.(source, target, e.clientX, e.clientY) }}
+        onPointerEnter={(e) => onWireHover?.(source, target, e.clientX, e.clientY)}
+        onPointerMove={(e) => onWireMove?.(e.clientX, e.clientY)}
+        onPointerLeave={() => onWireLeave?.()}
       />
     </>
   )

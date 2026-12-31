@@ -204,8 +204,19 @@ export default function ExploreByPanel() {
           })}
         </div>
 
-        {/* Compass preview */}
-        <div style={{ marginTop: 35, paddingBottom: 20 }}>
+        {/* Compass preview — the compass window is a RECESSED instrument screen, and a recess must sit in
+            raised material ("recess only in raised material"), so it's hosted in a raised module card
+            (PF_MODULE + PF_SHADOW_RAISED, 15px pad, r20) — same as the map-toolbar compass. marginBottom
+            keeps the card's raised drop out of the scroll clip. */}
+        <div style={{
+          marginTop: 35,
+          marginBottom: 8,
+          padding: 15,
+          borderRadius: 20,
+          background: PF_MODULE,
+          boxShadow: PF_SHADOW_RAISED,
+          position: 'relative',
+        }}>
           <CompassPreview presetKey={activePreset} locked />
         </div>
       </div>

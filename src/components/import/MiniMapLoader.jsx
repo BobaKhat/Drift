@@ -409,7 +409,8 @@ export default function MiniMapLoader({ height = 380, artUrls = [] }) {
   )
 }
 
-// Recessed axis-terminator pill, mirrored from DriftMap's pillBase at a smaller scale for the mini map.
+// Flat axis-terminator pill, mirrored from DriftMap's pillBase at a smaller scale for the mini map — a
+// pole label is pure visual communication, not a tool, so it stays flat (dark fill + hairline, no bevel).
 function PolePill({ label, color, style }) {
   return (
     <span style={{
@@ -419,8 +420,7 @@ function PolePill({ label, color, style }) {
       padding: '3px 11px',
       borderRadius: 100,
       background: '#0f0f0f',
-      border: '1px solid #000000',
-      boxShadow: '0px 0px 2.5px 0px #000000, inset 0px 0px 5px 0px rgba(80,80,80,0.5)',
+      border: '1px solid rgba(255,255,255,0.08)',
       fontFamily: FONT,
       fontSize: 10,
       fontWeight: 500,

@@ -55,9 +55,13 @@ export function TrackMeta({ track }) {
 // each over a faint fill. Weak = no highlight (neutral, never red). `highlight` is 'strong'|'mild'|
 // undefined; when set it REPLACES the row's normal fill + border. Unused elsewhere (set-builder rows
 // pass nothing), so those stay neutral.
+// Compatibility tiers. `border` is the tier's solid color — the stack popover uses it as a left-edge TICKER
+// (same marker as the selected-playlist row: a subtle edge cue, not a full-row highlight, which read as too
+// heavy and muddied the yellow). `bg` is a 20% fill used only by the bordered SongCardRow variant.
+// Green = strong ("smooth harmonic blend"); yellow = mild ("noticeable key shift").
 const HL_TIER = {
-  strong: { border: '#1EFFB8', bg: 'rgba(30, 255, 184, 0.08)' },
-  mild: { border: '#F7CB29', bg: 'rgba(247, 203, 41, 0.08)' },
+  strong: { border: '#1EFFB8', bg: 'rgba(30, 255, 184, 0.20)' },
+  mild:   { border: '#F7CB29', bg: 'rgba(247, 203, 41, 0.20)' },
 }
 
 // A plain clickable song card — the exact treatment of the Set Builder's orphan rows (658:547): solid
@@ -95,13 +99,26 @@ export function SongMenuRow({ track, onClick, highlight, isLast }) {
       onMouseEnter={() => setHover(true)}
       onMouseLeave={() => setHover(false)}
       style={{
+        position: 'relative',
         display: 'flex', alignItems: 'center', gap: 10,
         padding: `${ROW_PY}px 14px`,
-        background: hl ? hl.bg : (hover ? 'rgba(255,255,255,0.05)' : 'transparent'),
+        background: hover ? 'rgba(255,255,255,0.05)' : 'transparent',
         borderBottom: isLast ? 'none' : `1px solid ${C.border}`,
         cursor: onClick ? 'pointer' : 'default', userSelect: 'none',
       }}
     >
+      {/* Compatibility-tier marker: a left-edge ticker in the tier color (green = strong / yellow = mild),
+          same treatment as the selected-playlist row's accent chip. No fill — the ticker carries the signal. */}
+      {hl && (
+        <div
+          className="drift-tier-ticker"
+          style={{
+            position: 'absolute', left: 0, top: '50%', transform: 'translateY(-50%)',
+            width: 4.5, height: 33, background: hl.border, borderRadius: '0 3px 3px 0',
+            '--tier': hl.border, // the glow color for the pulse (see .drift-tier-ticker in index.css)
+          }}
+        />
+      )}
       <SongThumb url={track?.album_art_url} />
       <RowText track={track} />
       <TrackMeta track={track} />

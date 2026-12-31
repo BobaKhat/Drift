@@ -77,6 +77,7 @@ export function PlaylistProvider({ children }) {
   const [importPhase, setImportPhase] = useState(null) // null|'mapping'|'done'
   const [importTotal, setImportTotal] = useState(0)
   const [importMapped, setImportMapped] = useState(0)
+  const [recentMapped, setRecentMapped] = useState([]) // newest-first, capped — feeds the status chip's "just mapped" caret
   const importPlaylistIdRef = useRef(null)
   const plottedIdsRef = useRef(new Set())
   const doneChipTimer = useRef(null)
@@ -242,6 +243,74 @@ export function PlaylistProvider({ children }) {
   const savedRef = useRef(false)
   const newSet = useCallback(() => { savedRef.current = false; setChain([]); setOrphanGroups([]) }, [])
 
+  // —— Undo / redo for set building (Cmd+Z / Cmd+Shift+Z) ————————————————————————————————————————
+  // Scope = the chain + orphan groups, the state every build-mode edit (connect / unlink / reorder / clear /
+  // new set) mutates. History is captured by snapshotting that pair whenever it changes; applying an undo
+  // or redo is flagged (restoringRef) so the restore itself isn't recorded as a new edit.
+  const undoStackRef = useRef([])
+  const redoStackRef = useRef([])
+  const lastSnapRef = useRef(null)   // last committed { chain, orphanGroups }
+  const restoringRef = useRef(false) // true while applying an undo/redo
+
+  useEffect(() => {
+    const snap = { chain, orphanGroups }
+    if (lastSnapRef.current === null) { lastSnapRef.current = snap; return } // seed, don't record
+    if (restoringRef.current) { restoringRef.current = false; lastSnapRef.current = snap; return }
+    if (snap.chain === lastSnapRef.current.chain && snap.orphanGroups === lastSnapRef.current.orphanGroups) return
+    undoStackRef.current.push(lastSnapRef.current)
+    if (undoStackRef.current.length > 100) undoStackRef.current.shift() // cap the history
+    redoStackRef.current = []       // a fresh edit invalidates the redo future
+    lastSnapRef.current = snap
+  }, [chain, orphanGroups])
+
+  // History is per build session + per library: switching playlists or toggling build mode wipes it so an
+  // undo can never cross into a different context.
+  useEffect(() => {
+    undoStackRef.current = []
+    redoStackRef.current = []
+    lastSnapRef.current = { chain, orphanGroups }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePlaylistId, buildMode])
+
+  const undo = useCallback(() => {
+    if (undoStackRef.current.length === 0) return
+    const prev = undoStackRef.current.pop()
+    redoStackRef.current.push(lastSnapRef.current ?? { chain: chainRef.current, orphanGroups: [] })
+    restoringRef.current = true
+    lastSnapRef.current = prev
+    setChain(prev.chain)
+    setOrphanGroups(prev.orphanGroups)
+  }, [])
+
+  const redo = useCallback(() => {
+    if (redoStackRef.current.length === 0) return
+    const next = redoStackRef.current.pop()
+    undoStackRef.current.push(lastSnapRef.current ?? { chain: chainRef.current, orphanGroups: [] })
+    restoringRef.current = true
+    lastSnapRef.current = next
+    setChain(next.chain)
+    setOrphanGroups(next.orphanGroups)
+  }, [])
+
+  // Cmd/Ctrl+Z = undo, Cmd/Ctrl+Shift+Z (or Ctrl+Y) = redo. Build-mode only; never hijacks a text field's
+  // native undo.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (!buildMode) return
+      if (!(e.metaKey || e.ctrlKey)) return
+      const k = e.key.toLowerCase()
+      const isUndo = k === 'z' && !e.shiftKey
+      const isRedo = (k === 'z' && e.shiftKey) || k === 'y'
+      if (!isUndo && !isRedo) return
+      const t = e.target
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      e.preventDefault()
+      if (isRedo) redo(); else undo()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [buildMode, undo, redo])
+
   // Persist the set to Supabase (Decision Log #57), gated at ≥2 songs (Decision Log #39). Unlike
   // earlier slices this DOES NOT clear the chain (Slice 9 r3 #3): the saved set stays visible on the
   // map + panel so the user can review and copy it. It's cleared only by starting a new set (newSet)
@@ -328,6 +397,7 @@ export function PlaylistProvider({ children }) {
     if (!plottedIdsRef.current.has(track.id)) {
       plottedIdsRef.current.add(track.id)
       setImportMapped((n) => n + 1)
+      setRecentMapped((prev) => [track, ...prev].slice(0, 6)) // newest first; keep the last 6 for the chip caret
     }
   }, [appendTrackLive])
 
@@ -419,6 +489,7 @@ export function PlaylistProvider({ children }) {
     plottedIdsRef.current = new Set()
     setImportTotal(total)
     setImportMapped(0)
+    setRecentMapped([])
 
     try {
       // Create (or reuse, for "import more") the playlist up front so hits can link + plot.
@@ -552,6 +623,7 @@ export function PlaylistProvider({ children }) {
     importPhase,
     importTotal,
     importMapped,
+    recentMapped,
     setActivePlaylist,
     openImport,
     closeImport,
@@ -587,6 +659,8 @@ export function PlaylistProvider({ children }) {
     clearChain,
     removeHead,
     newSet,
+    undo,
+    redo,
     saveCurrentSet,
     savingSet,
     registerMapControls,

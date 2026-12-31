@@ -390,7 +390,9 @@ const GRID_LINE = 'rgba(255,255,255,0.035)'
 const LINE_GRID = `linear-gradient(to right, ${GRID_LINE} 1px, transparent 1px), linear-gradient(to bottom, ${GRID_LINE} 1px, transparent 1px)`
 const GRID_SIZE = 22 // px — constant on-screen grid spacing
 
-// Axis terminator pill (Figma): pill-shaped, recessed inner glow, accent-colored label.
+// Axis terminator pill (N/S/E/W pole labels): FLAT, not neomorphic. These are pure visual communication
+// attached to the map — you don't act on them — so they must not read as a raised tool (neomorphic is
+// reserved for things you press). A flat dark fill + hairline, no bevel/shadow: a label painted on the map.
 const pillBase = {
   position: 'absolute',
   display: 'inline-flex',
@@ -398,8 +400,7 @@ const pillBase = {
   padding: '8px 22px',
   borderRadius: 100,
   background: '#0f0f0f',
-  border: '1px solid #000000',
-  boxShadow: '0px 0px 2.5px 0px #000000, inset 0px 0px 5px 0px rgba(80,80,80,0.5)',
+  border: '1px solid rgba(255,255,255,0.08)',
   fontFamily: FONT,
   fontSize: 13,
   fontWeight: 500,
@@ -420,9 +421,8 @@ const zoneChipStyle = {
   gap: 7,
   padding: '6px 14px',
   borderRadius: 100,
-  background: '#0f0f0f',
-  border: '1px solid #000000',
-  boxShadow: '0px 0px 2.5px 0px #000000, inset 0px 0px 5px 0px rgba(80,80,80,0.5)',
+  background: PF_MODULE,
+  boxShadow: PF_SHADOW_RAISED_SM,
   fontFamily: FONT,
   fontSize: 12,
   fontWeight: 500,
@@ -695,7 +695,9 @@ function AxisLayer({ preset, geom }) {
               position: 'absolute',
               bottom: 'calc(100% + 8px)',
               left: 0,
-              background: '#0f0f0f',
+              // Flat floating-menu idiom (same as the search-results dropdown): PF_MODULE panel + hairline
+              // border + soft drop. (Was a near-black #0f0f0f HUD panel.)
+              background: PF_MODULE,
               borderRadius: 12,
               border: `1px solid ${BORDER}`,
               boxShadow: '0 -4px 24px rgba(0,0,0,0.7)',
@@ -1205,7 +1207,8 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom }) {
       </div>
       </div>
 
-      {/* Compass card — slides in below toolbar when open; same raised module material as the pill. */}
+      {/* Compass card — slides in below toolbar when open; a raised module hosting the recessed compass
+          screen, same material as the pill (the compass is an instrument gauge, not a flat menu). */}
       {compassOpen && (
         <div style={{
           width: 373, padding: 15, borderRadius: 20,
@@ -1364,17 +1367,26 @@ function DriftMapInner({ tracks }) {
   // update, which is exactly when the Journey narrative must recompute.
   const chainTracks = useMemo(() => chain.map((id) => tracksById[id]).filter(Boolean), [chain, tracksById])
 
-  // The wire whose compatibility card is open (Decision Log #31): { source, target } | null. Set on
-  // wire click, cleared on any pane click / chain edit / mode change so a stale card never lingers.
-  const [selectedWire, setSelectedWire] = useState(null)
-  const onWireClick = useCallback((source, target) => setSelectedWire({ source, target }), [])
-  useEffect(() => { setSelectedWire(null) }, [chain, orphanGroups, buildMode])
+  // The wire whose compatibility card is open (Decision Log #31). Two ways in: HOVER (graze a wire → the
+  // card previews that transition and follows the cursor) and PINNED (click a wire → the card freezes at
+  // that point and stays until dismissed). Pinned wins over hover. Both clear on pane click / chain edit /
+  // mode change so a stale card never lingers.
+  const [selectedWire, setSelectedWire] = useState(null) // pinned: { source, target, x, y } | null
+  const [hoverWire, setHoverWire] = useState(null)       // hover: { source, target } | null (position is imperative)
+  const wireCursorRef = useRef({ x: 0, y: 0 })           // live cursor while grazing a wire — updated without re-rendering
+  const onWireClick = useCallback((source, target, x, y) => setSelectedWire({ source, target, x, y }), [])
+  const onWireHover = useCallback((source, target, x, y) => { wireCursorRef.current = { x, y }; setHoverWire({ source, target }) }, [])
+  const onWireMove = useCallback((x, y) => { wireCursorRef.current = { x, y } }, [])
+  const onWireLeave = useCallback(() => setHoverWire(null), [])
+  useEffect(() => { setSelectedWire(null); setHoverWire(null) }, [chain, orphanGroups, buildMode])
+  const compatPinned = !!selectedWire
+  const compatWire = selectedWire ?? hoverWire // pinned takes precedence over a transient hover
   const selectedTracks = useMemo(() => {
-    if (!buildMode || !selectedWire) return null
-    const s = tracksById[selectedWire.source]
-    const t = tracksById[selectedWire.target]
+    if (!buildMode || !compatWire) return null
+    const s = tracksById[compatWire.source]
+    const t = tracksById[compatWire.target]
     return s && t ? { s, t } : null
-  }, [buildMode, selectedWire, tracksById])
+  }, [buildMode, compatWire, tracksById])
 
   // Unplug a wire by grabbing either of its socket dots (Slice 9 r3 #2/#5, r4 #3). EITHER end works:
   // role 'out' grabs the wire leaving this song (upstream = this song, downstream from i+1 detaches);
@@ -2164,7 +2176,7 @@ function DriftMapInner({ tracks }) {
     else if (fresh !== popover.stack) setPopover((p) => (p ? { ...p, stack: fresh } : p))
   }, [stacks, popover])
 
-  const buildCtx = useMemo(() => ({ buildMode, flowMode, flowTiming, startWireDrag, setHoverGroup, unplugSocket, onWireClick, setArtColor, showPreview, hidePreview }), [buildMode, flowMode, flowTiming, startWireDrag, unplugSocket, onWireClick, setArtColor, showPreview, hidePreview])
+  const buildCtx = useMemo(() => ({ buildMode, flowMode, flowTiming, startWireDrag, setHoverGroup, unplugSocket, onWireClick, onWireHover, onWireMove, onWireLeave, setArtColor, showPreview, hidePreview }), [buildMode, flowMode, flowTiming, startWireDrag, unplugSocket, onWireClick, onWireHover, onWireMove, onWireLeave, setArtColor, showPreview, hidePreview])
   // Broadcast bloom + entrance state together. During the entrance the tier is forced to 'circle'
   // below, so nodes suppress morphing/labels and play the entrance fade instead of the population bloom.
   const bloomCtx = useMemo(() => ({ ...bloom, entering }), [bloom, entering])
@@ -2295,13 +2307,20 @@ function DriftMapInner({ tracks }) {
           <div className="flow-pulse-ring" onAnimationEnd={() => setFlowPulseKey(0)} />
         </div>
       )}
-      {/* Compatibility card — fixed bottom-right, shown while a wire is selected (Decision Log #31). */}
+      {/* Compatibility card (Decision Log #31). Follows the cursor while you graze a wire (hover) and
+          freezes in place when you click one (pinned); see the wire-hover state above. */}
       {selectedTracks && (
-        <CompatibilityCard sourceTrack={selectedTracks.s} targetTrack={selectedTracks.t} />
+        <CompatibilityCard
+          sourceTrack={selectedTracks.s}
+          targetTrack={selectedTracks.t}
+          pinned={compatPinned}
+          followRef={compatPinned ? null : wireCursorRef}
+        />
       )}
       {/* Journey — bottom-right HUD readout summarizing the set's energy arc (build mode + 2+ connected
-          songs with features). Hidden while the compatibility card owns the same corner. */}
-      {buildMode && <JourneyTrigger tracks={chainTracks} hidden={!!selectedTracks} />}
+          songs with features). Hidden only while a PINNED compat card owns the same corner; a hover
+          preview rides the cursor elsewhere, so Journey stays put as you graze wires. */}
+      {buildMode && <JourneyTrigger tracks={chainTracks} hidden={compatPinned} />}
       {/* Hover preview (Slice 11.5): the detail card floats above (or below, near the top edge) the
           hovered circle — a separate, non-interactive layer in the map container. Fades in 150 / out 100. */}
       {preview && (

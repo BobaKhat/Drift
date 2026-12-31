@@ -65,10 +65,10 @@ export default function PlaylistPanel() {
                     left: 0,
                     top: '50%',
                     transform: 'translateY(-50%)',
-                    width: 3,
-                    height: 22,
+                    width: 4.5,
+                    height: 33,
                     background: C.accent1,
-                    borderRadius: '0 2px 2px 0',
+                    borderRadius: '0 3px 3px 0',
                   }}
                 />
               )}
