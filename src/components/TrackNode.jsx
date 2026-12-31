@@ -517,14 +517,13 @@ function TrackNode({ id, data }) {
     : null
   const dimOpacity = glow === 'strong' ? 0.85 : glow === 'mild' ? 0.65 : 0.4
 
-  // Compatibility RIPPLE: a tier-coloured ring that pings OUTWARD from a mixable candidate on the shared
-  // 2.6s beat (the compass blip's sonar vibe), over the steady compatGlow — so the map's green/yellow songs
-  // feel alive. Only the green/yellow discovery tiers — not the orange snap target. Rendered as a bordered
-  // overlay (below) that scales up + fades; borderRadius inherits the node's tier shape, so it rings as a
-  // circle / pill / card alike. See .drift-node-ripple in index.css.
-  const rippleColor = snapTarget || !dimmed ? null
-    : glow === 'strong' ? '#1EFFB8'
-    : glow === 'mild' ? '#F7CB29'
+  // Compatibility GLOW pulse: the tier halo BREATHES on the shared 2.6s beat over the steady compatGlow, so
+  // a mixable green/yellow candidate glows alive. A box-shadow halo (no transform:scale), so it sizes like
+  // the steady glow across dot/pill/card — no per-tier ballooning (the ripple's problem). Only the green/
+  // yellow discovery tiers, not the orange snap target. See .drift-node-glow in index.css.
+  const compatGlowPulse = snapTarget || !dimmed ? null
+    : glow === 'strong' ? '0 0 13px 4px rgba(30,255,184,0.85), 0 0 32px 11px rgba(30,255,184,0.45)'
+    : glow === 'mild' ? '0 0 13px 4px rgba(247,203,41,0.80), 0 0 32px 11px rgba(247,203,41,0.40)'
     : null
 
   // Album-art ambient glow (Slice 11.5) — the identity signal for songs COMMITTED to the set: a soft
@@ -696,16 +695,13 @@ function TrackNode({ id, data }) {
         }} />
       )}
 
-      {/* Compatibility ripple — a tier-coloured ring that pings outward on the shared beat (compass-blip
-          sonar vibe) over the steady compatGlow (green = strong / yellow = mild). Behind the art (zIndex 0);
-          borderRadius inherits so it rings as circle / pill / card alike. transform+opacity only — GPU-cheap. */}
-      {rippleColor && (
-        <div className="drift-node-ripple" style={{
+      {/* Compatibility glow — a tier-coloured halo that breathes on the shared beat over the steady
+          compatGlow (green = strong / yellow = mild). Behind the art (zIndex 0); borderRadius inherits so it
+          glows as circle / pill / card alike. Opacity-only breathe — GPU-cheap, and sizes like the base glow. */}
+      {compatGlowPulse && (
+        <div className="drift-node-glow" style={{
           position: 'absolute', inset: 0, borderRadius: 'inherit',
-          border: `1.5px solid ${rippleColor}`, pointerEvents: 'none', zIndex: 0,
-          // Per-tier end scale so the ring expands a CONSISTENT on-screen amount (~40–50px), not a fixed
-          // multiple of the node: a flat scale(2.1) that's smooth on the 32px dot balloons the 230px card.
-          '--ripple-scale': effCard ? 1.22 : effPill ? 1.3 : 2.1,
+          boxShadow: compatGlowPulse, pointerEvents: 'none', zIndex: 0,
         }} />
       )}
 
