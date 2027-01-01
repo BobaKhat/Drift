@@ -12,6 +12,7 @@ let ctx = null
 let sourceNode = null
 let analyser = null
 let meterAnalyser = null
+let meterAnalyserFine = null
 
 const listeners = new Set()
 let onEnded = null
@@ -66,23 +67,24 @@ function ensureGraph() {
     sourceNode.connect(analyser)
     analyser.connect(ctx.destination)
 
-    // Second, high-resolution analyser dedicated to MeterTile's kick-band pulse. The 256-point FFT
-    // above is ~172Hz per bin, which collapses the whole 20–170Hz kick band into bin 0 — and bin 0
-    // also carries the sustained bassline, so on a compressed master it pins near 255 and the meter
-    // saturates. 2048 → ~21.5Hz per bin, so the kick band resolves across bins ~1–7 and a transient
-    // can be told apart from a droning sub.
+    // Two more analysers dedicated to MeterTile's spectrum. The fast one (2048, ~46ms of sound) keeps up
+    // with quick sounds; the fine one (4096, ~93ms) can tell low notes apart, where pitch columns are only
+    // ~10Hz wide. lib/spectrumMeter picks between them per column and does all the smoothing itself.
     //
-    // It hangs off the SAME source as a parallel tap and is deliberately NOT connected to
+    // They hang off the SAME source as parallel taps and are deliberately NOT connected to
     // ctx.destination: the existing analyser is already in the output path (source → analyser →
-    // destination), and connecting this one too would sum a second copy of the signal into the output
+    // destination), and connecting these too would sum a second copy of the signal into the output
     // (audibly doubling it). An AnalyserNode is a pass-through that still reads its input with no
     // downstream connection, so a dangling tap is exactly right here.
-    meterAnalyser = ctx.createAnalyser()
-    meterAnalyser.fftSize = 2048
-    // Looser than the visualizer's 0.15 (kick transients would flicker the bar) but far tighter than
-    // the 0.8 default (which would smear them into a flat envelope — the thing we're trying to escape).
-    meterAnalyser.smoothingTimeConstant = 0.3
-    sourceNode.connect(meterAnalyser)
+    const tap = (fftSize) => {
+      const node = ctx.createAnalyser()
+      node.fftSize = fftSize
+      node.smoothingTimeConstant = 0
+      sourceNode.connect(node)
+      return node
+    }
+    meterAnalyser = tap(2048)
+    meterAnalyserFine = tap(4096)
   } catch {
     /* graph is Slice 14 prep only — never block playback on it */
   }
@@ -135,7 +137,8 @@ async function loadScrubBuffer(url) {
 export const audioEngine = {
   // —— Slice 14 hooks (visualizer + VU meter) ——
   get analyser() { return analyser },              // 256-pt, fast — DeckVisualizer
-  get meterAnalyser() { return meterAnalyser },    // 2048-pt, high-res — MeterTile's kick band
+  get meterAnalyser() { return meterAnalyser },    // 2048-pt — MeterTile's spectrum, mids and highs
+  get meterAnalyserFine() { return meterAnalyserFine }, // 4096-pt — the same, lows
   get audioContext() { return ctx },
   get isScrubbing() { return scrubbing },
 

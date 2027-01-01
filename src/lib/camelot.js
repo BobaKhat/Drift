@@ -4,7 +4,7 @@
 // encodes the number (1–12) only, not the letter.
 
 // Parse "8B" / "6a" → { num: 8, letter: 'B' }, or null when the value isn't a Camelot key.
-function parseCamelot(camelot) {
+export function parseCamelot(camelot) {
   if (!camelot) return null
   const m = String(camelot).trim().match(/^(\d{1,2})\s*([abAB])$/)
   if (!m) return null

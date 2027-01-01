@@ -12,7 +12,7 @@ import {
 } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import TrackNode, { artColorCache, ZOOM_CARD, ZoomTierContext, BuildContext, BloomContext, SongPreviewCard, getTier, getNodeScale, NODE_ENTER_MS, NODE_PILL_W, NODE_CARD_W, NODE_PILL_H, NODE_CARD_H } from './TrackNode'
-import WireEdge from './WireEdge'
+import WireEdge, { flowDiscPx, FLOW_HIT_SLOP } from './WireEdge'
 import WireDragLayer from './WireDragLayer'
 import { computeStacks, stacksSignature } from '../lib/stacking'
 import { StackBadge, StackPopover, BADGE_FLOAT } from './StackBadges'
@@ -1855,6 +1855,7 @@ function DriftMapInner({ tracks }) {
     if (el) {
       el.style.setProperty('--node-scale', String(getNodeScale(zoom)))
       el.style.setProperty('--axis-scale', String(1 / zoom))
+      el.style.setProperty('--flow-hit', `${(flowDiscPx(zoom) + 2 * FLOW_HIT_SLOP) / zoom}px`)
     }
     applyExtent(zoom)
     if (next !== tierRef.current) {
@@ -2044,12 +2045,17 @@ function DriftMapInner({ tracks }) {
   // Clicking a song. In build mode it drives the set builder — an empty chain seats the clicked song
   // as the head (Decision Log #38, #42), and once a head exists songs join only by wiring, so further
   // clicks are ignored. Outside build mode it opens that song's Deck View (Decision Log #6, #69).
-  const handleNodeClick = useCallback((_e, node) => {
-    // Flow ON shows only the connected chain; every other song is invisible (opacity 0). React Flow
-    // still fires onNodeClick on the node wrapper even though the node's own content is pointer-events:
-    // none, so a click on the empty-looking map lands on the hidden node underneath. Ignore it — a song
-    // you can't see must not open or seat on click.
-    if (flowMode && !chainSet.has(node.id)) return
+  const handleNodeClick = useCallback((e, node) => {
+    if (flowMode) {
+      // Planets can overlap, so go by the nearest centre, the same rule the night sky uses to pop one, rather
+      // than whichever hit circle happens to be on top. Songs outside the chain are hidden and never open.
+      const box = wrapperRef.current.getBoundingClientRect(), vp = rf.getViewport()
+      const x = (e.clientX - box.left - vp.x) / vp.zoom, y = (e.clientY - box.top - vp.y) / vp.zoom
+      const dist = (n) => Math.hypot(n.x - x, n.y - y)
+      const near = flowNodes?.reduce((a, b) => (dist(b) < dist(a) ? b : a), flowNodes[0])
+      if (!near) return
+      node = near
+    }
     setSelectedWire(null) // clicking a song dismisses the compatibility card
     // Seating the anchor is its own gesture: the first click on an empty chain seats the head (Decision
     // Log #38, #42) and does NOT open the Deck — that click means "start my set here," not "inspect this
@@ -2066,7 +2072,7 @@ function DriftMapInner({ tracks }) {
     } else {
       toggleDeck(node.id) // clicking the open song again closes the deck
     }
-  }, [buildMode, flowMode, chainSet, chain.length, buildGraph, addHead, toggleDeck])
+  }, [buildMode, flowMode, flowNodes, rf, chain.length, buildGraph, addHead, toggleDeck])
 
   // The set-builder panel isn't closeable while building (Decision Log #53), so a pane click only
   // dismisses panels outside build mode. It always dismisses an open compatibility card (Decision
@@ -2233,6 +2239,7 @@ function DriftMapInner({ tracks }) {
     <div
       ref={wrapperRef}
       className="drift-canvas"
+      data-flow={buildMode && flowMode ? '' : undefined} // an attribute: classes here are toggled by hand
       onWheel={handleWheel}
       style={{
         position: 'fixed',

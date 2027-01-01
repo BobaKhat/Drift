@@ -10,15 +10,16 @@ import {
   PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { CAMELOT_WHEEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
-import { camelotColor } from '../lib/camelot'
+import { camelotColor, parseCamelot } from '../lib/camelot'
+import { createSpectrumMeter } from '../lib/spectrumMeter'
 import { useAlbumColor } from './useAlbumColor'
 
 // Deck View (Slice 12, Figma node 748:2359) — a right-side bento panel that opens on a song click
 // and overlays the map, keeping the user in map context (Decision Log #6, #58–68). Slice 13 adds
 // 30-second preview playback (play/pause button + spinning disc, progress ring, live counter) via
 // the shared audio engine (see useAudioStore). Slice 14 fills the hero tile with the raymarched
-// metaball visualizer (DeckVisualizer) and makes the VU meter reactive — both run on the analyser
-// while playing and on cached track features (BPM/energy/mood) while idle (Decision #77). Data tiles
+// metaball visualizer (DeckVisualizer) and makes the dot meter reactive — both run on the analyser
+// while playing; idle, the visualizer runs on cached track features (Decision #77) and the meter rests. Data tiles
 // come from the cached `tracks` row in Supabase (Decision Log #87); preview URLs are resolved once
 // and cached to tracks.preview_url on first play.
 
@@ -26,22 +27,20 @@ import { useAlbumColor } from './useAlbumColor'
 const PANEL_W = 'clamp(320px, 28vw, 420px)'
 const PAGE_INSET = 10        // matches the map's inset so the deck lines up with the map's right edge
 
-const ACCENT = C.accent1     // orange — BPM ring, progress ring
-const ACCENT2 = C.accent2    // blue — Camelot ring, Energy slider
+const ACCENT = C.accent1     // orange — progress ring, Y-axis slider
+const ACCENT2 = C.accent2    // blue — X-axis slider
 const CARD = C.card          // #141416 — now only the vinyl label on the disc; tiles use TILE_BG
 const SUB = C.textSecondary  // #848484
-// Monospace stack for the Compatible-Keys relationship diagram — Camelot codes align cleanly in mono.
-const MONO = "ui-monospace, 'SF Mono', Menlo, monospace"
 
+const TILE_HEADER = { fontFamily: FONT, fontSize: 10, fontWeight: 500, color: SUB, letterSpacing: '0.04em' } // written in capitals
 const labelStyle = { fontFamily: FONT, fontSize: 12, fontWeight: 500, color: SUB }
 // Every bento tile is a raised portfolio-neomorphic MODULE (PF_MODULE + PF_SHADOW_RAISED): the face sits a
 // step above the panel's PF_SURFACE ground, with the cast + chamfer baked into one shadow. No borders — the
 // bevel is the edge. Same design system as the SetBuilder / Explore By / Playlists panels.
 const TILE_BG = PF_MODULE
 const TILE_SHADOW = PF_SHADOW_RAISED
-// Dark readout screens sunk INTO the tiles (disc platter, BPM/Camelot circles, Compatible-Keys well, slider
-// tracks). A near-black face so album art / numbers / the LED field read against it, dropped below the tile
-// face with the PF recessed shadow.
+// The disc platter's near-black face, so the record reads against it. Every other recess in the deck (BPM/Camelot
+// circles, slider tracks) uses PF_SURFACE, like the rest of the app.
 const SCREEN = '#0d0d0f'
 
 // —— Responsive spacing + type ————————————————————————————————————————————————————————
@@ -66,17 +65,14 @@ const PAD = 'clamp(13px, 1.6vh, 16px)'                // inside each tile, VERTI
 // reason to track viewport height, and letting them drift 13–16px meant the deck's left/right text
 // edges didn't line up between tiles. Applies to every tile except the three whose insets are set by
 // their own geometry: the visualizer (bleeds to its edges), the vinyl disc (square, no padding) and
-// the BPM/Camelot pill (PAD_PILL, sized to keep the circles ≥50px).
+// the BPM and Camelot tiles (small enough that their insets have to shrink, see .deck-stat in index.css).
 const PAD_X = 15
-const PAD_PILL = 'clamp(8px, 1vh, 12px)'              // BPM/Camelot pill — keeps circles ≥50px
-const F_NUM = 'clamp(1.25rem, 2.6vh, 1.75rem)'          // BPM/Camelot numbers (20–28px)
 // Compatible-keys count. Was clamp(1.5rem, 3.4vh, 2.25rem) → 24–36px. Reduced because it is the ONLY
 // slack inside that tile, and the tile has to find ~6px somewhere to lift the "compatible keys" label
 // (and NextUp's matching "Add to a set") off the badges. The alternative — a taller BENTO2 row — steals
 // from the BPM/Camelot pill on short windows; see the note there. Shrinking the number is contained:
 // nothing outside this tile moves.
 const F_COUNT = 'clamp(1.375rem, 2.8vh, 1.75rem)'       // compatible-keys count (22–28px)
-const F_TILE_LABEL = 'clamp(0.8125rem, 1.4vh, 0.875rem)'// tile labels (13–14px)
 const F_TRACK_NAME = 18                                  // track title — fixed, never scales
 const F_TRACK_SUB = 13                                   // artist — fixed, never scales
 const F_SLIDER_VAL = 'clamp(0.75rem, 1.5vh, 0.875rem)'  // slider value (12–14px) — quieter than the track
@@ -125,73 +121,36 @@ function TintPill({ text, color }) {
   )
 }
 
-// —— Reactive VU meter (Slice 14, Decision Log #68, Figma 748:2433) ———————————————————
-// The recessed pill well + green→red gradient from Slice 12, now animated. While a preview plays the
-// bar pulses on the KICK (see below); idle, it pulses at the track's BPM — a decaying kick each
-// (60 / BPM)s beat — from cached data (Decision #77). Width + brightness are mutated directly on the
-// fill node inside a rAF loop (no setState at 60fps); the loop only runs while the deck is open.
-//
-// The bar is driven by ONSET DETECTION, not by level. Two earlier attempts failed, and both failures
-// are instructive enough to be worth recording, because both look reasonable on paper:
-//
-//  1. Broadband level (mean of bins 0–79, mapped 0.15 + mean/255 * 1.1). On a limited master that
-//     band's mean sits ~180–220/255, so the mapping ran past 1.0 and the bar sat clamped at its 97%
-//     ceiling. Dead.
-//  2. Kick-band level (peak of 20–170Hz, rescaled off a raised floor). Better, but still not a pulse:
-//     that band carries the sustained BASSLINE as well as the kick, so on four-on-the-floor material
-//     the level never dips between hits. There is nothing for the bar to fall toward, and no amount of
-//     attack/release tuning can manufacture a pulse from a signal that doesn't have one. Measured on
-//     Levels/126bpm: ~30 mean-crossings/min against ~126 kicks/min — it tracked song dynamics, not beats.
-//
-// The fix is to stop asking "how much low end is there" and ask "how much MORE than a moment ago".
-// That's spectral flux: the frame-to-frame RISE in band energy. A droning sub, however loud, has a
-// frame delta of ~0; the attack of a kick is a sharp positive step. Only rises count — the decay side
-// clamps to zero — so the signal spikes on each transient and collapses between them by construction.
-//
-// (Note it must be the frame DERIVATIVE, not the excess over a slow running average. A baseline EMA
-// lags through any loud section, leaving energy persistently above it, and the bar parks high all over
-// again — measured at mean 72% of the well, 2 pulses in 10s. Same trap as #2, one level up.)
-//
-// Verified on Levels/126bpm: the bar now makes ~225 upward moves/min against ~286 low-band onsets/min
-// in the audio, resting at ~14% of the well and peaking ~75%, never touching the ceiling.
-const KICK_LO_HZ = 20
-const KICK_HI_HZ = 170
-const FLUX_DECAY = 0.995  // adaptive gain bleeds down, so a quiet passage re-sensitises the bar
-const MIN_FLUX = 1.5      // don't divide by ~0 and amplify frame noise into a strobe
-const REST = 0.12         // resting width between hits — a dead-flat 0 reads as broken, not idle
-
-// With flux, the target is already a transient: near zero between hits, spiking on each. So attack is
-// FAST (snap to the hit) and release is slow (a visible decay tail) — the classic VU shape, which is
-// right here precisely because the input is now a transient rather than a level.
-const ATTACK = 0.60
-const RELEASE = 0.12
-
-// —— Dot-matrix face. The meter is an LED panel: a fixed lattice of lamps, lit left→right by the
-// level. Built as a CSS mask rather than a grid of DOM nodes — MET_COLS × MET_ROWS is ~72 lamps, and
-// mutating 72 element styles every frame at 60fps to animate one number would be absurd. With the mask,
-// the rAF loop still writes exactly ONE property (the fill's width), same as the old solid bar; the
-// lattice is a static paint on top.
+// —— Dot meter (Slice 14, Decision Log #68, Figma 748:2433) ———————————————————————————
+// An LED panel showing a true spectrum: every column is a different pitch, bass on the left and treble on the right,
+// and the number of lit dots is how strongly that pitch is sounding right now, 5 dB a dot, all columns on one scale
+// (see lib/spectrumMeter). Silent or paused, every dot is dark. Drawn on a canvas inside one rAF loop that runs while
+// the deck is open, and only repainted when a dot actually changes.
 const MET_COLS = 24
-const MET_ROWS = 3
-const METER_GRADIENT = 'linear-gradient(90deg, #1ED460 0%, #FF9512 52%, red 100%)'
-// Meter geometry. WELL_H is the tile's 48px height minus its 8px top/bottom padding — the well stretches
-// to fill it. The radii are derived from it rather than hand-typed, because a right end of WELL_H/2 is a
-// true semicircle AND is the largest value that won't trip CSS's radius-overlap scaling (see the well).
-const TILE_H = 48
-const TILE_PAD_Y = 8
-const WELL_H = TILE_H - TILE_PAD_Y * 2   // 32
-const WELL_R_LEFT = 5                    // must stay ≤ WELL_H/2, or the left end becomes a pill too
-// A dot per lattice cell, tiled. Stops at 30%/36% of the cell's radius leave a clear gutter between
-// lamps — without the gap they merge and it's just the old continuous bar with dents in it.
-const DOT_MASK = (() => {
-  const img = 'radial-gradient(circle at 50% 50%, #000 0 30%, transparent 36%)'
-  const size = `${(100 / MET_COLS).toFixed(4)}% ${(100 / MET_ROWS).toFixed(4)}%`
-  return {
-    WebkitMaskImage: img, maskImage: img,
-    WebkitMaskSize: size, maskSize: size,
-    WebkitMaskRepeat: 'repeat', maskRepeat: 'repeat',
-  }
-})()
+const MET_ROWS = 5
+const MET_UNLIT = '#181818'
+// Lit dots take the album colour (the play button's), a shade per row, deeper at the bottom and brighter at the top.
+// The cover's own lightness is held to a middle range, so a very dark cover still looks lit and a pale one keeps its hue.
+const MET_ROW_SHADE = [-12, -5, 2, 9, 17]
+function meterColors(rgb) {
+  const [r, g, b] = rgb.split(',').map((v) => Number(v) / 255)
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const d = max - min
+  const l = (max + min) / 2
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1))
+  const hue = d === 0 ? 0 : 60 * (max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4)
+  const mid = Math.min(66, Math.max(50, l * 100))
+  return MET_ROW_SHADE.map((shade) => `hsl(${hue.toFixed(1)}, ${(sat * 100).toFixed(1)}%, ${(mid + shade).toFixed(1)}%)`)
+}
+// The dots keep clear of the well's rounded corners, which would clip the corner ones.
+const MET_BOX = { position: 'absolute', top: 3, bottom: 3, left: 5, right: 5 }
+const MET_CANVAS = { display: 'block', width: '100%', height: '100%' }
+// Meter geometry. The tile takes a share of the column next to the disc: about 58px of it on a normal window, never
+// under 48 (five rows of dots need that) nor over 64. The well fills it, minus the padding.
+const TILE_MIN_H = 48
+const TILE_MAX_H = 64
+const TILE_PAD = 8 // even on all sides, so the screen's corners (20 − 8) run parallel to the tile's
 
 // —— Glass cover. A pane sitting over the lamps, lit by a single source above the panel. Three
 // stacked gradients do the work: a specular highlight across the top third (the reflection), a weak
@@ -317,127 +276,99 @@ const GRIME = (() => {
 
 function MeterTile({ track, open }) {
   const { engine } = useAudio()
-  const fillRef = useRef(null)
-  const glowRef = useRef(null)
-  const stRef = useRef({ level: 0.55, freq: null, prev: 0, fluxMax: 0 })
+  const rgb = useAlbumColor(track.album_art_url) ?? '232, 93, 44' // no vivid colour on the cover → accent orange
+  const lampsRef = useRef(null)
+  const bloomRef = useRef(null)
+  const colorsRef = useRef(null)
+  const repaintRef = useRef(null)
+  if (!colorsRef.current) colorsRef.current = meterColors(rgb)
+
+  // The colour can arrive after the meter is running (it is read from the cover), so it swaps in without a restart.
+  useEffect(() => {
+    colorsRef.current = meterColors(rgb)
+    repaintRef.current?.()
+  }, [rgb])
 
   useEffect(() => {
-    if (!open) return
-    const st = stRef.current
-    // Re-arm the detector for this track. The baseline and the adaptive gain are both learned from
-    // the audio, so carrying them across a song change would mis-calibrate the bar — a loud track's
-    // gain would leave the next one looking dead until it bled back down.
-    st.prev = 0
-    st.fluxMax = 0
-    let raf
-    const tick = () => {
-      raf = requestAnimationFrame(tick)
-      // The meter's OWN 2048-point analyser, not the visualizer's 256-point one — see audioEngine.
-      // Falls back to the shared analyser if the high-res tap failed to build, so the bar degrades
-      // to the old (coarse) behaviour rather than freezing.
-      const an = engine.meterAnalyser ?? engine.analyser
-      let target
-      if (engine.getSnapshot().playing && an) {
-        if (!st.freq || st.freq.length !== an.frequencyBinCount) st.freq = new Uint8Array(an.frequencyBinCount)
-        an.getByteFrequencyData(st.freq)
-        // Resolve the kick band from Hz against the LIVE analyser config rather than hardcoding bin
-        // indices — bin width is sampleRate/fftSize, so the right bins depend on a setting that lives
-        // in audioEngine.js. At today's fftSize 256 (~172Hz/bin) the whole kick band is bin 0; if the
-        // FFT is ever widened to 2048 (~21.5Hz/bin) this resolves to bins 0–7 with no edit here.
-        const binHz = an.context.sampleRate / an.fftSize
-        let lo = Math.floor(KICK_LO_HZ / binHz)
-        const hi = Math.min(an.frequencyBinCount - 1, Math.max(lo, Math.floor(KICK_HI_HZ / binHz)))
-        // Drop bin 0 whenever the band is wide enough to spare it: it holds DC offset and subsonic
-        // rumble, which are not the kick but WILL hold the energy up and flatten the pulse. Only keep
-        // it if the band collapsed to a single bin (the coarse fallback analyser, where bin 0 IS the
-        // kick band and excluding it would leave nothing to read).
-        if (hi > lo) lo = Math.max(lo, 1)
+    const lamps = lampsRef.current
+    const bloom = bloomRef.current
+    if (!open || !lamps || !bloom) return undefined
+    const meter = createSpectrumMeter(MET_COLS, MET_ROWS) // a fresh one per song, so its scale starts over
+    const shown = new Uint8Array(MET_COLS)                // lit dots per column, as last painted
+    let w = 0
+    let h = 0
 
-        // Mean, not peak — the baseline needs a stable measure of the band, and a single hot bin
-        // would make it jitter. The transient is recovered from the delta below, not from the peak.
-        let sum = 0
-        for (let i = lo; i <= hi; i++) sum += st.freq[i]
-        const energy = sum / (hi - lo + 1)
-
-        // The onset itself: how much the band ROSE since last frame. A droning sub sits flat frame to
-        // frame and contributes nothing; a kick's attack is a sharp positive step.
-        const flux = Math.max(0, energy - st.prev)
-        st.prev = energy
-
-        // Adaptive gain: normalise against the loudest recent transient, decaying so the bar
-        // re-sensitises in quiet passages. This is what replaces the hand-tuned KICK_FLOOR — a soft
-        // acoustic kick and a slammed EDM kick both fill the bar, without a magic constant per genre.
-        st.fluxMax = Math.max(flux, st.fluxMax * FLUX_DECAY)
-        const norm = st.fluxMax > MIN_FLUX ? Math.min(1, flux / st.fluxMax) : 0
-        target = REST + norm * (1 - REST)
-      } else {
-        const bpm = track?.bpm > 0 ? track.bpm : 120
-        const p = ((performance.now() / 1000) * bpm) / 60 % 1
-        target = 0.52 + 0.2 * Math.pow(1 - p, 2.4)
-      }
-      st.level += (target - st.level) * (target > st.level ? ATTACK : RELEASE)
-      const el = fillRef.current
-      if (el) {
-        // Quantise to whole lamp columns. A lamp is on or off — a partially-covered dot would fade in
-        // at its edge and give away that this is a swept bar behind a mask rather than a real panel.
-        const lvl = Math.min(1, Math.max(0, st.level))
-        const cols = Math.round(lvl * MET_COLS)
-        const clip = `inset(0 ${(100 - (cols / MET_COLS) * 100).toFixed(3)}% 0 0)`
-        el.style.clipPath = clip
-        el.style.filter = `brightness(${(0.8 + st.level * 0.55).toFixed(3)})`
-        // The bloom tracks the same lamp columns, so the glow can never lead or lag the lamps it's
-        // supposed to be coming from.
-        if (glowRef.current) glowRef.current.style.clipPath = clip
+    const paint = () => {
+      const cellW = w / MET_COLS
+      const cellH = h / MET_ROWS
+      const r = Math.min(cellW, cellH) * 0.36
+      for (const canvas of [lamps, bloom]) {
+        const g = canvas.getContext('2d')
+        g.clearRect(0, 0, w, h)
+        for (let y = 0; y < MET_ROWS; y++) {
+          for (let x = 0; x < MET_COLS; x++) {
+            const lit = y < shown[x]
+            if (!lit && canvas === bloom) continue
+            g.fillStyle = lit ? colorsRef.current[y] : MET_UNLIT
+            g.beginPath()
+            g.arc((x + 0.5) * cellW, h - (y + 0.5) * cellH, r, 0, Math.PI * 2)
+            g.fill()
+          }
+        }
       }
     }
+
+    repaintRef.current = paint
+
+    // Canvases are sized in device pixels, so they have to follow the tile (and setting a size clears them).
+    const fit = () => {
+      const dpr = window.devicePixelRatio || 1
+      w = lamps.offsetWidth
+      h = lamps.offsetHeight
+      for (const canvas of [lamps, bloom]) {
+        canvas.width = Math.round(w * dpr)
+        canvas.height = Math.round(h * dpr)
+        canvas.getContext('2d').setTransform(dpr, 0, 0, dpr, 0, 0)
+      }
+      paint()
+    }
+    const sizer = new ResizeObserver(fit)
+    sizer.observe(lamps)
+
+    let raf
+    let last = performance.now()
+    const tick = (now) => {
+      raf = requestAnimationFrame(tick)
+      const dt = Math.min(0.05, Math.max(0, (now - last) / 1000))
+      last = now
+      // The meter's OWN analysers, not the visualizer's: see audioEngine. Falls back to that one if they failed.
+      const lit = engine.getSnapshot().playing
+        ? meter(dt, engine.meterAnalyser ?? engine.analyser, engine.meterAnalyserFine)
+        : meter(dt)
+      if (lit.every((n, x) => n === shown[x])) return
+      shown.set(lit)
+      paint()
+    }
     raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-    // track.id (not just bpm) so the detector re-arms on every song change — two tracks can share a
-    // BPM, and the learned baseline/gain must not carry across.
-  }, [open, track?.id, track?.bpm, engine])
+    return () => { cancelAnimationFrame(raf); sizer.disconnect(); repaintRef.current = null }
+  }, [open, track?.id, engine])
 
   return (
     <div style={{
-      // Slim accent strip (fixed ~40px), not a full grid row — leaves the BPM/Camelot pill the rest
-      // of the column height so the circles fill their pill.
-      flex: '0 0 auto', height: TILE_H, borderRadius: TILE_H / 2, position: 'relative',
+      flex: '0.72 1 0', minHeight: TILE_MIN_H, maxHeight: TILE_MAX_H, borderRadius: 20, position: 'relative',
       background: TILE_BG, boxShadow: TILE_SHADOW,
-      display: 'flex', alignItems: 'center', padding: `${TILE_PAD_Y}px 15px`,
+      display: 'flex', alignItems: 'center', padding: TILE_PAD,
     }}>
-      {/* Recessed well. Rounded left end, pill right end — the scale reads left→right.
-          The right radius is WELL_H / 2, NOT the usual 999px pill idiom, and that is load-bearing: when
-          the radii on an edge exceed the box, CSS scales EVERY corner by one common factor. This box is
-          32px tall, so a 999px right end asks for 1998px of radius in 32px of height → factor 0.016 →
-          it drags the left corners down with it (a 14px left end rendered as 0.22px, i.e. square). The
-          left corner was uncroppable for that reason alone; no radius applied to it could ever show. */}
-      {/* The well recipe carries the recess; the border is gone with it (shadows are the edge). The floor
+      {/* Recessed well. The well recipe carries the recess; the border is gone with it (shadows are the edge). The floor
           stays #000 rather than taking a well's usual face: it isn't a surface here, it's the unlit-lamp
-          field the gradient, glass, grime and bloom below are all tuned against, and lifting it toward the
+          field the dots, glass, grime and bloom below are all tuned against, and lifting it toward the
           screens' #0d0d0f would light every dead lamp on the panel. */}
       <div style={{
         position: 'relative', flex: 1, alignSelf: 'stretch', overflow: 'hidden',
-        borderRadius: `${WELL_R_LEFT}px ${WELL_H / 2}px ${WELL_H / 2}px ${WELL_R_LEFT}px`,
+        borderRadius: 20 - TILE_PAD,
         background: '#000', boxShadow: PF_SHADOW_RECESSED_SM,
       }}>
-        {/* Dot-matrix panel. The mask lives HERE, on a wrapper pinned to the well — not on the fill.
-            That's the load-bearing detail: mask-size is relative to the element it's on, so masking
-            the fill itself would make the lamp grid stretch and slide every frame as the level moves.
-            Pinned to the well, the lattice is fixed and the fill just sweeps beneath it, which is what
-            makes lamps light up in place like a real panel. */}
-        <div style={{ position: 'absolute', inset: 3, ...DOT_MASK }}>
-          {/* Lit lamps. The gradient spans the FULL well and is revealed by a clip — it is NOT a
-              narrow element that grows. That distinction is the difference between a meter and a
-              bug: painting the gradient on a width-animated element compresses the whole green→red
-              ramp into whatever the level happens to be, so a 20%-full meter lights a RED lamp in
-              column 5. (The old solid bar did exactly that; a smooth blur just hid it.) Anchored to
-              the well, green sits at the left and red only ever lights near the top of the scale.
-              The clip inset is quantised to whole lamp columns in the rAF loop. */}
-          <div ref={fillRef} style={{
-            position: 'absolute', inset: 0,
-            background: METER_GRADIENT,
-            clipPath: 'inset(0 36% 0 0)',
-          }} />
-        </div>
+        <div style={MET_BOX}><canvas ref={lampsRef} aria-hidden="true" style={MET_CANVAS} /></div>
         {/* Cover glass. It covers the LAMPS — but not their bloom, which is painted over it below. */}
         <div style={GLASS}>
           {/* Grime first, scratches over it: a scratch is a fresh facet in the glass, so it cuts
@@ -457,28 +388,10 @@ function MeterTile({ track, open }) {
             maskImage: 'linear-gradient(180deg, #000 0%, rgba(0,0,0,0.45) 55%, rgba(0,0,0,0.2) 100%)',
           }} />
         </div>
-        {/* Bloom — the lamps' light AFTER it has come through the pane, which is why this is painted
-            OVER the glass and not under it. Under the glass the pane's darkening and its reflection sat
-            on top of the glow and held it back; the light a panel throws at you doesn't get dimmed by
-            the very glass it just passed through. Screened over the cover, the glow washes across the
-            reflections and the scratches — light spilling past the pane, exactly like a real one.
-
-            The blur sits on the WRAPPER, one level above the mask and the clip, so it blurs content
-            that is already dotted and already cut to the level. Both orderings matter: blurring the
-            gradient before the mask would just re-dot a soft image (no spill between lamps), and
-            blurring before the clip is what keeps the leading edge soft — put the clip on the blurred
-            element itself and it slices the glow off with a hard vertical edge, which reads as a lit
-            rectangle rather than light. */}
-        <div aria-hidden="true" style={{
-          position: 'absolute', inset: 3, pointerEvents: 'none',
-          filter: 'blur(4px)', opacity: 1, mixBlendMode: 'screen',
-        }}>
-          <div style={{ position: 'absolute', inset: 0, ...DOT_MASK }}>
-            <div ref={glowRef} style={{
-              position: 'absolute', inset: 0,
-              background: METER_GRADIENT, clipPath: 'inset(0 36% 0 0)',
-            }} />
-          </div>
+        {/* Bloom: the lamps' light AFTER it has come through the pane, so it is painted OVER the glass. Under it,
+            the pane's darkening and reflection would hold the glow back. Same dots, lit ones only, blurred. */}
+        <div style={{ ...MET_BOX, pointerEvents: 'none', filter: 'blur(4px)', mixBlendMode: 'screen' }}>
+          <canvas ref={bloomRef} aria-hidden="true" style={MET_CANVAS} />
         </div>
       </div>
     </div>
@@ -802,45 +715,27 @@ function PlaybackDisc({ track }) {
   )
 }
 
-// —— BPM + Camelot circles (Decision Log #62, #63) ————————————————————————————————————
-// Circles are sized by HEIGHT: each takes the pill's inner height and derives its width from
-// aspect-ratio, so they stay perfect circles instead of stretching to fill the cell width. They sit
-// snug side-by-side, centered in the pill (justify-content: center), capped so they never overflow.
-const CIRCLE_MAX = 84 // px — caps the circles at their regular-window size so they don't keep growing
-                      // (and overflowing the narrower pill) at very wide/tall viewports
-
-// A dark readout screen (SCREEN) sunk into the raised pill, not a module sitting on it — so the shadow is
-// purely inset (PF_SHADOW_RECESSED) and the face drops below the tile rather than stepping above it. The
-// accent ring stays a border: it's the Camelot/BPM colour coding, not part of the shader.
-function StatCircle({ value, label, ringColor, ringWidth, valueColor }) {
+// —— BPM + Camelot tiles (Decision Log #62, #63) —————————————————————————————————————
+// Two small bento tiles, same corners as the disc and the tiles below: label at the top, number at the bottom.
+// Sizes live in index.css (.deck-stats).
+function StatTile({ value, label, color }) {
   return (
-    <div style={{
-      height: '100%', maxHeight: CIRCLE_MAX, aspectRatio: '1 / 1', flexShrink: 0, borderRadius: '50%',
-      border: `${ringWidth}px solid ${ringColor}`, background: SCREEN, boxSizing: 'border-box',
-      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-      boxShadow: PF_SHADOW_RECESSED,
-    }}>
-      <div style={{ fontFamily: FONT, fontSize: F_NUM, fontWeight: 600, color: valueColor, lineHeight: 1 }}>{value}</div>
-      <div style={{ fontFamily: FONT, fontSize: F_TILE_LABEL, fontWeight: 500, color: SUB, marginTop: 2 }}>{label}</div>
+    <div className="deck-stat" style={{ background: TILE_BG, boxShadow: TILE_SHADOW }}>
+      <span style={TILE_HEADER}>{label}</span>
+      <span className="deck-stat-value" style={{ color }}>{value}</span>
     </div>
   )
 }
 
 function BpmCamelot({ track }) {
-  const bpm = track.bpm != null ? Math.round(track.bpm) : '—'
-  const camelot = track.camelot ? String(track.camelot).replace(/\s+/g, '').toUpperCase() : null
+  const key = parseCamelot(track.camelot)
   return (
-    // Pill fills the column width (so it matches the VU meter below), holding the two circles centered
-    // + snug. Overflow at wide viewports is prevented by the circle-size cap (CIRCLE_MAX), not a width cap.
-    <div style={{
-      flex: '1.6 1 0', minHeight: 0,
-      display: 'flex', gap: 16, alignItems: 'center', justifyContent: 'center',
-      padding: PAD_PILL, borderRadius: 1000, boxSizing: 'border-box',
-      background: TILE_BG, boxShadow: TILE_SHADOW,
-    }}>
-      <StatCircle value={bpm} label="BPM" ringColor={ACCENT} ringWidth={1} valueColor="#fff" />
-      {/* Key value colored by the Slice 11 Camelot hue system (A/B variants share a hue); '—' → gray. */}
-      <StatCircle value={camelot ?? '—'} label="Camelot" ringColor={ACCENT2} ringWidth={2} valueColor={camelotColor(camelot)} />
+    <div className="deck-stats" style={{ flex: '1.6 1 0', minHeight: 0, fontFamily: FONT }}>
+      <div className="deck-stats-pair" style={{ gap: GAP }}>
+        <StatTile label="BPM" value={track.bpm != null ? Math.round(track.bpm) : '—'} color={track.bpm != null ? ACCENT : SUB} />
+        {/* Key coloured by the Slice 11 Camelot hue system (A/B variants share a hue); unknown → gray. */}
+        <StatTile label="CAMELOT" value={key ? `${key.num}${key.letter}` : '—'} color={camelotColor(track.camelot)} />
+      </div>
     </div>
   )
 }
@@ -871,7 +766,7 @@ function NextUp({ track, nextTrack }) {
       // art/name/artist row up with the top of that tile's recessed key box.
       display: 'flex', flexDirection: 'column', justifyContent: 'flex-start',
     }}>
-      <div style={{ fontFamily: FONT, fontSize: 10, fontWeight: 500, color: SUB, letterSpacing: '0.04em' }}>NEXT UP</div>
+      <div style={TILE_HEADER}>NEXT UP</div>
       {nextTrack ? (
         // Top-anchored to the key box: marginTop 8 mirrors the Compatible Keys well's own marginTop,
         // and with identical header + padding on both tiles that lands the art/name/artist row's top
@@ -922,24 +817,18 @@ function NextUp({ track, nextTrack }) {
 }
 
 // —— Compatible Keys (Decision Log #65) ———————————————————————————————————————————————
-// A mini relationship diagram (not a flat badge list) that shows HOW the keys relate: the current
-// song's key anchors the center, its two wheel-adjacent keys flank it horizontally (strong Camelot
-// transitions, green), and its parallel key hangs below (mild transition, amber). Connector lines
-// carry the same colour as the key they reach, so the geometry itself reads the compatibility.
-const KEY_STYLE = { fontFamily: MONO, fontSize: 12, fontWeight: 600, whiteSpace: 'nowrap', padding: '0 3px' }
+// A little planetary system: the song's own key is the planet in the middle, and the keys it mixes with orbit it.
+// Its two wheel neighbours sit either side (strong, green), its parallel key centred below (mild, amber). Positions
+// live in index.css (.key-orbit) because they change with the tile's height: on a short window BENTO2 squeezes the
+// tile to its 84px floor, too low for an orbit, and the planets line up in a row instead.
 const GREEN = WIRE_COLORS.strong // #1EFFB8 — adjacent (strong)
 const AMBER = WIRE_COLORS.mild   // #F7CB29 — parallel (mild)
-const H_LINE = { width: 14, height: 1, background: 'rgba(30,255,184,0.4)' }  // green, adjacent connectors
-const V_LINE = { width: 1, height: 14, background: 'rgba(247,203,41,0.4)' }  // amber, parallel connector
+const PLANET_TEXT = { fontFamily: FONT, fontWeight: 600, lineHeight: 1, whiteSpace: 'nowrap' }
 
 function CompatibleKeys({ track }) {
   const camelot = track.camelot ? String(track.camelot).replace(/\s+/g, '').toUpperCase() : null
   const wheel = camelot ? CAMELOT_WHEEL[camelot] : null
-  // Current key rendered in its own Camelot colour (same hue as the Camelot circle above), with a
-  // 0.5-alpha glow of that colour under it.
-  const curColor = camelot ? camelotColor(camelot) : null
-  const glow = curColor ? curColor.replace('hsl(', 'hsla(').replace(')', ', 0.5)') : null
-
+  const reduce = useReducedMotion()
   return (
     <div style={{
       // 25px narrower than the disc above it, so NextUp (flex:'260 1 0') absorbs the 25px and grows.
@@ -948,7 +837,7 @@ function CompatibleKeys({ track }) {
       //
       // The 147px floor is load-bearing, not defensive padding. DISC_W is an 11.3vw clamp, so on a
       // narrow window it shrinks faster than the key badges can: the widest possible key set (three
-      // 3-char Camelot codes, e.g. 10A/12A/11B) needs ~117px, and with 30px of tile padding that means
+      // 3-char Camelot codes, e.g. 10A/11A/12A) needs ~117px, and with 30px of tile padding that means
       // the tile can never go below ~147 without clipping them. Below ~1550px the floor takes over and
       // the tile simply stops shrinking — NextUp gets whatever is left, which is less than the full
       // 25px there, but nothing is ever cut off. (The old DISC_W width already clipped those tracks on
@@ -958,32 +847,34 @@ function CompatibleKeys({ track }) {
       background: TILE_BG, boxShadow: TILE_SHADOW,
       display: 'flex', flexDirection: 'column',
     }}>
-      {/* Header rides on the tile surface, above the recess — matches "NEXT UP" next door. */}
-      <div style={{ fontFamily: FONT, fontSize: 10, fontWeight: 500, color: SUB, letterSpacing: '0.04em' }}>COMPATIBLE KEYS</div>
-      {/* Recessed inset well (same recipe as the search bar / slider wells) holding the diagram. */}
-      <div style={{
-        flex: 1, minHeight: 0, marginTop: 8,
-        borderRadius: 10, background: SCREEN,
-        boxShadow: PF_SHADOW_RECESSED_SM,
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-      }}>
-        {wheel ? (
-          // 5-column grid: [left]—[current]—[right] across row 1; the vertical line and parallel key
-          // sit in column 3 (row 2/3), so they stay anchored under the current key regardless of how
-          // wide the flanking codes are.
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, auto)', alignItems: 'center', justifyItems: 'center' }}>
-            <span style={{ gridColumn: 1, gridRow: 1, ...KEY_STYLE, color: GREEN }}>{wheel.adjacent[0]}</span>
-            <div style={{ gridColumn: 2, gridRow: 1, ...H_LINE }} />
-            <span style={{ gridColumn: 3, gridRow: 1, fontFamily: MONO, fontSize: 14, fontWeight: 700, color: curColor, textShadow: `0 0 6px ${glow}`, whiteSpace: 'nowrap', padding: '0 3px' }}>{camelot}</span>
-            <div style={{ gridColumn: 4, gridRow: 1, ...H_LINE }} />
-            <span style={{ gridColumn: 5, gridRow: 1, ...KEY_STYLE, color: GREEN }}>{wheel.adjacent[1]}</span>
-            <div style={{ gridColumn: 3, gridRow: 2, ...V_LINE }} />
-            <span style={{ gridColumn: 3, gridRow: 3, ...KEY_STYLE, color: AMBER }}>{wheel.parallel}</span>
-          </div>
-        ) : (
-          // Key-unknown empty state — a lone "—", matching the Camelot circle's unknown readout.
-          <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 600, color: SUB }}>—</span>
-        )}
+      <div style={TILE_HEADER}>COMPATIBLE KEYS</div>
+      <div className="key-orbit" style={{ flex: 1, minHeight: 0, marginTop: 6 }}>
+        {/* Keyed by song, so each one opened swings its planets out afresh. */}
+        <div key={track.id} className="key-orbit-stage" role="img" aria-label={wheel ? `${camelot} mixes smoothly with ${wheel.adjacent.join(' and ')}, and mildly with ${wheel.parallel}` : 'Key unknown'}>
+          <svg className="key-orbit-path" viewBox="0 0 88 56" preserveAspectRatio="none" fill="none" aria-hidden="true">
+            <ellipse cx="44" cy="28" rx="44" ry="28" vectorEffect="non-scaling-stroke" stroke="rgba(255,255,255,0.2)" strokeWidth="1.2" strokeDasharray="1.5 4.5" strokeLinecap="round" />
+          </svg>
+          {wheel && [
+            { at: 'prev', code: wheel.adjacent[0], color: GREEN, from: { x: 43 } },
+            { at: 'next', code: wheel.adjacent[1], color: GREEN, from: { x: -43 } },
+            { at: 'parallel', code: wheel.parallel, color: AMBER, from: { y: -30 } },
+          ].map(({ at, code, color, from }, n) => (
+            <motion.span
+              key={at} className={`key-orbit-planet is-${at}`}
+              initial={reduce ? false : { ...from, scale: 0.3, opacity: 0 }}
+              animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 17, mass: 0.8, delay: 0.18 + n * 0.08 }}
+              // Tint laid over the tile's own face, so the orbit line doesn't show through the planet.
+              style={{ ...PLANET_TEXT, fontSize: 10.5, color, background: `linear-gradient(${color}2e, ${color}2e), ${TILE_BG}`, boxShadow: `inset 0 0 0 1.2px ${color}` }}
+            >{code}</motion.span>
+          ))}
+          <span className="key-orbit-planet is-current" style={{
+            ...PLANET_TEXT, fontSize: 13, fontWeight: 700,
+            // Same hue as the Camelot circle above. Flat, like its satellites: a readout, not something to press.
+            background: wheel ? camelotColor(camelot) : 'none', color: wheel ? '#141416' : SUB,
+            boxShadow: wheel ? 'none' : 'inset 0 0 0 1.2px rgba(255,255,255,0.2)',
+          }}>{wheel ? camelot : '—'}</span>
+        </div>
       </div>
     </div>
   )
@@ -1082,7 +973,7 @@ function ReadonlySlider({ value, display, color, leftLabel, rightLabel }) {
 
 // The two sliders follow the active Explore By preset rather than hardcoding Energy/Mood (Decision
 // Log #67 — "switchable presets that swap both sliders"). Top slider = the preset's Y axis, bottom =
-// its X axis, matching how the compass and map lay the axes out, so a song's position on the map and
+// its X axis, matching how the compass and map lay the axes out and colour them (Y orange, X blue), so a song's position on the map and
 // its slider readings describe the same two features. `resolvePreset` also covers the 'custom' key,
 // where poles come from whichever features the user picked in the dropdowns.
 function AxisSliders({ track }) {
@@ -1112,9 +1003,9 @@ function AxisSliders({ track }) {
       alignItems: 'center', columnGap: 12, rowGap: SLIDER_GAP,
     }}>
       {/* Y axis (vertical on the map) — Chill→Intense on Vibe, Slow→Fast on Dancefloor, etc. */}
-      <ReadonlySlider {...readout(p.yFeature)} color={ACCENT2} leftLabel={p.yLow} rightLabel={p.yHigh} />
+      <ReadonlySlider {...readout(p.yFeature)} color={ACCENT} leftLabel={p.yLow} rightLabel={p.yHigh} />
       {/* X axis (horizontal on the map) — Dark→Bright on Vibe, Mellow→Groovy on Dancefloor, etc. */}
-      <ReadonlySlider {...readout(p.xFeature)} color={ACCENT} leftLabel={p.xLow} rightLabel={p.xHigh} />
+      <ReadonlySlider {...readout(p.xFeature)} color={ACCENT2} leftLabel={p.xLow} rightLabel={p.xHigh} />
     </div>
   )
 }

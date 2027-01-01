@@ -335,7 +335,7 @@ function TrackNode({ id, data }) {
   // appears on the edge nearest the cursor (kept off the incoming edge). A pointerdown anywhere on
   // the node starts the wire drag from that edge. Only the tail wires this up.
   const [hoverOut, setHoverOut] = useState(null)
-  const grabbable = buildMode && isTail
+  const grabbable = buildMode && isTail && !flowMode // Flow is for presenting: no wiring
   const inCardinal = sockets ? Object.keys(sockets).find((c) => sockets[c] === 'in') : null
 
   // Measure off the element the handler is bound to (e.currentTarget = the node root), so the
@@ -671,10 +671,10 @@ function TrackNode({ id, data }) {
         // `filter: brightness()` here — a CSS filter forces each of 100+ nodes into its own filter
         // surface and stalls pan compositing. Instead a cheap inner black overlay (see dimActive below)
         // composites as a plain rect. See `dimActive`.
-        // Flow ON hides every non-chain song (opacity 0, above). A hidden song must also stop taking the
-        // pointer, or hovering/clicking what looks like blank map actually lands on the invisible node
-        // sitting there — previewing or opening a song that isn't shown. Only the lit chain stays live.
-        pointerEvents: flowMode && (isOrphan || dimmed) ? 'none' : undefined,
+        // Flow ON hides the DOM nodes (opacity 0, above) and draws the chain as planets, so nothing hidden may
+        // take the pointer: not the other songs, and not this node's own box, which isn't the planet's size.
+        // Chain songs get a planet-sized hit circle instead (below).
+        pointerEvents: flowMode ? 'none' : undefined,
         // Counter the pane's zoom. The factor lives in the --node-scale CSS var, written by the map
         // once per throttled frame, so zooming rescales every node via CSS with no React re-render.
         // Out of the transition (tracks zoom instantly, no rubber-banding); the 400ms morph below
@@ -777,7 +777,7 @@ function TrackNode({ id, data }) {
 
       {/* Connected socket dots — permanent on chain songs (IN faces the previous song, OUT the next).
           Each is a draggable "plug": grabbing it unplugs that wire (Slice 9 r3 #2/#5). */}
-      {buildMode && sockets && Object.entries(sockets).map(([cardinal, role]) => (
+      {buildMode && !flowMode && sockets && Object.entries(sockets).map(([cardinal, role]) => (
         <Socket
           key={cardinal}
           cardinal={cardinal}
@@ -785,6 +785,16 @@ function TrackNode({ id, data }) {
           onGrab={unplugSocket ? (e) => { e.stopPropagation(); unplugSocket(id, role, e) } : undefined}
         />
       ))}
+
+      {/* Flow: the planet's clickable area. --flow-hit is its on-screen size in canvas units (see applyZoom);
+          dividing by this node's own scale cancels it out, so the circle matches what the night sky draws. */}
+      {flowMode && !isOrphan && !dimmed && (
+        <div style={{
+          position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%)', borderRadius: '50%',
+          width: `calc(var(--flow-hit) / (var(--node-scale, 1) * ${headBumpFactor} * ${previewScale}))`, aspectRatio: '1 / 1',
+          pointerEvents: 'auto', cursor: 'pointer',
+        }} />
+      )}
 
       {/* Tail's open outgoing socket — hover-revealed on the edge nearest the cursor. Tagged
           'wire-grab' so the drag overlay can hide it while a wire is in flight. */}

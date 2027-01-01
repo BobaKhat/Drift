@@ -131,6 +131,18 @@ const BLOOM_THRESHOLD = 0.67
 const BLOOM_PULSE = 0.06
 const BASS_FLASH = 0.08
 
+// —— GREEN, turned down. The eye (and the bloom's luminance cut) weighs green far more than any other hue, so at the
+// same settings a green record comes out neon, with a halo strong enough to blur the grains. GREEN_GLOW_CUT takes
+// that much off its halo, GREEN_SAND_MUTE takes that much colour out of the sand. Both scale with how far green
+// leads the other two channels, so teal, yellow and olive, where it shares the lead, are barely touched.
+const GREEN_GLOW_CUT = 0.75
+const GREEN_SAND_MUTE = 0.3
+const GREEN_LEAD = /* glsl */ `
+#define GREEN_GLOW_CUT ${GREEN_GLOW_CUT.toFixed(2)}
+#define GREEN_SAND_MUTE ${GREEN_SAND_MUTE.toFixed(2)}
+float greenLead(vec3 c) { return clamp((c.g - max(c.r, c.b)) / max(c.g, 0.001), 0.0, 1.0); }
+`
+
 // —— The lighting rig. Three lights, no shadows (65k points cannot afford a shadow map, and sand at
 // this scale self-shadows into the fake AO term rather than casting). Directions are in the point
 // sprite's space: +x right, +y up the screen, +z toward the camera.
@@ -1070,7 +1082,7 @@ uniform float uGlow;        // GLOW — constant across the catalogue; drives em
 uniform float uBassImpulse; // the decaying bass transient, 0..1 — the same one that drives the hop
 
 #define BASS_FLASH ${BASS_FLASH.toFixed(2)}
-
+${GREEN_LEAD}
 uniform vec3 uKeyDir;    uniform vec3 uKeyColor;    uniform float uKeyI;
 uniform vec3 uFillDir;   uniform vec3 uFillColor;   uniform float uFillI;
 uniform vec3 uRimColor;  uniform float uRimI;
@@ -1119,6 +1131,7 @@ void main() {
   // saturation exactly and only lifts its brightness; the lighting below puts the shading back.
   float peak = max(uColor.r, max(uColor.g, uColor.b));
   vec3 albumHue = uColor / max(peak, 0.001);
+  albumHue = mix(albumHue, vec3(dot(albumHue, vec3(0.299, 0.587, 0.114))), GREEN_SAND_MUTE * greenLead(albumHue));
 
   vec3 baseSand = mix(vec3(0.78, 0.74, 0.68), vec3(0.72, 0.70, 0.66), step(0.5, vRand));
   vec3 baseColor = mix(baseSand, albumHue, 0.75) * (0.85 + vRand * 0.3);
@@ -1160,19 +1173,18 @@ void main() {
   // —— EMISSIVE. The sand is lit from within, on every record equally (uGlow is a constant now). The
   // grain emits its OWN hue — no white mixed in — so the record's colour stays pure.
   //
-  // The one hard requirement is that every song actually glows: the bloom is a luminance high-pass, and
+  // The one hard requirement is that every song actually glows. A luminance cut can't promise that:
   // hues carry wildly different luminance weights (red 0.299, green 0.587, blue only 0.114), so a dark
   // or deep-blue cover can emit its true colour and still sit entirely under the cut, glowing not at all.
   // Earlier passes tried to fix this per-hue — a warmth-gated white mix for reds, an inverse-luminance
   // boost for blues — and it was both fiddly and still left the darkest covers under the threshold.
   //
-  // Replace all of it with one guarantee applied to the FINAL emissive: a luminance floor. Anything too
-  // dim to bloom is scaled up until it just clears the threshold, preserving its hue exactly; anything
-  // already bright enough passes through untouched. Red, blue, purple, dark brown — every case, one rule.
+  // So the emissive only gets a luminance floor, which keeps dark hues readable: anything dimmer is scaled up
+  // to it with its hue intact. Whether a grain BLOOMS is settled in BLOOM_PICK_FRAG.
   vec3 emissive = albumHue * uGlow * 0.3;
 
   float emissiveLuma = dot(emissive, vec3(0.299, 0.587, 0.114));
-  float minLuma = 0.35;   // solidly above the bloom threshold, so dark covers glow clearly
+  float minLuma = 0.35;
   if (emissiveLuma < minLuma && emissiveLuma > 0.001) {
     emissive *= minLuma / emissiveLuma;
   }
@@ -1223,6 +1235,43 @@ void main() {
   float alpha = smoothstep(1.0, mix(0.85, 0.7, uGlow), sqrt(r2));
 
   gl_FragColor = vec4(rolloff(lit), alpha);
+}
+`
+
+// —— BLOOM PICK: which pixels glow, and how much. Replaces three's own high-pass, which judges brightness by
+// luminance. Luminance barely counts red (0.21) or blue (0.07), so the sand of a deep red cover could never reach
+// BLOOM_THRESHOLD however hard it was lit, and that record got no glow at all: raw, flat grains.
+//
+// So the glow is three's own pick plus a share of a second one that judges a grain by its STRONGEST channel, where
+// hot red is as hot as hot white. GLOW_SHARE is how much of that second pick is added. Keep it low: nearly every
+// grain of a strong colour passes it, and at full strength the halo takes over, the gaps fog up and the grains melt
+// into each other. The sand is the subject; this only has to stop it looking raw.
+//
+// GLOW_PURITY takes some of the white out of a coloured grain's halo, so it doesn't wash the record's colour to pastel.
+// Greys are untouched by both (strongest channel = luminance), so neutral covers look the way the bloom was tuned.
+const GLOW_SHARE = 0.2
+const GLOW_PURITY = 0.5
+
+const BLOOM_PICK_FRAG = /* glsl */ `
+#define GLOW_SHARE ${GLOW_SHARE.toFixed(2)}
+#define GLOW_PURITY ${GLOW_PURITY.toFixed(2)}
+uniform sampler2D tDiffuse;
+uniform float luminosityThreshold;
+uniform float smoothWidth;
+varying vec2 vUv;
+
+${GREEN_LEAD}
+float cut(float v) { return smoothstep(luminosityThreshold, luminosityThreshold + smoothWidth, v); }
+
+void main() {
+  vec4 texel = texture2D(tDiffuse, vUv);
+  float peak = max(texel.r, max(texel.g, texel.b));
+  float low = min(texel.r, min(texel.g, texel.b));
+  float sat = (peak - low) / max(peak, 0.001);
+  float pick = mix(cut(luminance(texel.rgb)), cut(peak), GLOW_SHARE);
+  float green = greenLead(texel.rgb);
+  vec3 glow = texel.rgb - low * sat * GLOW_PURITY * (1.0 - green);
+  gl_FragColor = vec4(glow * (1.0 - GREEN_GLOW_CUT * smoothstep(0.0, 0.5, green)) * pick, texel.a * pick);
 }
 `
 
@@ -1613,6 +1662,7 @@ export default function DeckVisualizer({ track, open }) {
     const bloom = new UnrealBloomPass(
       new THREE.Vector2(256, 256), BLOOM_STRENGTH, BLOOM_RADIUS, BLOOM_THRESHOLD,
     )
+    bloom.materialHighPassFilter.fragmentShader = BLOOM_PICK_FRAG
     composer.addPass(bloom)
     composer.addPass(new OutputPass())
 

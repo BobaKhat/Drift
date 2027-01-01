@@ -26,7 +26,7 @@ export function useSmoothWheelZoom(wrapperRef) {
   useEffect(() => {
     const root = wrapperRef.current
     if (!root) return undefined
-    let pending = 0, raf = 0, last = 0, lastEvent = 0, at = null, gliding = false
+    let pending = 0, raf = 0, last = 0, lastEvent = 0, at = null, gliding = false, held = false
 
     const step = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000); last = now
@@ -47,6 +47,7 @@ export function useSmoothWheelZoom(wrapperRef) {
       const gap = e.timeStamp - lastEvent; lastEvent = e.timeStamp
       // Pinch / ctrl-zoom is already smooth; panels floating over the map keep their own scrolling.
       if (e.ctrlKey || !e.target.closest?.('.react-flow__renderer') || e.target.closest('.nowheel')) return
+      if (held) { e.preventDefault(); e.stopPropagation(); return }
       if (!isNotched(e, gap)) return
       e.preventDefault(); e.stopPropagation()
       const dy = e.deltaY * (e.deltaMode === 1 ? 25 : e.deltaMode === 2 ? 500 : 1) // to px, at React Flow's own rates
@@ -56,7 +57,19 @@ export function useSmoothWheelZoom(wrapperRef) {
       if (!gliding) { gliding = true; last = performance.now(); raf = requestAnimationFrame(step) }
     }
 
+    // Grabbing the map ends the zoom there and then. A wheel event landing mid-drag (the rest of a glide, or a
+    // trackpad's momentum) makes d3-zoom re-anchor the drag to the wheel's position, and the map leaps by the
+    // distance between the two.
+    const onDown = () => { held = true; pending = 0; gliding = false; cancelAnimationFrame(raf) }
+    const onUp = () => { held = false }
+
     root.addEventListener('wheel', onWheel, { capture: true, passive: false })
-    return () => { root.removeEventListener('wheel', onWheel, { capture: true }); cancelAnimationFrame(raf) }
+    root.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('pointerup', onUp, true); window.addEventListener('pointercancel', onUp, true); window.addEventListener('blur', onUp)
+    return () => {
+      root.removeEventListener('wheel', onWheel, { capture: true }); root.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('pointerup', onUp, true); window.removeEventListener('pointercancel', onUp, true); window.removeEventListener('blur', onUp)
+      cancelAnimationFrame(raf)
+    }
   }, [wrapperRef])
 }

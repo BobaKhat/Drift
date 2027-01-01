@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useStoreApi } from '@xyflow/react'
 import * as THREE from 'three'
-import { flowDiscPx, FLOW_SPACING, FLOW_PULSE_LEN, FLOW_PERIOD_S } from './WireEdge'
+import { flowDiscPx, FLOW_HIT_SLOP, FLOW_SPACING, FLOW_PULSE_LEN, FLOW_PERIOD_S } from './WireEdge'
 import { flowWires } from '../lib/flowWires'
 import { audioEngine } from '../lib/audioEngine'
 import { flowPop, setFlowPop } from '../lib/flowPop'
@@ -484,15 +484,20 @@ export default function StarfieldLayer({ active, reducedMotion = false, nodes = 
     const onPointerMove = (e) => {
       const box = host.getBoundingClientRect()
       pointer.x = e.clientX - box.left; pointer.y = e.clientY - box.top
-      // Over the map itself — not a toolbar or panel floating above it — and not mid-drag.
-      pointer.over = e.pointerType !== 'touch' && !e.buttons && !!e.target.closest?.('.react-flow')
+      // Over the map itself, not a toolbar or panel floating above it. While a button is down keep whatever was
+      // true: a press that wobbles a pixel must not drop the planet it is clicking.
+      if (!e.buttons) pointer.over = e.pointerType !== 'touch' && !!e.target.closest?.('.react-flow')
     }
     const onPointerLeave = () => { pointer.over = false }
     pane?.addEventListener('pointermove', onPointerMove); pane?.addEventListener('pointerleave', onPointerLeave)
+    const nodeEl = (id) => pane?.querySelector(`.react-flow__node[data-id="${CSS.escape(id)}"]`)
     const setHover = (id) => {
       if (id === hoverId) return
       if (hoverId) setFlowPop(hoverId, false, !motion)
       if (id) setFlowPop(id, true, !motion)
+      // Where planets overlap, the one that pops must also be the one that takes the click (see index.css).
+      if (hoverId) nodeEl(hoverId)?.removeAttribute('data-flow-near')
+      if (id) nodeEl(id)?.setAttribute('data-flow-near', '')
       hoverId = id
     }
 
@@ -523,7 +528,7 @@ export default function StarfieldLayer({ active, reducedMotion = false, nodes = 
         const discPx = flowDiscPx(zoom)
         const dcx = discPx/width, dcy = discPx/height // half-size in clip (×2 below)
         const pi = stepPulse(list, n, tsec)
-        let near = null, nearD = discPx/2 + 6 // a little forgiveness around the rim
+        let near = null, nearD = discPx/2 + FLOW_HIT_SLOP
         for (let i=0;i<n;i++){
           const sx = list[i].x*zoom + tr[0], sy = list[i].y*zoom + tr[1]
           const cx = (sx/width)*2 - 1, cy = 1 - (sy/height)*2

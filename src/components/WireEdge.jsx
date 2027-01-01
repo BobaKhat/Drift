@@ -38,6 +38,9 @@ export const FLOW_PERIOD_S = FLOW_SPACING / FLOW_SPEED
 // pile up — and grows to a readable cover zoomed in. Shared so the wires end exactly at the disc's rim.
 export const flowDiscPx = (zoom) => Math.min(76, Math.max(20, 57 * Math.sqrt(zoom)))
 
+// How far outside a planet's rim still counts as pointing at it, in screen px.
+export const FLOW_HIT_SLOP = 6
+
 // Half-size of the node along the socket's axis (width for E/W, height for N/S), scaled the same
 // way the node's DOM is: counter-scale × the circle-tier head bump. Returned in flow units, which
 // the viewport transform then multiplies by zoom — matching the dot's on-screen offset.

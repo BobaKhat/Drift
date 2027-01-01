@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import {
-  C, FONT, SELECTED,
+  C, FONT,
   PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 
@@ -15,8 +15,8 @@ import {
 // into it — the same material as the toolbar, search bar and rail.
 //
 // Two knob states, cross-faded as the knob slides. OFF = a raised grey module knob in the well (PF_MODULE
-// + PF_SHADOW_RAISED_SM), grey glyph. ON = the app's accent-RING "selected" chip (same as the icon-rail
-// active key + the search-bar icon): a 1.5px accent border over translucent dark glass + drop, accent glyph.
+// + PF_SHADOW_RAISED_SM), grey glyph. ON = the same raised key in solid
+// accent (orange FILL = on, like the selected row in Explore By), its glyph in the module grey.
 // The glyph is ONE element riding on top of both, so it can animate between states instead of dissolving.
 // Slides RIGHT (Off) → LEFT (Flow). "Off" stays gray; "Flow" lights accent, so everything naming the live
 // state is accent and everything naming the idle one is gray.
@@ -44,53 +44,53 @@ const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
 const SLIDE_SPRING = { type: 'spring', stiffness: 380, damping: 26, mass: 0.8 }   // knob travel: a touch of overshoot
 const NONE = { duration: 0 }
 
-// The Orion constellation — the app's namesake, and what Flow does to a set: loose stars become a figure.
-// OFF: seven unconnected stars, tilted. ON: the sky rights itself as the knob slides and one line runs
-// through the stars, each flaring as it is reached, the belt joining last. Listed in the order the line
-// visits them (Saiph → Alnitak → Betelgeuse → Bellatrix → Mintaka → Rigel); `at` is how far along it sits.
+// Orion, the app's namesake: its seven main stars where they really sit in the sky (projected from catalogue
+// RA/dec, so don't nudge them by eye), sized by real brightness except the belt, kept small because its three
+// sit so close they read as one bar at this size. The outline is simplified to a closed hourglass (atlases go
+// over a head star and leave the feet unjoined). It is always there, faint; turning Flow on lights it from
+// Betelgeuse round and back, then the belt, each star flaring as it's reached. `at` is how far along the line
+// a star sits.
 const STARS = [
-  { x: 8, y: 24.4, r: 1.8, at: 0 },
-  { x: 10.2, y: 16.2, r: 1.5, at: 0.16 },
-  { x: 5.5, y: 4.6, r: 2.5, at: 0.38 },
-  { x: 20.4, y: 5.6, r: 1.9, at: 0.66 },
-  { x: 17.8, y: 12.2, r: 1.5, at: 0.79 },
-  { x: 22.8, y: 22.8, r: 2.5, at: 1 },
+  { x: 7.6, y: 3.2, r: 2.4, at: 0 },      // Betelgeuse
+  { x: 12.1, y: 14.9, r: 1.3, at: 0.22 }, // Alnitak (belt)
+  { x: 10, y: 24.8, r: 2, at: 0.4 },      // Saiph
+  { x: 20.4, y: 22.9, r: 2.5, at: 0.59 }, // Rigel
+  { x: 14.9, y: 12.9, r: 1.3, at: 0.8 },  // Mintaka (belt)
+  { x: 17, y: 4.6, r: 2.1, at: 0.9 },     // Bellatrix
+  { x: 13.5, y: 14.1, r: 1.3, at: 1 },    // Alnilam (belt)
 ]
-const BELT_STAR = { x: 14, y: 14.2, r: 1.5 }
-const FIGURE_D = `M${STARS.map((p) => `${p.x} ${p.y}`).join(' L')}`
-const BELT_D = `M${STARS[1].x} ${STARS[1].y} L${STARS[4].x} ${STARS[4].y}`
+const [BETELGEUSE, ALNITAK, SAIPH, RIGEL, MINTAKA, BELLATRIX, ALNILAM] = STARS
+const lineThrough = (...stars) => `M${stars.map((p) => `${p.x} ${p.y}`).join(' L')}`
+const FIGURE_D = lineThrough(BETELGEUSE, ALNITAK, SAIPH, RIGEL, MINTAKA, BELLATRIX, BETELGEUSE)
+const BELT_D = lineThrough(ALNITAK, ALNILAM, MINTAKA)
 const DRAW_DELAY = 0.1 // let the knob get moving first
 const DRAW_S = 0.55
 
 function ConstellationIcon({ on, hover, reduce }) {
-  const line = (delay, duration) => (reduce ? NONE : on
-    ? { pathLength: { delay, duration, ease: 'linear' }, opacity: { delay, duration: 0.05 } }
-    : { pathLength: { duration: 0.22, ease: 'easeIn' }, opacity: { delay: 0.18, duration: 0.06 } })
   const lineProps = { stroke: 'currentColor', strokeWidth: 1.4, strokeLinecap: 'round', strokeLinejoin: 'round' }
-  const star = (p, i, delay) => (
-    <motion.circle
-      key={i} cx={p.x} cy={p.y} r={p.r} fill="currentColor"
-      style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-      initial={false}
-      // ON: flare as the line arrives. OFF + hover: a quick twinkle across the loose stars, hinting there's
-      // a figure in them (the lines themselves wait for the click, so the reveal isn't spent on hover).
-      animate={reduce ? { scale: 1 } : on ? { scale: [1, 1.7, 1] } : hover ? { scale: [1, 1.4, 1] } : { scale: 1 }}
-      transition={reduce ? NONE : on ? { delay, duration: 0.36, ease: 'easeOut' } : hover ? { delay: i * 0.045, duration: 0.34 } : { duration: 0.15 }}
-    />
-  )
+  const lit = (delay, duration) => ({
+    initial: false,
+    animate: { pathLength: on ? 1 : 0, opacity: on ? 1 : 0 },
+    transition: reduce ? NONE : on
+      ? { pathLength: { delay, duration, ease: 'linear' }, opacity: { delay, duration: 0.05 } }
+      : { pathLength: { duration: 0.22, ease: 'easeIn' }, opacity: { delay: 0.18, duration: 0.06 } },
+  })
   return (
-    <motion.svg
-      width="100%" height="100%" viewBox="0 0 28 28" fill="none" aria-hidden="true"
-      initial={false} animate={{ rotate: on ? 0 : 24 }} transition={reduce ? NONE : SLIDE_SPRING}
-      style={{ overflow: 'visible' }}
-    >
-      <motion.path d={FIGURE_D} {...lineProps} initial={false}
-        animate={{ pathLength: on ? 1 : 0, opacity: on ? 0.75 : 0 }} transition={line(DRAW_DELAY, DRAW_S)} />
-      <motion.path d={BELT_D} {...lineProps} initial={false}
-        animate={{ pathLength: on ? 1 : 0, opacity: on ? 0.75 : 0 }} transition={line(DRAW_DELAY + DRAW_S, 0.14)} />
-      {STARS.map((p, i) => star(p, i, DRAW_DELAY + p.at * DRAW_S))}
-      {star(BELT_STAR, STARS.length, DRAW_DELAY + DRAW_S + 0.07)}
-    </motion.svg>
+    <svg width="100%" height="100%" viewBox="0 0 28 28" fill="none" aria-hidden="true" style={{ overflow: 'visible' }}>
+      <path d={`${FIGURE_D} ${BELT_D}`} {...lineProps} opacity={0.4} />
+      <motion.path d={FIGURE_D} {...lineProps} {...lit(DRAW_DELAY, DRAW_S)} />
+      <motion.path d={BELT_D} {...lineProps} {...lit(DRAW_DELAY + DRAW_S, 0.12)} />
+      {STARS.map((p, i) => (
+        <motion.circle
+          key={i} cx={p.x} cy={p.y} r={p.r} fill="currentColor"
+          style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
+          initial={false}
+          // ON: flare as the line arrives. OFF + hover: a quick twinkle along the stars.
+          animate={reduce ? { scale: 1 } : on ? { scale: [1, 1.5, 1] } : hover ? { scale: [1, 1.35, 1] } : { scale: 1 }}
+          transition={reduce ? NONE : on ? { delay: DRAW_DELAY + p.at * DRAW_S, duration: 0.36, ease: 'easeOut' } : hover ? { delay: i * 0.045, duration: 0.34 } : { duration: 0.15 }}
+        />
+      ))}
+    </svg>
   )
 }
 
@@ -128,7 +128,7 @@ export default function FlowToggle() {
 
       {/* Labels — both mounted; each slides out from behind the knob as it uncovers its half of the track,
           and tucks back toward it on the way out. "Flow" carries the accent so the lit state reads as one
-          unit (ring + glyph + label); "Off" stays gray, like the knob it names. */}
+          unit (knob + label); "Off" stays gray, like the knob it names. */}
       <Label x={LABEL_OFF_X} show={!on} from={12} reduce={reduce}>Off</Label>
       <Label x={LABEL_FLOW_X} show={on} from={-12} reduce={reduce} color={C.accent1}>Flow</Label>
 
@@ -149,18 +149,15 @@ export default function FlowToggle() {
             boxShadow: PF_SHADOW_RAISED_SM,
             opacity: on ? 0 : 1, transition: FADE,
           }} />
-          {/* ON — the accent-ring "selected" chip (icon-rail active key / search icon): a 1.5px accent
-              border over translucent dark glass + drop. */}
+          {/* ON — the same key, filled accent. */}
           <div style={{
             ...KNOB_BASE,
-            background: `${SELECTED.sheen}, ${SELECTED.fill}`,
-            border: `1.5px solid ${SELECTED.border}`,
-            boxShadow: `${SELECTED.drop}, ${SELECTED.rim}`,
-            backdropFilter: SELECTED.blur, WebkitBackdropFilter: SELECTED.blur,
+            background: C.accent1,
+            boxShadow: PF_SHADOW_RAISED_SM,
             opacity: on ? 1 : 0, transition: FADE,
           }} />
           <div style={KNOB_BASE}>
-            <span style={{ ...GLYPH_BOX, color: on ? C.accent1 : hover ? '#B4B4B4' : C.iconPrimary, transition: 'color 240ms ease' }}><ConstellationIcon on={on} hover={hover} reduce={reduce} /></span>
+            <span style={{ ...GLYPH_BOX, color: on ? PF_MODULE : hover ? '#B4B4B4' : C.iconPrimary, transition: 'color 240ms ease' }}><ConstellationIcon on={on} hover={hover} reduce={reduce} /></span>
           </div>
         </motion.div>
       </motion.div>

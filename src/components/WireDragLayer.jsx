@@ -35,7 +35,7 @@ const SNAP_RADIUS = 28
 // viewport edge, the map pans in that direction (speed proportional to how deep into the zone), so
 // users can wire to off-screen songs. Standard node-editor behavior.
 const EDGE_ZONE = 60
-const PAN_MAX_SPEED = 16 // px per frame at the very edge
+const PAN_MAX_SPEED = 960 // px per second at the very edge
 
 const clamp01 = (v) => Math.max(-1, Math.min(1, v))
 
@@ -90,6 +90,7 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
   const result = useRef({ mode: 'empty', targetId: null })
   const lastEvent = useRef(null)
   const raf = useRef(0)
+  const lastFrame = useRef(null) // the drag loop's previous frame time
   const suppressPan = useRef(false) // true for unplug drags — map stays put, only the wire moves (r4 #3b/#5)
 
   // The render loop is a stale closure for the whole drag, so read chainSet through a ref that's
@@ -117,7 +118,7 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
   // Pan the map when the cursor nears a viewport edge (Slice 9 #5). Returns nothing; mutates the
   // viewport, and the very next render() re-derives the wire against the panned viewport so the
   // dragged endpoint stays glued to the cursor while the canvas slides underneath.
-  const autoPan = (rect, e) => {
+  const autoPan = (rect, e, dt) => {
     const x = e.clientX - rect.left
     const y = e.clientY - rect.top
     let px = 0, py = 0
@@ -127,7 +128,8 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
     else if (y > rect.height - EDGE_ZONE) py = -(EDGE_ZONE - (rect.height - y)) / EDGE_ZONE
     if (px === 0 && py === 0) return
     const vp = rf.getViewport()
-    rf.setViewport({ x: vp.x + clamp01(px) * PAN_MAX_SPEED, y: vp.y + clamp01(py) * PAN_MAX_SPEED, zoom: vp.zoom })
+    const reach = PAN_MAX_SPEED * dt
+    rf.setViewport({ x: vp.x + clamp01(px) * reach, y: vp.y + clamp01(py) * reach, zoom: vp.zoom })
   }
 
   const render = () => {
@@ -292,11 +294,14 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
   // A single rAF loop runs for the whole drag: it auto-pans the map when the cursor nears an edge
   // and redraws the wire every frame. Running continuously (not just on pointermove) is what lets
   // the map keep panning while the cursor is held stationary at the edge (Slice 9 #5).
-  const loop = () => {
+  const loop = (now) => {
     raf.current = requestAnimationFrame(loop)
+    // Timed, not per frame, so a 120Hz screen doesn't pan twice as fast as a 60Hz one.
+    const dt = Math.min(0.05, (now - (lastFrame.current ?? now)) / 1000)
+    lastFrame.current = now
     const rect = containerRect()
     const e = lastEvent.current
-    if (rect && e && !suppressPan.current) autoPan(rect, e)
+    if (rect && e && !suppressPan.current) autoPan(rect, e, dt)
     render()
   }
 
@@ -306,6 +311,7 @@ const WireDragLayer = forwardRef(function WireDragLayer({ containerRef, chainSet
     window.removeEventListener('pointermove', onMove)
     window.removeEventListener('pointerup', onUp)
     if (raf.current) { cancelAnimationFrame(raf.current); raf.current = 0 }
+    lastFrame.current = null
     drag.current = null
     lastEvent.current = null
     suppressPan.current = false

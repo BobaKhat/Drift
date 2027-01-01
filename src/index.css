@@ -325,3 +325,52 @@ html, body, #root {
 }
 
 /* (Flow-on activation wavefront removed per request — Flow now just fades the night sky in.) */
+
+/* —— Flow mode pointer targets ————————————————————————————————————————————————————————————————————
+   Songs are drawn as planets, so only TrackNode's planet-sized hit circle takes the pointer, not React Flow's
+   invisible node box. The planet nearest the cursor (the one that pops) sits on top of any it overlaps, and above
+   the z-index the map gives a previewed node, or two overlapping planets trade the hover back and forth. */
+.drift-canvas[data-flow] .react-flow__node { pointer-events: none !important; }
+.drift-canvas[data-flow] .react-flow__node[data-flow-near] { z-index: 100000 !important; }
+
+/* —— Deck: BPM + key tiles ———————————————————————————————————————————————————————————————————————
+   Units are relative to the pair's own box (cqh, cqw), so a small deck shrinks the contents instead of clipping. */
+.deck-stats { container-type: size; }
+.deck-stats-pair { display: flex; height: 100%; }
+.deck-stat {
+  flex: 1 1 0; min-width: 0; box-sizing: border-box; border-radius: 20px; padding: min(14px, 13cqh) min(15px, 6cqw);
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+}
+.deck-stat-value { font-size: min(34px, 40cqh, 18cqw); font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
+
+/* —— Deck: Compatible Keys orbit ——————————————————————————————————————————————————————————————————
+   The song's key with its compatible keys around it (DeckPanel CompatibleKeys). `--d` is a planet's diameter,
+   `--x`/`--y` its centre on the 117px-wide stage. The satellites sit ON the ellipse (44 x `--ry`, centre `--cy`):
+   one either side, level with the song's key, and one at the very bottom. The song's key rides a little above the
+   ellipse's centre, to leave a clear gap over the bottom one.
+   The orbit flattens as the tile gets shorter, and becomes a plain row once there's no room for one. */
+.key-orbit { container-type: size; display: grid; place-items: center; }
+.key-orbit-stage { position: relative; width: 117px; height: 65px; --ry: 26px; --cy: 27px; --mid: 22px; }
+.key-orbit-path { position: absolute; left: 14.5px; top: calc(var(--cy) - var(--ry)); width: 88px; height: calc(var(--ry) * 2); overflow: visible; }
+.key-orbit-planet {
+  position: absolute; left: calc(var(--x) - var(--d) / 2); top: calc(var(--y) - var(--d) / 2);
+  width: var(--d); height: var(--d); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+}
+.key-orbit-planet.is-current  { --d: 31px; --x: 58.5px;  --y: var(--mid); }
+.key-orbit-planet.is-prev     { --d: 24px; --x: 15.3px;  --y: var(--mid); }
+.key-orbit-planet.is-next     { --d: 24px; --x: 101.7px; --y: var(--mid); }
+.key-orbit-planet.is-parallel { --d: 23px; --x: 58.5px;  --y: calc(var(--cy) + var(--ry)); }
+@container (max-height: 64px) {
+  .key-orbit-stage { height: 55px; --ry: 21.5px; --cy: 22.5px; --mid: 17px; }
+  .key-orbit-planet.is-current { --d: 27px; }
+  .key-orbit-planet.is-parallel { --d: 22px; }
+}
+@container (max-height: 54px) {
+  .key-orbit-stage { height: 34px; }
+  .key-orbit-path { display: none; }
+  .key-orbit-planet.is-current  { --d: 34px; --x: 44px; --y: 17px; }
+  .key-orbit-planet.is-prev     { --x: 12px;  --y: 17px; }
+  .key-orbit-planet.is-next     { --x: 76px;  --y: 17px; }
+  .key-orbit-planet.is-parallel { --d: 24px; --x: 105px; --y: 17px; }
+}
