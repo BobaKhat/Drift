@@ -1,7 +1,8 @@
 import { supabase } from './supabase'
 import { getAudioFeatures } from './soundnet'
-import { searchItunes, getVerifiedItunesMatch } from './itunes'
-import { titlesMatch, titleSimilarity } from './match'
+import { getVerifiedItunesMatch } from './itunes'
+import { openCatalog, LENGTH_TOLERANCE } from './catalog'
+import { settleTempo } from './tempo'
 
 // Parses "Artist – Title" or "Artist - Title" into { artist, title }
 export function parseTrackString(input) {
@@ -83,231 +84,96 @@ function buildRetryVariations(artist, title) {
   return variations
 }
 
-const RETRY_DELAY_MS = 300
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
-
-// Cascade: try original (Tier 1) + up to 4 variations (Tiers 2–5), with iTunes corroboration at
-// each SoundNet hit.
+// Cascade: ask SoundNet for the original name (Tier 1), then up to 5 other wordings, and stop at the first answer that a
+// music catalogue backs up.
 //
-// Short-circuit policy: stop the moment SoundNet returns an accepted hit. Advance to the
-// next variation on a "no exact match" signal — a genuine miss (200 + error body) OR a
-// timeout (at the 6s threshold a timeout reliably means no exact match; see soundnet.js).
-// A rate-limit, transport, or HTTP error IS transient: firing more variations only deepens
-// the 30-second 429 penalty, so we halt the cascade and let the track go unresolved.
+// What SoundNet's answers are worth, measured 2027-01-01:
+//   • a 'miss' is NOT "this song doesn't exist". "Major Lazer, MØ, DJ Snake – Lean On (feat. …)" misses in 0.3s while
+//     "Major Lazer – Lean On" hits, and the same wording can miss now and hit a few minutes later. So: next wording.
+//   • a timeout means it is analyzing the song for the first time (15–60s). Asked again later, it answers at once.
+//   • a hit proves nothing by itself. Two invented songs both came back with full data. So every hit is checked against
+//     the lengths of that song's real releases (see catalog.js), or Spotify's when the import was a link.
 //
-// Corroboration rules (per hit):
-//   iTunes no result → accept (underground/niche track iTunes doesn't carry)
-//   iTunes title matches → accept (corroborated)
-//   iTunes title differs → reject this variation and continue to the next one
+// Per hit:
+//   length matches → accept
+//   the song is real but no release has that length → reject, remembered as a 'version' the person can choose to keep
+//   no catalogue has the song → reject, remembered as 'unconfirmed', which the person can also choose to keep
+//   no catalogue could be reached → accept, flagged for a check
 //
-// Duration guard (Spotify imports only): if spotifyDuration is provided, every accepted hit
-// is also checked against SoundNet's returned duration. Delta > 15s → reject and continue.
-// This catches SoundNet returning a different version (e.g. extended mix) on the first try.
+// A timeout ends the go: that wording is still being worked on. It is handed back in `slow`, and the next go (`slowBefore`)
+// tries the other wordings first.
 //
-// Returns { features, itunes, usedArtist, usedTitle, retriedCount, variationIndex, resolvedVia,
-// variations }. variationIndex is the 1-based index of the step that produced the accepted hit
-// (null on failure) so per-variation hit rate can be measured. resolvedVia is that step's stable
-// tier label (tier1_full … tier5_fold_diacritics; null on failure), persisted to
-// tracks.resolved_via. variations is the ordered list of
-// unique {artist, title} queries actually attempted (hover detail on unresolved rows).
-// itunes is always resolved before return (used for album art even on failure).
-// Does NOT touch Supabase — the caller owns caching so failed variants aren't stored.
-//
-// v1Only (import pass 1): run ONLY the unmodified original (Tier 1) and stop — no variation cascade.
-// This is a gate on how many of the existing steps run, NOT a change to the Tier 2–5 variation logic
-// or the acceptance/dedup rules below: a Tier 1 miss simply returns unresolved so pass 2 can retry
-// it later with the full cascade. Everything else (corroboration, duration guard, self-verify) is
-// identical whether one step runs or five.
-//
-// skipV1 (import pass 2): pass 1 already ran Tier 1 for every track and it missed, so re-running the
-// identical query here would just burn a full timeout before reaching a variation that could help.
-// Begin the cascade at Tier 2. Dedup is preserved: Tier 1's query string is pre-seeded into `tried`,
-// so any later variation that collapses to the same query as Tier 1 is skipped rather than fired as
-// a duplicate — exactly as if Tier 1 had run. Mutually exclusive with v1Only; the variation logic,
-// acceptance, and dedup rules are untouched.
-//
-// retryV1 (with skipV1): pass 1 got no answer for the original name (timeout or a busy service) rather than a "no",
-// so ask for it again once the variations are done. Without this a plain name, whose variations all collapse into
-// Tier 1, would never be asked again. Last, because a slow lookup can take a minute.
-async function runCascade(artist, title, spotifyDuration = null, timeoutMs = undefined, v1Only = false, skipV1 = false, acceptVersion = false, retryV1 = false) {
-  console.log(`[drift] [cascade] "${artist}" – "${title}"${v1Only ? ' (Tier 1 only)' : skipV1 ? ' (Tier 2+)' : ''}`)
-
-  // iTunes starts immediately and runs in parallel with SoundNet calls.
-  // We only await it when a SoundNet hit arrives — so parallel time is free.
-  const itunesPromise = searchItunes(artist, title)
-  let itunes = null
-  let itunesSettled = false
-
-  const resolveItunes = async () => {
-    if (!itunesSettled) { itunes = await itunesPromise; itunesSettled = true }
-    return itunes
-  }
-
-  // Full step list, each tagged with its fixed tier slot (1–5). Tier 1 is the unmodified original;
-  // Tiers 2–5 are the variations. Pass 1 (v1Only) runs just Tier 1 — the fast exact-match probe.
-  // Pass 2 (skipV1) begins at Tier 2 (Tier 1 already ran in pass 1) while still deduping later
-  // variations against Tier 1's query.
-  const v1Step = { slot: 1, label: 'tier1_full', artist, title }
-  const variationSteps = buildRetryVariations(artist, title).map((v, i) => ({ slot: i + 2, ...v }))
-  const steps = v1Only
-    ? [v1Step]
-    : skipV1
-      ? (retryV1 ? [...variationSteps, v1Step] : variationSteps)
-      : [v1Step, ...variationSteps]
-
+// Returns { features, release, resolvedVia, variationIndex, retriedCount, variations, rejected, noAnswer, slow }. Does NOT touch
+// Supabase: the caller owns caching, so failed wordings aren't stored.
+async function runCascade(artist, title, { spotifyDuration = null, acceptVersion = false, slowBefore = [] } = {}) {
+  const catalog = openCatalog(artist, title)
+  const keyOf = (step) => `${step.artist}|${step.title}`.toLowerCase()
+  const slow = new Set(slowBefore)
+  const all = [{ label: 'tier1_full', artist, title }, ...buildRetryVariations(artist, title)]
+  const steps = [...all.filter((s) => !slow.has(keyOf(s))), ...all.filter((s) => slow.has(keyOf(s)))]
   const tried = new Set()
-  const variations = []   // ordered unique {artist, title} actually queried — hover detail
-  const firedSlots = []   // the tier-slot indices (1–5) that ran as distinct queries — for logs
-  let retriedCount = 0
-  // First SoundNet hit rejected purely by the duration guard, if any. When the whole cascade fails
-  // this lets the caller tell "SoundNet had the track but at a different length" (→ a version
-  // mismatch) apart from "SoundNet returned nothing at all" (→ no audio data). Searched-vs-matched
-  // plus both durations, pre-formatted for the reconciliation panel.
-  let durationReject = null
-  // True when any query ended without an answer. The song may well exist, so it isn't reported as missing.
-  let noAnswer = false
+  const variations = []
+  let rejected = null // the first hit that couldn't be confirmed
+  let noAnswer = false // a wording ended without any answer, so the song may well be there
+  let addedSpelling = false
 
-  // Pass 2 skips firing V1 but must still dedup against it: pre-seed V1's query so any later
-  // variation that collapses to the same string is skipped, not re-fired as a duplicate.
-  if (skipV1) tried.add(`${artist}|${title}`)
-
-  for (const step of steps) {
-    const index = step.slot   // fixed 1-based tier slot, logged on hit for per-tier hit rate
-    const isOrig = step.slot === 1
-    const key = `${step.artist}|${step.title}`
-    const pad = step.label.padEnd(22)
-
-    if (tried.has(key) && !(isOrig && retryV1)) {
-      // A duplicate query — e.g. Tier 3 (strip_feat) == Tier 2 (primary+full) when the title has
-      // no "(feat. …)", Tier 4 (strip_version) == Tier 3 when there's no " - " suffix, or Tier 5
-      // (fold_diacritics) == Tier 4 when the primary artist has no diacritics. Dedup and ADVANCE to
-      // the next slot; this is NOT a halt, and any genuinely-different later variation still runs.
-      // For a comma-containing artist, Tier 2 is always distinct from Tier 1, so the primary-artist
-      // split is always attempted.
-      console.log(`[drift]   ${pad} deduped (same query as an earlier variation) — advancing`)
-      continue
+  for (let i = 0; i < steps.length || !addedSpelling; i++) {
+    if (i === steps.length) {
+      // Last resort: the way Deezer or iTunes spells it. Catches typos that SoundNet can't see past.
+      addedSpelling = true
+      const known = await catalog.spelling()
+      if (!known) break
+      steps.push({ label: 'tier6_catalog_name', ...known })
     }
+    const step = steps[i]
+    const key = keyOf(step)
+    if (tried.has(key)) continue
     tried.add(key)
     variations.push({ artist: step.artist, title: step.title })
-    firedSlots.push(index)
 
-    if (!isOrig) {
-      retriedCount++
-      await sleep(RETRY_DELAY_MS)
-      console.log(`[drift]   ${pad} try   "${step.artist}" – "${step.title}"`)
-    }
-
-    // SoundNet lookup
     let features
     try {
-      features = await getAudioFeatures(step.artist, step.title, { timeoutMs })
+      features = await getAudioFeatures(step.artist, step.title)
     } catch (err) {
-      // "No exact match" — a genuine miss or a timeout — advances the cascade to the next
-      // variation. Rate-limit / transport / HTTP errors are transient; queuing another
-      // variation would just deepen a 429 penalty, so halt and leave the track unresolved.
-      if (err.kind !== 'miss') noAnswer = true
-      if (err.kind === 'miss' || err.kind === 'timeout') {
-        console.log(`[drift]   ${pad} SoundNet ${err.kind} — next variation  (${err.message})`)
-        continue
+      console.log(`[drift]   ${step.label} "${step.artist}" – "${step.title}": ${err.message}`)
+      if (err.kind === 'miss') continue
+      noAnswer = true
+      if (err.kind === 'timeout') slow.add(key)
+      break // more questions wouldn't help right now
+    }
+
+    const accept = (release = null, unchecked = false) => ({
+      features, release, unchecked, usedArtist: step.artist, usedTitle: step.title, resolvedVia: step.label,
+      variationIndex: i + 1, retriedCount: variations.length - 1, variations,
+    })
+    if (acceptVersion) return accept()
+
+    const length = features.duration
+    const check = await catalog.check(length)
+    if (spotifyDuration != null && length != null) {
+      // The link says exactly which recording this is, so its length decides.
+      if (Math.abs(length - spotifyDuration) <= LENGTH_TOLERANCE) return accept(check.verdict === 'confirmed' ? check.release : null)
+      check.verdict = 'length'
+      check.release = { duration: spotifyDuration, source: 'Spotify' }
+    }
+    if (check.verdict === 'confirmed') return accept(check.release)
+    if (check.verdict === 'unchecked') return accept(null, true)
+
+    console.log(`[drift]   ${step.label} hit of ${fmtDuration(length)} not accepted (${check.verdict}${check.release ? `: ${check.release.source} has ${fmtDuration(check.release.duration)}` : ''})`)
+    // A real song at another length says more than an answer nothing backs up, so it wins.
+    if (!rejected || (rejected.kind === 'unconfirmed' && check.verdict === 'length')) {
+      rejected = {
+        kind: check.verdict === 'length' ? 'version' : 'unconfirmed',
+        searchedArtist: artist, searchedTitle: title,
+        matchedArtist: step.artist, matchedTitle: step.title,
+        soundnetDurationFmt: fmtDuration(length),
+        referenceDurationFmt: check.release ? fmtDuration(check.release.duration) : null,
+        referenceSource: check.release?.source ?? null,
       }
-      console.log(`[drift]   ${pad} SoundNet ${err.kind ?? 'error'} — halting cascade  (${err.message})`)
-      break
     }
-
-    // SoundNet hit — corroborate with iTunes before accepting
-    await resolveItunes()
-    const foundTitle = itunes?.trackName
-
-    // User override ("Use this version"): accept the FIRST SoundNet hit as-is, skipping the duration
-    // guard AND the iTunes corroboration below. The user has already seen exactly what SoundNet
-    // matched (the version-mismatch row) and chosen to keep it, so second-guessing it would be wrong.
-    if (acceptVersion) {
-      console.log(`[drift]   ${pad} SoundNet hit — accepted by user override (Use this version) [variation ${index}]`)
-      return { features, itunes, usedArtist: step.artist, usedTitle: step.title, retriedCount: isOrig ? 0 : retriedCount, variationIndex: index, resolvedVia: step.label, variations }
-    }
-
-    // Duration guard: reject any SoundNet result whose duration deviates by more than 15s from a
-    // reference — it's a different version. Spotify's duration is the preferred reference; when the
-    // import didn't supply one (spotifyDuration null), fall back to the resolved iTunes duration.
-    // Same 15s threshold, same reject behavior regardless of source. When NEITHER reference is
-    // available there's nothing to check against: accept the hit but mark it _unverifiedDuration
-    // (underscore-prefixed so featuresToStore strips it — internal flag, never written to the DB).
-    const snDur = features.duration
-    const itunesDur = itunes?.durationMs != null ? itunes.durationMs / 1000 : null
-    const refDur = spotifyDuration ?? itunesDur
-    const refSource = spotifyDuration != null ? 'Spotify' : itunesDur != null ? 'iTunes' : null
-    if (refDur != null) {
-      if (snDur != null && Math.abs(snDur - refDur) > 15) {
-        console.log(`[drift]   ${pad} rejected (duration mismatch: ${refSource} ${fmtDuration(refDur)} vs SoundNet ${fmtDuration(snDur)})`)
-        // Remember the first duration-guard rejection so a cascade that never lands can be reported
-        // as a version mismatch rather than a plain miss. "Matched" prefers SoundNet's own returned
-        // metadata, falling back to the query we sent.
-        if (!durationReject) {
-          durationReject = {
-            searchedArtist: artist,
-            searchedTitle: title,
-            matchedArtist: features._matchedArtist ?? step.artist,
-            matchedTitle: features._matchedTitle ?? step.title,
-            soundnetDurationFmt: fmtDuration(snDur),
-            referenceDurationFmt: fmtDuration(refDur),
-            referenceSource: refSource,
-          }
-        }
-        continue
-      }
-      console.log(`[drift]   ${pad} duration reference: ${refSource} ${fmtDuration(refDur)}`)
-    } else {
-      console.log(`[drift]   ${pad} duration unverified (no Spotify or iTunes reference) — accepting`)
-      features._unverifiedDuration = true
-    }
-
-    if (foundTitle == null) {
-      // No iTunes coverage — self-verify before accepting. Compare SoundNet's matched
-      // metadata (or the sent query as fallback) against the original request. Catches
-      // cases where SoundNet's fuzzy engine matched a completely unrelated track.
-      const svArtist = features._matchedArtist ?? step.artist
-      const svTitle  = features._matchedTitle  ?? step.title
-      const artistOk = artist.toLowerCase().includes(svArtist.toLowerCase()) ||
-                       svArtist.toLowerCase().includes(artist.toLowerCase())
-      const titleOk  = titlesMatch(title, svTitle)
-      if (artistOk && titleOk) {
-        console.log(`[drift]   ${pad} SoundNet hit, iTunes no coverage, self-verified → accepted [hit variation ${index}]`)
-        return { features, itunes, usedArtist: step.artist, usedTitle: step.title, retriedCount: isOrig ? 0 : retriedCount, variationIndex: index, resolvedVia: step.label, variations }
-      }
-      console.log(`[drift]   ${pad} SoundNet hit, iTunes no coverage, SoundNet mismatch → rejected`)
-      continue
-    }
-
-    if (titlesMatch(title, foundTitle)) {
-      console.log(`[drift]   ${pad} SoundNet hit, iTunes confirmed "${foundTitle}" → accepted [hit variation ${index}]`)
-      return { features, itunes, usedArtist: step.artist, usedTitle: step.title, retriedCount: isOrig ? 0 : retriedCount, variationIndex: index, resolvedVia: step.label, variations }
-    }
-
-    // iTunes found a different song — but if the overlap is zero (completely unrelated song,
-    // not a partial miss), check whether we sent SoundNet the exact requested title and got
-    // back a real result with duration. Zero iTunes overlap + exact SoundNet query = iTunes
-    // search is wrong, not SoundNet. Accept and log so it's auditable.
-    const itunesOverlap = titleSimilarity(title, foundTitle)
-    const sentExactTitle = titleSimilarity(title, step.title) >= 1.0
-    if (itunesOverlap === 0 && sentExactTitle && features.duration != null) {
-      console.log(`[drift]   ${pad} SoundNet hit, iTunes "${foundTitle}" zero overlap with "${title}", SoundNet query exact → accepted (iTunes search mismatch, SoundNet query exact) [hit variation ${index}]`)
-      return { features, itunes, usedArtist: step.artist, usedTitle: step.title, retriedCount: isOrig ? 0 : retriedCount, variationIndex: index, resolvedVia: step.label, variations }
-    }
-
-    console.log(`[drift]   ${pad} SoundNet hit, iTunes "${foundTitle}" ≠ "${title}" (overlap ${itunesOverlap.toFixed(2)}) → rejected, next variation`)
   }
 
-  // All steps exhausted without an accepted hit
-  await resolveItunes()
-  // Report DISTINCT queries actually attempted, out of the 5 tier slots — so a comma track whose
-  // later tiers collapse into earlier slots still shows the primary split was tried, and a
-  // comma+suffix track that reaches Tier 5 reports it. In pass 2 (skipV1), Tier 1 isn't counted; a
-  // track whose every variation dedups to Tier 1 fires nothing here (firedSlots empty) → unresolved.
-  const firedLabel = firedSlots.length ? `tier${firedSlots.join(', tier')}` : 'none'
-  console.log(
-    `[drift]   attempted ${variations.length} distinct quer${variations.length === 1 ? 'y' : 'ies'} of 5 tier slots (fired ${firedLabel}), none accepted → unresolved`,
-  )
-  return { features: null, itunes, usedArtist: artist, usedTitle: title, retriedCount, variationIndex: null, resolvedVia: null, variations, durationReject, noAnswer }
+  return { features: null, resolvedVia: null, variationIndex: null, retriedCount: Math.max(0, variations.length - 1), variations, rejected, noAnswer, slow: [...slow] }
 }
 
 // Format seconds as M:SS for duration display
@@ -341,6 +207,15 @@ async function findCachedTrack(artist, title) {
   return rows?.[0] ?? null
 }
 
+// The stored song, if it was really analyzed. A stored MISS doesn't count: status 'unanalyzed', or no bpm or energy, the two
+// things every real SoundNet answer has.
+const isUsable = (row) => !!row && row.status !== 'unanalyzed' && row.bpm != null && row.energy != null
+
+export async function findAnalyzedTrack(artist, title) {
+  const row = await findCachedTrack(artist, title)
+  return isUsable(row) ? row : null
+}
+
 // Core pipeline: cache check → SoundNet cascade → iTunes art+corroboration → Supabase upsert.
 // Takes already-resolved artist/title so callers that resolved a Spotify URL (or have
 // demo data) can reuse the same caching/dedup path without re-parsing a string.
@@ -350,23 +225,17 @@ async function findCachedTrack(artist, title) {
 // stay fast. Cache hits otherwise require usable features (see the usableCache check below).
 //
 // Returns the Supabase row augmented with _meta: { versionWarning, retriedCount,
-// variationIndex, resolvedVia, variations, durationReject } for the reconciliation layer. _meta is
+// variationIndex, resolvedVia, variations, rejected } for the reconciliation layer. _meta is
 // NOT stored in the DB (but resolved_via IS a real column on the row itself).
-export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArtUrl = null, spotifyDuration = null, timeoutMs, v1Only = false, skipV1 = false, acceptVersion = false, forceRefresh = false, retryV1 = false } = {}) {
+export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArtUrl = null, spotifyDuration = null, slowBefore = [], acceptVersion = false, forceRefresh = false } = {}) {
   // Look up any existing row. Normalized (lower+trim) to match the unique index, so a
   // case/whitespace variant of an already-imported song reuses the same row instead of duplicating.
   // We ALWAYS fetch it (even under forceRefresh) so a re-run UPDATEs that row in place rather than
   // inserting a duplicate — see the update-vs-insert branch below.
   const cached = await findCachedTrack(artist, title)
 
-  // Cache HIT only when the row carries USABLE features. A stored MISS must never short-circuit:
-  //   • status 'unanalyzed'      — the pipeline's marker for "SoundNet returned nothing"
-  //   • null bpm or null energy  — the two core fields a real SoundNet hit always includes; a row
-  //                                missing either was never truly analyzed, whatever its status says
-  // Either case falls through to the full tier cascade so the track gets a real lookup. forceRefresh
-  // (per-track Retry / "Use this version") bypasses the cache unconditionally and re-runs.
-  const usableCache =
-    cached && cached.status !== 'unanalyzed' && cached.bpm != null && cached.energy != null
+  // forceRefresh (Retry / "Use it anyway") always re-runs the lookup.
+  const usableCache = isUsable(cached)
   if (!forceRefresh && usableCache) {
     console.log('[drift] cache hit:', cached.artist, '–', cached.name)
     return cached
@@ -378,66 +247,37 @@ export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArt
   // Stagger SoundNet calls to stay within rate limits — delay only on cache miss.
   if (delayMs > 0) await new Promise((r) => setTimeout(r, delayMs))
 
-  // Cascade handles SoundNet (original + variations) and iTunes corroboration together.
-  // iTunes runs in parallel inside runCascade; result is always resolved before return.
-  const cascade = await runCascade(artist, title, spotifyDuration, timeoutMs, v1Only, skipV1, acceptVersion, retryV1)
-  const { itunes } = cascade
-  const features = cascade.features  // null if all variations failed/rejected
-  // _matchedTitle/_matchedArtist are self-verification fields used inside runCascade only.
-  // Strip them before writing to Supabase — they aren't DB columns.
-  const featuresToStore = features
-    ? Object.fromEntries(Object.entries(features).filter(([k]) => !k.startsWith('_')))
-    : {}
+  const cascade = await runCascade(artist, title, { spotifyDuration, slowBefore, acceptVersion })
+  const features = cascade.features // null if nothing was accepted
 
-  // Version flag (track-level, non-blocking): a hit accepted on a TITLE-ALTERING variation (Tier 3–5)
-  // rather than the original — a stripped feat./version suffix, and/or folded diacritics — may be a
-  // different cut (radio edit, extended mix, solo vs collab, etc.), so flag it for the user to verify;
-  // the song still plots. Tier 2 is deliberately NOT flagged: it only splits the primary artist off a
-  // multi-artist string (title untouched), which is almost always the exact same track, and with
-  // automatic Pass 2 flagging every Tier-2 hit would flood the panel. resolved_via still records the
-  // tier for provenance. A duration mismatch
-  // (SoundNet vs iTunes >15s) is folded in as extra evidence when present, but is no longer REQUIRED
-  // to raise the flag — the variation match itself is the trigger now.
-  let versionWarning = null
-  if (features && cascade.variationIndex > 2) {
-    const soundnetDur = features.duration
-    const itunesDur = itunes?.durationMs != null ? itunes.durationMs / 1000 : null
-    const durationMismatch = soundnetDur != null && itunesDur != null && Math.abs(soundnetDur - itunesDur) > 15
-    versionWarning = {
-      message: 'Matched a different version — verify this is correct',
-      variationIndex: cascade.variationIndex, // which tier slot hit (2–5) — audit/debug context
-      resolvedVia: cascade.resolvedVia,       // the winning tier's stable label — audit/debug context
-      // What was searched (the original request) vs. what SoundNet matched (the variation query).
-      originalArtist: artist,
-      originalTitle: title,
-      matchedQuery: { artist: cascade.usedArtist, title: cascade.usedTitle },
-      // Duration detail only when the two sources actually disagree — keeps the card's duration line
-      // meaningful (a pure variation match with matching durations shows no duration figures).
-      ...(durationMismatch
-        ? {
-            soundnetDuration: soundnetDur,
-            itunesDuration: itunesDur,
-            soundnetDurationFmt: fmtDuration(soundnetDur),
-            itunesDurationFmt: fmtDuration(itunesDur),
-          }
-        : {}),
-    }
-    console.warn(
-      `[drift] version flag: matched on tier ${cascade.variationIndex} (${cascade.resolvedVia}) — searched "${artist} – ${title}", ` +
-        `SoundNet matched "${cascade.usedArtist} – ${cascade.usedTitle}"` +
-        (durationMismatch ? ` (iTunes ${fmtDuration(itunesDur)} vs SoundNet ${fmtDuration(soundnetDur)})` : ''),
-    )
-  }
+  // Flag for a check, without holding the song back: nothing could be reached to confirm it.
+  const versionWarning = cascade.unchecked
+    ? {
+        message: "Couldn't double-check this one",
+        variationIndex: cascade.variationIndex,
+        resolvedVia: cascade.resolvedVia,
+        originalArtist: artist,
+        originalTitle: title,
+        matchedQuery: { artist: cascade.usedArtist, title: cascade.usedTitle },
+      }
+    : null
+
+  // A tempo someone corrected by hand always stays. Otherwise SoundNet's gets a second opinion.
+  const tempoLookup = !features
+    ? null
+    : cached?.bpm_source === 'corrected'
+      ? { bpm: cached.bpm, source: 'corrected' }
+      : settleTempo(features.bpm, cascade.release) // runs alongside the cover lookup below
 
   // Album art + 30-second preview (Slice 13) both come from ONE verified iTunes result — the match
   // that passes artist/title/duration verification (limit=10, see getVerifiedItunesMatch). Tying them
   // together means art and preview can never disagree: if the best candidate fails the duration check
   // and nothing else verifies, BOTH are null (no cover for a rejected preview).
-  const { albumArtUrl: verifiedArt, previewUrl: verifiedPreview } = await getVerifiedItunesMatch(
-    artist,
-    title,
-    { album: cached?.album ?? null, duration: features?.duration ?? null },
-  )
+  const [{ albumArtUrl: verifiedArt, previewUrl: verifiedPreview }, tempo] = await Promise.all([
+    getVerifiedItunesMatch(artist, title, { album: cached?.album ?? null, duration: features?.duration ?? null }),
+    tempoLookup,
+  ])
+  const featuresToStore = features ? { ...features, bpm: tempo.bpm, bpm_source: tempo.source } : {}
 
   // Art: the verified iTunes/Deezer cover, then a trustworthy Spotify-provided cover, then any cached
   // art. No loose limit=1 fallback — a wrong-result cover is worse than the placeholder. Uses
@@ -445,10 +285,11 @@ export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArt
   let resolvedArt = null
   if (verifiedArt) resolvedArt = verifiedArt
   else if (spotifyArtUrl) resolvedArt = spotifyArtUrl
+  else if (cascade.release?.art) resolvedArt = cascade.release.art // the release whose length confirmed this song
   else if (cached?.album_art_url) resolvedArt = cached.album_art_url
 
   // Preview: the verified iTunes/Deezer URL, then any cached URL. null → play button greyed out.
-  const resolvedPreview = verifiedPreview ?? cached?.preview_url ?? null
+  const resolvedPreview = verifiedPreview ?? cascade.release?.preview ?? cached?.preview_url ?? null
 
   const track = {
     name: title,
@@ -461,7 +302,8 @@ export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArt
     ...(features ? { resolved_via: cascade.resolvedVia } : {}),
     source: 'soundnet',
     analyzed_at: new Date().toISOString(),
-    status: features ? (features.status ?? 'analyzed') : 'unanalyzed',
+    // A forced re-run that finds nothing must not throw away data the song already has.
+    status: features ? (features.status ?? 'analyzed') : usableCache ? cached.status : 'unanalyzed',
     // Persisted override flag: set only when the user hit "Use this version" and a hit was accepted,
     // recording that they knowingly kept a match the duration guard would have rejected. NOT
     // underscore-prefixed, so it survives featuresToStore and is written to the DB (needs a
@@ -516,11 +358,11 @@ export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArt
       variationIndex: cascade.variationIndex,
       resolvedVia: cascade.resolvedVia,
       variations: cascade.variations,
-      // Present only on a failed cascade where a SoundNet hit existed but every hit was rejected by
-      // the duration guard — lets the reconciliation panel show "Found a different version" (searched
-      // vs matched + both durations) instead of the plain "no audio data" line.
-      durationReject: cascade.durationReject ?? null,
+      // Only when SoundNet answered but nothing it said could be confirmed: { kind: 'version' | 'unconfirmed', … }, so the
+      // results screen can offer it instead of saying there's no data.
+      rejected: cascade.rejected ?? null,
       noAnswer: cascade.noAnswer ?? false,
+      slow: cascade.slow ?? [],
     },
   }
 }

@@ -1,5 +1,5 @@
 import { useRef, useEffect, useLayoutEffect } from 'react'
-import { scoreCompatibility, WIRE_COLORS } from '../lib/compatibility'
+import { scoreCompatibility, TEMPO_SCALE_LABEL, WIRE_COLORS } from '../lib/compatibility'
 import { camelotColor } from '../lib/camelot'
 import { C, FONT, RADIUS } from './import/tokens'
 
@@ -14,11 +14,12 @@ import { C, FONT, RADIUS } from './import/tokens'
 
 // The card's title is a descriptor of the transition, not a pass/fail verdict — it informs rather
 // than judges (a weak match is a "Distinct Key Change," not a failure). The color dot alone carries
-// the tier (green / amber / softened coral).
+// the tier (green / amber / softened coral). It names whichever side set the tier, key or tempo, so two songs in the same key
+// are never told their key changes.
 const VERDICT_TITLE = {
-  strong: 'Smooth Harmonic Blend',
-  mild: 'Noticeable Key Shift',
-  weak: 'Distinct Key Change',
+  strong: { both: 'Smooth Harmonic Blend', key: 'Smooth Harmonic Blend', tempo: 'Smooth Tempo Match' }, // tempo: a key is unknown
+  mild: { key: 'Noticeable Key Shift', tempo: 'Noticeable Tempo Shift', both: 'Key and Tempo Shift' },
+  weak: { key: 'Distinct Key Change', tempo: 'Big Tempo Jump', both: 'Key and Tempo Change' },
 }
 const RELATION_LABEL = { same: 'Same', adjacent: 'Adjacent', parallel: 'Parallel', distant: 'Distant', unknown: 'Key unknown' }
 
@@ -64,7 +65,7 @@ function placeAt(el, x, y) {
 // `pinned` = click-to-pin: the card parks in the bottom-right corner (its classic home) until dismissed.
 // `followRef` = hover: the card tracks the cursor each frame (imperatively, so grazing never re-renders the map).
 export default function CompatibilityCard({ sourceTrack, targetTrack, pinned = false, followRef = null }) {
-  const { tier, bpmDelta, keyRelationship, sourceKey, targetKey } = scoreCompatibility(sourceTrack, targetTrack)
+  const { tier, cause, bpmDelta, tempoScale, keyRelationship, sourceKey, targetKey } = scoreCompatibility(sourceTrack, targetTrack)
   const color = WIRE_COLORS[tier]
   const known = keyRelationship !== 'unknown'
   const bpmText = bpmDelta == null ? '—' : `${bpmDelta >= 0 ? '+' : '−'}${Math.abs(Math.round(bpmDelta))}`
@@ -93,7 +94,7 @@ export default function CompatibilityCard({ sourceTrack, targetTrack, pinned = f
       ref={rootRef}
       onClick={(e) => e.stopPropagation()} // clicks on a pinned card never dismiss it
       style={{
-        position: 'fixed', zIndex: 7, width: 235,
+        position: 'fixed', zIndex: 7, minWidth: 235, width: 'max-content', boxSizing: 'border-box',
         // Pinned parks in the bottom-right corner (its classic home); a hover preview rides the cursor,
         // placed imperatively via left/top above.
         ...(pinned ? { right: 20, bottom: 20 } : { left: 0, top: 0 }),
@@ -115,13 +116,13 @@ export default function CompatibilityCard({ sourceTrack, targetTrack, pinned = f
       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={{ width: 6, height: 6, borderRadius: '50%', background: color, flexShrink: 0 }} />
         <span style={{ fontFamily: FONT, fontSize: 16, fontWeight: 600, color, whiteSpace: 'nowrap' }}>
-          {VERDICT_TITLE[tier]}
+          {VERDICT_TITLE[tier][cause]}
         </span>
       </div>
 
       {/* BPM · Key · Relation */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Column label="BPM">{bpmText}</Column>
+        <Column label={`BPM${TEMPO_SCALE_LABEL[tempoScale] ?? ''}`}>{bpmText}</Column>
         <Divider />
         <Column label="Key">
           {known ? (

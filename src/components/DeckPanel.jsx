@@ -10,7 +10,7 @@ import {
   C, FONT,
   PF_SURFACE, PF_MODULE, ON_ACCENT, CARVED, CARVED_LIGHT, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
-import { CAMELOT_WHEEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
+import { CAMELOT_WHEEL, TEMPO_SCALE_LABEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
 import { camelotColor, parseCamelot } from '../lib/camelot'
 import { createSpectrumMeter } from '../lib/spectrumMeter'
 import { useAlbumColor } from './useAlbumColor'
@@ -745,7 +745,7 @@ function NextUp({ track, nextTrack }) {
     ? (score.tier === 'strong' ? 'Strong Match' : score.tier === 'mild' ? 'Mild Match' : 'Weak Match')
     : null
   const bpmText = score?.bpmDelta != null
-    ? `${score.bpmDelta > 0 ? '+' : ''}${Math.round(score.bpmDelta)} BPM`
+    ? `${score.bpmDelta > 0 ? '+' : ''}${Math.round(score.bpmDelta)} BPM${TEMPO_SCALE_LABEL[score.tempoScale] ?? ''}`
     : '— BPM'
 
   return (

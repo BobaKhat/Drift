@@ -38,7 +38,8 @@ function RowActionButton({ onClick, disabled, busy, quiet, children, style }) {
   )
 }
 
-const canRetryAsIs = (u) => u.kind === 'noanswer' || u.kind === 'url'
+const canRetryAsIs = (u) => u.kind === 'noanswer' || u.kind === 'url' || u.kind === 'nodata'
+const canKeep = (u) => u.kind === 'version' || u.kind === 'unconfirmed'
 
 // Why a song isn't on the map, in plain words. `tried` is the person's last go from this screen, if any: 'again'
 // (as it was) or 'typed' (with a name they gave).
@@ -49,12 +50,13 @@ function reasonFor(u, tried) {
   if (u.kind === 'unparseable') return 'We couldn’t read this line. Who’s it by, and what’s it called?'
   if (u.kind === 'version') {
     if (!u.soundnetDurationFmt || !u.referenceDurationFmt) return 'We only found a different version'
-    // Only a Spotify link says which version is theirs. For a typed name the length is iTunes' best guess.
+    // Only a Spotify link says which version is theirs. For a typed name it's the nearest release Deezer or iTunes lists.
     return u.referenceSource === 'Spotify'
       ? `We only found a ${u.soundnetDurationFmt} version. Yours is ${u.referenceDurationFmt}.`
-      : `We found a ${u.soundnetDurationFmt} version, but iTunes lists it at ${u.referenceDurationFmt}`
+      : `We found a ${u.soundnetDurationFmt} version, but ${u.referenceSource} lists it at ${u.referenceDurationFmt}`
   }
-  return tried === 'typed' ? 'Nothing found under that name. Check the spelling.' : 'There’s no audio data for this song yet'
+  if (u.kind === 'unconfirmed') return 'We found data, but can’t tell if it’s for this song. Is the name right?'
+  return tried === 'typed' ? 'Nothing found under that name. Check the spelling.' : tried ? 'Still nothing for this song' : 'We couldn’t find audio data for this song'
 }
 
 function RowArt({ url }) {
@@ -103,7 +105,7 @@ function UnresolvedRow({ entry, busy, tried, onRetry, onAccept }) {
           <>
             <RowActionButton quiet onClick={startEdit} disabled={busy}>Edit name</RowActionButton>
             {canRetryAsIs(entry) && <RowActionButton onClick={() => onRetry(entry)} busy={busy}>Try again</RowActionButton>}
-            {entry.kind === 'version' && <RowActionButton onClick={() => onAccept(entry)} busy={busy}>Use it anyway</RowActionButton>}
+            {canKeep(entry) && <RowActionButton onClick={() => onAccept(entry)} busy={busy}>Use it anyway</RowActionButton>}
           </>
         )}
       </RowSong>
@@ -129,7 +131,7 @@ function UnresolvedRow({ entry, busy, tried, onRetry, onAccept }) {
   )
 }
 
-// A song that IS on the map, but was found under a slightly different name, so it may be another cut of it.
+// A song that IS on the map, but that nothing could confirm, e.g. because Deezer and iTunes were both unreachable.
 function VersionWarningRow({ w }) {
   const found = w.matchedQuery?.title ? `“${w.matchedQuery.title}” by ${w.matchedQuery.artist}` : 'a different name'
   const lengths = w.soundnetDurationFmt && w.itunesDurationFmt ? ` It’s ${w.soundnetDurationFmt} long, yours is ${w.itunesDurationFmt}.` : ''

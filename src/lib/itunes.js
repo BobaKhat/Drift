@@ -1,25 +1,6 @@
 // iTunes Search API — free, no auth, browser CORS supported
 // Replace 100x100 with 600x600 in returned URL for high-res art.
 
-// Returns the best-match track { albumArtUrl, trackName, artistName } or null.
-// trackName/artistName are the REAL matched metadata — used to corroborate SoundNet's
-// fuzzy match (see src/lib/match.js).
-export async function searchItunes(artist, title) {
-  const term = encodeURIComponent(`${artist} ${title}`)
-  const res = await fetch(`/api/itunes/search?term=${term}&entity=song&limit=1`)
-  if (!res.ok) return null
-  const data = await res.json()
-  const r = data.results?.[0]
-  if (!r) return null
-  return {
-    albumArtUrl: r.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '600x600bb') : null,
-    trackName: r.trackName ?? null,
-    artistName: r.artistName ?? null,
-    durationMs: r.trackTimeMillis ?? null,
-    previewUrl: r.previewUrl ?? null, // 30-second AAC preview (Slice 13 playback)
-  }
-}
-
 // —— Fresh preview URL by iTunes track ID (Deck play time) ————————————————————————————
 // iTunes preview URLs expire, but the track ID is permanent. The demo library stores each track's ID
 // (itunes_id) and re-resolves a FRESH preview URL by ID on every play via the Lookup endpoint (routed
@@ -55,37 +36,6 @@ function cleanTitle(title) {
 // Bare "<firstArtist> <cleanTitle>" query used for both the iTunes and Deezer art lookups.
 export function buildArtQuery(artist, title) {
   return `${firstArtist(artist)} ${cleanTitle(title)}`.trim()
-}
-
-async function itunesArtForQuery(query) {
-  try {
-    const res = await fetch(`/api/itunes/search?term=${encodeURIComponent(query)}&entity=song&limit=1`)
-    if (!res.ok) return null
-    const data = await res.json()
-    const r = data.results?.[0]
-    return r?.artworkUrl100 ? r.artworkUrl100.replace('100x100bb', '600x600bb') : null
-  } catch {
-    return null
-  }
-}
-
-// Deezer public search (via the /api/deezer dev proxy). data[0].album.cover_medium is 300x300.
-async function deezerArtForQuery(query) {
-  try {
-    const res = await fetch(`/api/deezer/search?q=${encodeURIComponent(query)}`)
-    if (!res.ok) return null
-    const data = await res.json()
-    return data.data?.[0]?.album?.cover_medium ?? null
-  } catch {
-    return null
-  }
-}
-
-// Album art for a track: clean the query, try iTunes, then fall back to Deezer. Returns a URL
-// or null (caller shows the music-note placeholder + orange fallback glow).
-export async function getAlbumArt(artist, title) {
-  const query = buildArtQuery(artist, title)
-  return (await itunesArtForQuery(query)) ?? (await deezerArtForQuery(query))
 }
 
 // —— 30-second preview URLs (Slice 13) ————————————————————————————————————————————————
