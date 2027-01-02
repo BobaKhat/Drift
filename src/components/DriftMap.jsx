@@ -1,4 +1,4 @@
-import { useMemo, useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react'
+import { lazy, Suspense, useMemo, useState, useRef, useEffect, useCallback, useLayoutEffect } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import {
   ReactFlow,
@@ -30,6 +30,7 @@ import CompassPreview from './CompassPreview'
 import CompatibilityCard from './CompatibilityCard'
 import FlowToggle from './FlowToggle'
 import JourneyTrigger from './JourneyTrigger'
+import { audioEngine } from '../lib/audioEngine'
 import {
   SELECTED,
   PF_SURFACE, PF_MODULE, ON_ACCENT, CARVED, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
@@ -1074,10 +1075,32 @@ function ToolButton({ icon: Icon, onClick, radius = 10 }) {
   )
 }
 
+const RideView = lazy(() => import('./ride/RideView')) // only fetched once someone rides
+
+// Opens the ride (see ride/RideView). A raised grey key with an accent label: pressable, nothing selected.
+// PLACEHOLDER SPOT under the toolbar (2027-01-01): the user is still deciding how people get into the ride.
+function RideKey({ onClick }) {
+  const { scale, sunk, handlers } = usePushKey(false, { hoverScale: 1.05 })
+  return (
+    <motion.button
+      type="button" onClick={onClick} {...handlers}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+      style={{
+        scale, height: 48, padding: '0 22px', border: 'none', borderRadius: 100, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', gap: 9, background: PF_MODULE, color: ACCENT1,
+        fontFamily: FONT, fontSize: 14, fontWeight: 600, boxShadow: sunk ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED,
+      }}
+    >
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4.200v15.600a1 1 0 0 0 1.500.9l13-7.800a1 1 0 0 0 0-1.800l-13-7.800A1 1 0 0 0 7 4.200z" /></svg>
+      Ride your set
+    </motion.button>
+  )
+}
+
 const TOOLBAR_LAG = 0.09 // the toolbar opens just behind the search bar, so the pair reads left to right
 
 // Top-right toolbar: active preset label + zoom controls + compass dropdown.
-function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase }) {
+function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase, onRide }) {
   const stroke = ICON_PRIMARY
   const [compassOpen, setCompassOpen] = useState(false)
   const chevKey = usePushKey(compassOpen)
@@ -1218,6 +1241,8 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase }) {
       </motion.div>
       </motion.div>
       </div>
+
+      {onRide && !compassOpen && <RideKey onClick={onRide} />}
 
       {/* Compass card — slides in below toolbar when open; a raised module hosting the recessed compass
           screen, same material as the pill (the compass is an instrument gauge, not a flat menu). */}
@@ -1400,6 +1425,23 @@ function DriftMapInner({ tracks }) {
       })
       .filter(Boolean)
   }, [flowMode, chain, nodes, tracksById])
+
+  // The ride takes a snapshot of the path as it is laid out right now. `rideCovers` rests Flow's own sky while
+  // the ride hides it.
+  const [rideSongs, setRideSongs] = useState(null)
+  const [rideCovers, setRideCovers] = useState(false)
+  const startRide = () => {
+    const at = new Map(nodes.map((n) => [n.id, n]))
+    const songs = chainTracks.filter((t) => at.has(t.id)).map((t) => {
+      const n = at.get(t.id), art = t.album_art_url || null
+      const color = [n.data?.artColor, artColorCache.get(art)].find((c) => /^(rgb\(|#)/.test(c ?? '')) ?? '#8a90a8'
+      return { id: t.id, name: t.name, artist: t.artist, art, color, x: n.position.x, y: n.position.y, track: t }
+    })
+    if (songs.length < 2) return
+    audioEngine.pause() // the ride brings its own music
+    setRideSongs(songs)
+  }
+  const endRide = useCallback(() => { setRideSongs(null); setRideCovers(false) }, [])
 
   // The wire whose compatibility card is open (Decision Log #31). Two ways in: HOVER (graze a wire → the
   // card previews that transition and follows the cursor) and PINNED (click a wire → the card freezes at
@@ -2230,7 +2272,7 @@ function DriftMapInner({ tracks }) {
       {/* Flow-mode night sky — fades in behind the chain when Flow turns ON (the grid→space transition),
           turning the user's path into a constellation. Non-chain songs are already hidden in flow. Sits
           under the nodes, over the card's line grid. */}
-      <StarfieldLayer active={buildMode && flowMode} reducedMotion={reduce} nodes={flowNodes} />
+      <StarfieldLayer active={buildMode && flowMode && !rideCovers} reducedMotion={reduce} nodes={flowNodes} />
       {/* Broadcast the current tier to every node. Tier changes only on a threshold crossing, so
           this re-renders nodes rarely; between crossings they hold steady while the --node-scale
           CSS var (set on this wrapper) rescales them with no React work. During the mount-suppression
@@ -2307,7 +2349,7 @@ function DriftMapInner({ tracks }) {
         </ViewportPortal>
       )}
       <SearchBar tracks={tracks} rf={rf} onHighlight={handleHighlight} phase={barPhase} />
-      <ToolBar rf={rf} presetName={presetConfig.label} activePreset={activePreset} geom={geom} phase={barPhase} />
+      <ToolBar rf={rf} presetName={presetConfig.label} activePreset={activePreset} geom={geom} phase={barPhase} onRide={buildMode && chainTracks.length >= 2 ? startRide : null} />
       {/* (Flow-on activation wavefront removed per request — the night sky just fades in now.) */}
       {/* Compatibility card (Decision Log #31). Follows the cursor while you graze a wire (hover) and
           freezes in place when you click one (pinned); see the wire-hover state above. */}
@@ -2341,6 +2383,7 @@ function DriftMapInner({ tracks }) {
           <SongPreviewCard data={preview.data} />
         </div>
       )}
+      {rideSongs && <Suspense fallback={null}><RideView songs={rideSongs} onCover={setRideCovers} onClose={endRide} /></Suspense>}
       {/* Stack popover (Slice 14): the proximity song list, opened by clicking a badge or dropping a
           wire on one. Its left/top are set imperatively (glued to the badge, clamped to the card). */}
       {popover && (
