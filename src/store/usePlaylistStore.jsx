@@ -612,12 +612,20 @@ export function PlaylistProvider({ children }) {
     closeImport()
   }, [importPlaylistId, playlists, renamePlaylist, closeImport])
 
-  // Retry one edited unresolved row (matched by its original pasted line). On success the track
+  // Try one leftover again, as it was or with a name the person typed ({ artist, title }). On success the track
   // links + plots on the map live (same path as an import hit), leaves the unresolved list, and any
-  // version warning it surfaced is added to the panel.
-  const retry = useCallback(async (originalText, artist, title) => {
-    const track = await retryUnresolved(artist, title)
-    if (!track) return false
+  // version warning it surfaced is added to the panel. Otherwise the row takes on what was learned, such as the
+  // song behind a link.
+  const retry = useCallback(async (u, edit) => {
+    const { originalText } = u
+    const { track, unresolved: still } = await retryUnresolved(u, edit)
+    if (!track) {
+      setReconciliation((prev) => prev && {
+        ...prev,
+        unresolved: prev.unresolved.map((x) => (x.originalText === originalText ? still : x)),
+      })
+      return false
+    }
     const playlistId = importPlaylistId ?? activePlaylistId
     if (playlistId) await appendTrackLive(playlistId, track)
     refreshPlaylists() // the panel's song count

@@ -8,14 +8,10 @@ function defaultName() {
   return `Import – ${d}`
 }
 
-// Cap manual retries so a persistently-missing track lands on a clear terminal state instead
-// of letting the user spin the SoundNet lookup forever. Editing artist/title resets the cap.
-const MAX_RETRIES = 2
-
 // Small inline action key for the retry / version rows — the app's raised ghost key (PF_MODULE surface +
 // accent label, lifting on hover), replacing the old transparent outline buttons so every control reads as
 // a tactile key.
-function RowActionButton({ onClick, disabled, busy, children, style }) {
+function RowActionButton({ onClick, disabled, busy, quiet, children, style }) {
   const [hover, setHover] = useState(false)
   const lift = hover && !disabled && !busy
   return (
@@ -25,11 +21,11 @@ function RowActionButton({ onClick, disabled, busy, children, style }) {
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
       style={{
-        height: 38, padding: '0 16px', borderRadius: RADIUS.pill, border: 'none',
+        height: 36, padding: '0 14px', borderRadius: RADIUS.pill, border: 'none',
         background: PF_MODULE,
         boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM,
         transform: lift ? 'translateY(-1px)' : 'translateY(0)',
-        color: C.accent1, fontFamily: FONT, fontSize: 13, fontWeight: 500,
+        color: quiet ? C.textSecondary : C.accent1, fontFamily: FONT, fontSize: 13, fontWeight: 500,
         opacity: disabled ? 0.45 : 1,
         cursor: busy ? 'wait' : disabled ? 'not-allowed' : 'pointer',
         whiteSpace: 'nowrap', flexShrink: 0,
@@ -42,217 +38,105 @@ function RowActionButton({ onClick, disabled, busy, children, style }) {
   )
 }
 
-// One editable unresolved row. Prefills with the ORIGINAL artist/title (not the last
-// variation SoundNet tried) so the user edits from what they actually pasted; the list of
-// variations already attempted is available as hover detail on the row.
-function UnresolvedRow({ entry, onRetry, onAccept }) {
-  // Prefill from the original parsed artist/title.
-  const [artist, setArtist] = useState(entry.artist)
-  const [title, setTitle] = useState(entry.title)
+const canRetryAsIs = (u) => u.kind === 'noanswer' || u.kind === 'url'
 
-  // Hover detail: the exact queries the cascade already tried, so a manual edit doesn't
-  // repeat one. Native title tooltip — undefined when there's nothing to show.
-  const variations = entry.variations ?? []
-  const triedTooltip = variations.length
-    ? `Already tried:\n${variations.map((v) => `${v.artist} – ${v.title}`).join('\n')}`
-    : undefined
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [attempts, setAttempts] = useState(0)
-  const [accepting, setAccepting] = useState(false) // "Use this version" in flight (version rows only)
-
-  const exhausted = attempts >= MAX_RETRIES
-
-  // "Use this version" (version rows): accept the SoundNet match as-is on the ORIGINAL artist/title —
-  // ignores any edits in the inputs, since it's keeping the version SoundNet already matched. On
-  // success the row unmounts (plotted on the map); on failure it flags the transient hint.
-  async function accept() {
-    setAccepting(true)
-    setFailed(false)
-    let ok = false
-    try {
-      ok = await onAccept(entry.originalText, entry.artist, entry.title)
-    } catch (err) {
-      console.error('[drift] use-this-version failed:', err)
-    }
-    if (!ok) { setFailed(true); setAccepting(false) }
+// Why a song isn't on the map, in plain words. `tried` is the person's last go from this screen, if any: 'again'
+// (as it was) or 'typed' (with a name they gave).
+function reasonFor(u, tried) {
+  if (u.kind === 'noanswer') return tried ? 'Still no answer. Give it a minute and try again.' : 'The music data service didn’t answer in time'
+  if (u.kind === 'url') return tried ? 'Spotify still isn’t answering. Give it a minute and try again.' : 'Spotify didn’t tell us which song this is'
+  if (u.kind === 'dead') return 'This link doesn’t open a song'
+  if (u.kind === 'unparseable') return 'We couldn’t read this line. Who’s it by, and what’s it called?'
+  if (u.kind === 'version') {
+    if (!u.soundnetDurationFmt || !u.referenceDurationFmt) return 'We only found a different version'
+    // Only a Spotify link says which version is theirs. For a typed name the length is iTunes' best guess.
+    return u.referenceSource === 'Spotify'
+      ? `We only found a ${u.soundnetDurationFmt} version. Yours is ${u.referenceDurationFmt}.`
+      : `We found a ${u.soundnetDurationFmt} version, but iTunes lists it at ${u.referenceDurationFmt}`
   }
+  return tried === 'typed' ? 'Nothing found under that name. Check the spelling.' : 'There’s no audio data for this song yet'
+}
 
-  async function retry() {
-    if (!artist.trim() || !title.trim()) { setFailed(true); return }
-    setBusy(true)
-    setFailed(false)
-    // onRetry applies the same miss-detection as the import path but a longer (45s) SoundNet
-    // timeout, since this is a deliberate single-track re-fetch. It always settles; guard
-    // anyway: a thrown promise must never leave the row spinning.
-    let ok = false
-    try {
-      ok = await onRetry(entry.originalText, artist.trim(), title.trim())
-    } catch (err) {
-      console.error('[drift] retry failed:', err)
-    }
-    if (!ok) { setFailed(true); setAttempts((a) => a + 1); setBusy(false) }
-    // on success this row unmounts, so no state cleanup needed
-  }
+function RowArt({ url }) {
+  const box = { width: 44, height: 44, borderRadius: 6, flexShrink: 0 }
+  return url
+    ? <img src={url} alt="" draggable={false} style={{ ...box, objectFit: 'cover', display: 'block' }} />
+    : <div aria-hidden style={{ ...box, background: 'rgba(255,255,255,0.06)', color: C.iconPrimary, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16 }}>♪</div>
+}
 
-  // Any edit re-arms the row: clear the failed/terminal state and reset the retry cap so a
-  // corrected artist/title can be resubmitted. The edited values are what retry() sends.
-  const onEdit = (setter) => (e) => {
-    setter(e.target.value)
-    setFailed(false)
-    setAttempts(0)
-  }
+const rowCard = { background: C.card, border: `1px solid ${C.border}`, borderRadius: RADIUS.well, padding: 12, display: 'flex', flexDirection: 'column', gap: 10, flexShrink: 0 }
+const oneLine = { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }
 
-  const smallInputStyle = { flex: 1, minWidth: 0, fontSize: 13, padding: '8px 10px' }
-  // triedVariations now counts distinct queries including the original, so only advertise
-  // when a real variation beyond the original actually ran (> 1).
-  const triedN = entry.triedVariations ?? 0
-
+// Cover, title, artist: every row leads with which song it's about.
+function RowSong({ artUrl, title, artist, children }) {
   return (
-    <div
-      style={{
-        background: C.card,
-        border: `1px solid ${C.border}`,
-        borderRadius: RADIUS.well,
-        padding: 12,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 8,
-      }}
-    >
-      {/* Original pasted line + retry hint (hover shows the variations already tried) */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-        <span title={triedTooltip} style={{ fontFamily: FONT, fontSize: 12, color: C.textSecondary, cursor: triedTooltip ? 'help' : 'default' }}>
-          {entry.originalText}
-          {/* "Not found" copy is only truthful for genuine no-data rows. A version row's track WAS
-              found (the duration guard rejected it), so it never shows this — its failure hint (below)
-              is worded for a transient re-fetch failure instead. */}
-          {entry.kind !== 'version' && (exhausted
-            ? <span style={{ color: C.amber }}>{'  · not found in SoundNet — edit artist/title and resubmit'}</span>
-            : failed && <span style={{ color: C.amber }}>{'  · still not found'}</span>)}
-          {entry.kind === 'version' && failed && <span style={{ color: C.amber }}>{'  · couldn’t reach SoundNet — try again'}</span>}
-        </span>
-        {!failed && !exhausted && (
-          entry.kind === 'url'
-            ? <span style={{ fontFamily: FONT, fontSize: 11, color: C.iconPrimary, whiteSpace: 'nowrap' }}>
-                {"Couldn't resolve link — add artist & title and retry"}
-              </span>
-            : entry.kind === 'unparseable'
-            ? <span style={{ fontFamily: FONT, fontSize: 11, color: C.iconPrimary, whiteSpace: 'nowrap' }}>
-                {'Add artist & title and retry'}
-              </span>
-            : triedN > 1 && (
-                <span style={{ fontFamily: FONT, fontSize: 11, color: C.iconPrimary, whiteSpace: 'nowrap' }}>
-                  {`Tried ${triedN} variations — edit and retry`}
-                </span>
-              )
-        )}
+    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+      <RowArt url={artUrl} />
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div title={title} style={{ ...oneLine, fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.textPrimary }}>{title}</div>
+        {artist && <div title={artist} style={{ ...oneLine, fontFamily: FONT, fontSize: 12, color: C.textSecondary }}>{artist}</div>}
       </div>
-      {/* Version-mismatch detail: SoundNet had the track but only at a different length, so the
-          duration guard rejected it. Show what was searched vs. what SoundNet matched, with both
-          durations, so the user can judge before retrying. */}
-      {entry.kind === 'version' && (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <span style={{ color: C.amber, fontSize: 13 }}>⚠</span>
-            <span style={{ fontFamily: FONT, fontSize: 13, fontWeight: 500, color: C.amber }}>
-              Found a different version
-            </span>
-          </div>
-          <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSecondary, lineHeight: 1.6 }}>
-            <div>
-              <span style={{ color: C.iconPrimary }}>Searched for: </span>
-              <span style={{ color: C.textPrimary }}>{`${entry.searchedArtist} – ${entry.searchedTitle}`}</span>
-              {entry.referenceDurationFmt && (
-                <span style={{ color: C.iconPrimary }}>{`  (${entry.referenceSource}: ${entry.referenceDurationFmt})`}</span>
-              )}
-            </div>
-            <div>
-              <span style={{ color: C.iconPrimary }}>SoundNet matched as: </span>
-              <span style={{ color: C.textPrimary }}>{`${entry.matchedArtist} – ${entry.matchedTitle}`}</span>
-              {entry.soundnetDurationFmt && (
-                <span style={{ color: C.iconPrimary }}>{`  (${entry.soundnetDurationFmt})`}</span>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-      {(() => {
-        const retryBtn = (
-          <RowActionButton onClick={retry} disabled={exhausted} busy={busy}>
-            {busy ? '…' : 'Retry'}
-          </RowActionButton>
-        )
-        return (
-          <>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-              <input value={artist} onChange={onEdit(setArtist)} placeholder="Artist" className="drift-field" style={smallInputStyle} />
-              <input value={title} onChange={onEdit(setTitle)} placeholder="Title" className="drift-field" style={smallInputStyle} />
-              {/* Non-version rows keep Retry inline; version rows move both actions to their own row below. */}
-              {entry.kind !== 'version' && retryBtn}
-            </div>
-            {entry.kind === 'version' && (
-              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-                {/* Accept SoundNet's match, overriding the duration guard. Same outline weight as
-                    Retry — the two are equal-weight choices, not primary/secondary. */}
-                <RowActionButton onClick={accept} disabled={busy} busy={accepting} style={{ flex: 1 }}>
-                  {accepting ? '…' : 'Use this version'}
-                </RowActionButton>
-                {retryBtn}
-              </div>
-            )}
-          </>
-        )
-      })()}
+      {children}
     </div>
   )
 }
 
-// Amber warning card for a track SoundNet matched via a query VARIATION (primary-artist split or
-// suffix strip, i.e. V2/V3/V4 rather than the original V1) — it may be a different cut, so it's
-// flagged for the user to verify. Non-blocking: the song still plots. Shows what was searched vs.
-// what SoundNet matched, plus the duration figures when the two sources also disagree (>15s).
-function VersionWarningRow({ w }) {
+// A song that didn't make it: which one, why, and the one thing most likely to help. Trying again as-is comes first
+// when nothing was wrong with the name; typing a name is there for when something was.
+function UnresolvedRow({ entry, busy, tried, onRetry, onAccept }) {
+  const nameless = entry.kind === 'unparseable' || entry.kind === 'dead'
+  const [editing, setEditing] = useState(nameless)
+  const [artist, setArtist] = useState(entry.artist)
+  const [title, setTitle] = useState(entry.title)
+
+  const startEdit = () => { setArtist(entry.artist); setTitle(entry.title); setEditing(true) }
+  const ready = artist.trim() && title.trim()
+  const search = (e) => { e.preventDefault(); if (ready && !busy) onRetry(entry, { artist: artist.trim(), title: title.trim() }) }
+
+  const heading = entry.title || (entry.kind === 'unparseable' ? entry.originalText : 'Spotify link')
+  const input = { flex: 1, minWidth: 0, fontSize: 13, padding: '8px 10px' }
+
   return (
-    <div
-      style={{
-        background: 'rgba(224,163,62,0.07)',
-        border: `1px solid rgba(224,163,62,0.30)`,
-        borderRadius: RADIUS.well,
-        padding: 12,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 6,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ color: C.amber, fontSize: 13 }}>⚠</span>
-        <span style={{ fontFamily: FONT, fontSize: 13, fontWeight: 500, color: C.amber }}>
-          Matched a different version — verify this is correct
+    <div style={rowCard}>
+      <RowSong artUrl={entry.artUrl} title={heading} artist={entry.artist}>
+        {!editing && (
+          <>
+            <RowActionButton quiet onClick={startEdit} disabled={busy}>Edit name</RowActionButton>
+            {canRetryAsIs(entry) && <RowActionButton onClick={() => onRetry(entry)} busy={busy}>Try again</RowActionButton>}
+            {entry.kind === 'version' && <RowActionButton onClick={() => onAccept(entry)} busy={busy}>Use it anyway</RowActionButton>}
+          </>
+        )}
+      </RowSong>
+      <div aria-live="polite" style={{ display: 'flex', justifyContent: 'space-between', gap: 12, fontFamily: FONT, fontSize: 12, lineHeight: '17px', color: C.amber }}>
+        <span style={busy ? { color: C.textSecondary } : undefined}>
+          {busy ? 'Looking it up. This can take a minute.' : reasonFor(entry, tried)}
         </span>
+        {entry.url && entry.kind !== 'dead' && (
+          <a href={entry.url} target="_blank" rel="noreferrer" style={{ color: C.textSecondary, textDecoration: 'underline', textUnderlineOffset: 3, whiteSpace: 'nowrap' }}>
+            Open in Spotify
+          </a>
+        )}
       </div>
-      <div style={{ fontFamily: FONT, fontSize: 12, color: C.textSecondary, lineHeight: 1.6 }}>
-        <div>
-          <span style={{ color: C.iconPrimary }}>Searched for: </span>
-          <span style={{ color: C.textPrimary }}>
-            {w.originalArtist ? `${w.originalArtist} – ${w.originalTitle}` : (w.originalTitle ?? w.originalText)}
-          </span>
-          {w.itunesDurationFmt && (
-            <span style={{ color: C.iconPrimary }}>{`  (iTunes: ${w.itunesDurationFmt})`}</span>
-          )}
-        </div>
-        <div>
-          <span style={{ color: C.iconPrimary }}>SoundNet matched as: </span>
-          <span style={{ color: C.textPrimary }}>
-            {w.matchedQuery?.artist && w.matchedQuery?.title
-              ? `${w.matchedQuery.artist} – ${w.matchedQuery.title}`
-              : '—'}
-          </span>
-          {w.soundnetDurationFmt && (
-            <span style={{ color: C.iconPrimary }}>{`  (${w.soundnetDurationFmt})`}</span>
-          )}
-        </div>
-      </div>
+      {editing && (
+        <form onSubmit={search} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <input value={artist} onChange={(e) => setArtist(e.target.value)} placeholder="Artist" aria-label="Artist" className="drift-field" style={input} />
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title" aria-label="Title" className="drift-field" style={input} />
+          {!nameless && <RowActionButton quiet onClick={() => setEditing(false)} disabled={busy}>Cancel</RowActionButton>}
+          <RowActionButton onClick={search} disabled={!ready} busy={busy}>Search</RowActionButton>
+        </form>
+      )}
+    </div>
+  )
+}
+
+// A song that IS on the map, but was found under a slightly different name, so it may be another cut of it.
+function VersionWarningRow({ w }) {
+  const found = w.matchedQuery?.title ? `“${w.matchedQuery.title}” by ${w.matchedQuery.artist}` : 'a different name'
+  const lengths = w.soundnetDurationFmt && w.itunesDurationFmt ? ` It’s ${w.soundnetDurationFmt} long, yours is ${w.itunesDurationFmt}.` : ''
+  return (
+    <div style={rowCard}>
+      <RowSong title={w.originalTitle ?? w.originalText} artist={w.originalArtist} />
+      <span style={{ fontFamily: FONT, fontSize: 12, lineHeight: '17px', color: C.textSecondary }}>{`On your map, matched to ${found}.${lengths}`}</span>
     </div>
   )
 }
@@ -274,15 +158,24 @@ export default function ReconciliationCard() {
   const unresolved = reconciliation?.unresolved ?? []
   const warnings = reconciliation?.warnings ?? []
 
-  // Split the unresolved summary by failure mode so each reads distinctly:
-  //   'url'     — a transient link-resolution failure (retry the link)
-  //   'version' — SoundNet had the track but only at a different length (duration guard rejected it)
-  //   'unparseable' — the line wasn't "Artist – Title" or a song link, so it was never looked up
-  //   the rest  — a genuine SoundNet miss ("no audio data available")
-  const unresolvedUrl = unresolved.filter((u) => u.kind === 'url')
-  const unresolvedVersion = unresolved.filter((u) => u.kind === 'version')
-  const unreadable = unresolved.filter((u) => u.kind === 'unparseable')
-  const unresolvedData = unresolved.filter((u) => !['url', 'version', 'unparseable'].includes(u.kind))
+  const [busy, setBusy] = useState(() => new Set())
+  const [tried, setTried] = useState({}) // originalText → 'again' | 'typed'
+  const run = async (u, how, action) => {
+    const key = u.originalText
+    setBusy((prev) => new Set(prev).add(key))
+    try { await action() } catch (err) { console.error('[drift] retry failed:', err) }
+    setBusy((prev) => { const next = new Set(prev); next.delete(key); return next })
+    setTried((prev) => ({ ...prev, [key]: how }))
+  }
+  const retryOne = (u, edit) => run(u, edit ? 'typed' : 'again', () => retry(u, edit))
+  const acceptOne = (u) => run(u, 'again', () => acceptVersion(u.originalText, u.artist, u.title))
+
+  const retryable = unresolved.filter((u) => canRetryAsIs(u) && !busy.has(u.originalText))
+  const retryAll = async () => {
+    const queue = [...retryable]
+    const worker = async () => { while (queue.length) await retryOne(queue.shift()) }
+    await Promise.all([worker(), worker(), worker()]) // three at a time, like the import itself
+  }
 
   return (
     // Fixed, viewport-bounded height: the modal is the SAME size no matter how many warnings/retries
@@ -305,52 +198,29 @@ export default function ReconciliationCard() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {/* Mapped total — songs plotted on the map by the import sweep. */}
           <span style={{ fontFamily: FONT, fontSize: 14, color: C.green }}>
-            {`● ${mappedCount} song${mappedCount === 1 ? '' : 's'} mapped`}
+            {`● ${mappedCount} song${mappedCount === 1 ? '' : 's'} on your map`}
           </span>
-          {warnings.length > 0 && (
-            <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
-              {`● ${warnings.length} song${warnings.length === 1 ? '' : 's'} matched a different version`}
-            </span>
-          )}
-          {unresolvedUrl.length > 0 && (
-            <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
-              {`● ${unresolvedUrl.length} link${unresolvedUrl.length === 1 ? '' : 's'} couldn't be resolved — try again`}
-            </span>
-          )}
-          {unresolvedVersion.length > 0 && (
-            <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
-              {`● ${unresolvedVersion.length} song${unresolvedVersion.length === 1 ? '' : 's'} — found a different version`}
-            </span>
-          )}
-          {unreadable.length > 0 && (
-            <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
-              {`● ${unreadable.length} line${unreadable.length === 1 ? '' : 's'} we couldn’t read`}
-            </span>
-          )}
-          {unresolvedData.length > 0 && (
-            <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
-              {`● ${unresolvedData.length} song${unresolvedData.length === 1 ? '' : 's'} — no audio data available`}
-            </span>
-          )}
         </div>
 
-        {/* Version mismatch warnings — shown inline so the user can review before finishing */}
-        {warnings.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {warnings.map((w, i) => (
-              <VersionWarningRow key={w.originalText ?? i} w={w} />
+        {unresolved.length > 0 && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, minHeight: 36 }}>
+              <h2 style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.textPrimary, margin: 0 }}>
+                {`${unresolved.length} ${unresolved.length === 1 ? 'song' : 'songs'} didn’t make it`}
+              </h2>
+              {retryable.length > 1 && <RowActionButton onClick={retryAll} style={{ marginRight: 12 }}>Try all again</RowActionButton>}
+            </div>
+            {unresolved.map((u) => (
+              <UnresolvedRow key={u.originalText} entry={u} busy={busy.has(u.originalText)} tried={tried[u.originalText]} onRetry={retryOne} onAccept={acceptOne} />
             ))}
-          </div>
+          </section>
         )}
 
-        {/* Unresolved rows — prefilled with the original artist/title, variations on hover. A successful
-            retry links + plots the song on the map live and drops it from this list. */}
-        {unresolved.length > 0 && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {unresolved.map((u) => (
-              <UnresolvedRow key={u.originalText} entry={u} onRetry={retry} onAccept={acceptVersion} />
-            ))}
-          </div>
+        {warnings.length > 0 && (
+          <section style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <h2 style={{ fontFamily: FONT, fontSize: 14, fontWeight: 600, color: C.textPrimary, margin: 0 }}>Worth a check</h2>
+            {warnings.map((w, i) => <VersionWarningRow key={w.originalText ?? i} w={w} />)}
+          </section>
         )}
       </div>
 

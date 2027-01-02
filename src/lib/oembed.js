@@ -60,13 +60,31 @@ function parseEmbed(html) {
 // of failing over to a retry. Abort each attempt after this long so a stall becomes a caught error.
 const EMBED_TIMEOUT_MS = 6000
 
+const decode = (s) => new DOMParser().parseFromString(s, 'text/html').documentElement.textContent
+
+// The normal song page, as a second way to name a song when the embed won't: og:title is the title and
+// og:description reads "Artist, Artist · Album · Song · 2013".
+function parseSongPage(html) {
+  const meta = (key) => {
+    const m = html.match(new RegExp(`<meta (?:property|name)="${key}" content="([^"]*)"`))
+    return m ? decode(m[1]) : null
+  }
+  const parts = (meta('og:description') ?? '').split(' · ')
+  return {
+    artist: parts.includes('Song') ? parts[0] : '',
+    title: meta('og:title') ?? '',
+    ogImage: meta('og:image'),
+    duration: Number(meta('music:duration')) || null,
+  }
+}
+
 // Single embed fetch with a hard timeout — an abort (stall) rejects with an AbortError, which the
 // retry loop treats the same as a 504/HTTP error.
-async function fetchEmbed(id) {
+async function fetchEmbed(id, path = 'embed/track') {
   const controller = new AbortController()
   const timer = setTimeout(() => controller.abort(), EMBED_TIMEOUT_MS)
   try {
-    return await fetch(`/api/spotify/embed/track/${id}`, { signal: controller.signal })
+    return await fetch(`/api/spotify/${path}/${id}`, { signal: controller.signal })
   } finally {
     clearTimeout(timer)
   }
@@ -93,13 +111,16 @@ export async function resolveSpotifyUrl(url) {
 
   // Retry rather than dropping the track into the unresolved bucket when the embed request fails
   // transiently: a 504 (gateway timeout), a request that stalls past EMBED_TIMEOUT_MS (AbortError),
-  // a 429 throttle, or a throttled/partial body. Wait 1s between attempts before giving up.
+  // a 429 throttle, or a throttled/partial body. Wait 1s between attempts before giving up. The second attempt
+  // reads the normal song page instead. Only that page's 404 proves the link is dead (err.kind 'dead').
   let lastErr
   for (let attempt = 1; attempt <= 3; attempt++) {
     await pace()
-    const reqUrl = `/api/spotify/embed/track/${id}`
+    const songPage = attempt === 2
+    const path = songPage ? 'track' : 'embed/track'
+    const reqUrl = `/api/spotify/${path}/${id}`
     try {
-      const res = await fetchEmbed(id)
+      const res = await fetchEmbed(id, path)
       // Read the body once, up front, so the diagnostic can dump it even on a 429/error status
       // (the checks below still throw exactly as before — this only moves the read earlier).
       const body = await res.text()
@@ -110,15 +131,17 @@ export async function resolveSpotifyUrl(url) {
         console.log(`[oembed-diag #${seq}] full body ↓\n${body}`)
       }
       if (res.status === 429) throw new Error('Spotify throttled (429)')
+      if (songPage && res.status === 404) throw Object.assign(new Error('no song at this link'), { kind: 'dead' })
       if (!res.ok) throw new Error(`Spotify embed HTTP ${res.status}`)
 
-      const { artist, title, ogImage, duration } = parseEmbed(body)
+      const { artist, title, ogImage, duration } = songPage ? parseSongPage(body) : parseEmbed(body)
       if (!artist || !title) throw new Error('could not resolve Spotify link')
       console.log(`[oembed] resolved: artist="${artist}" title="${title}" duration=${duration ?? 'null'} ogImage=${ogImage ?? 'null'}`)
       return { artist, title, ogImage, duration }
     } catch (err) {
       console.log(`[oembed-status] #${seq} attempt ${attempt} EXCEPTION name=${err.name} message=${err.message}`)
       lastErr = err.name === 'AbortError' ? new Error(`Spotify embed timed out (>${EMBED_TIMEOUT_MS}ms)`) : err
+      if (err.kind === 'dead') throw err
       if (attempt < 3) await new Promise((r) => setTimeout(r, 1000))
     }
   }

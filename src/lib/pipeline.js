@@ -125,7 +125,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 // so any later variation that collapses to the same query as Tier 1 is skipped rather than fired as
 // a duplicate — exactly as if Tier 1 had run. Mutually exclusive with v1Only; the variation logic,
 // acceptance, and dedup rules are untouched.
-async function runCascade(artist, title, spotifyDuration = null, timeoutMs = undefined, v1Only = false, skipV1 = false, acceptVersion = false) {
+//
+// retryV1 (with skipV1): pass 1 got no answer for the original name (timeout or a busy service) rather than a "no",
+// so ask for it again once the variations are done. Without this a plain name, whose variations all collapse into
+// Tier 1, would never be asked again. Last, because a slow lookup can take a minute.
+async function runCascade(artist, title, spotifyDuration = null, timeoutMs = undefined, v1Only = false, skipV1 = false, acceptVersion = false, retryV1 = false) {
   console.log(`[drift] [cascade] "${artist}" – "${title}"${v1Only ? ' (Tier 1 only)' : skipV1 ? ' (Tier 2+)' : ''}`)
 
   // iTunes starts immediately and runs in parallel with SoundNet calls.
@@ -148,7 +152,7 @@ async function runCascade(artist, title, spotifyDuration = null, timeoutMs = und
   const steps = v1Only
     ? [v1Step]
     : skipV1
-      ? variationSteps
+      ? (retryV1 ? [...variationSteps, v1Step] : variationSteps)
       : [v1Step, ...variationSteps]
 
   const tried = new Set()
@@ -160,6 +164,8 @@ async function runCascade(artist, title, spotifyDuration = null, timeoutMs = und
   // mismatch) apart from "SoundNet returned nothing at all" (→ no audio data). Searched-vs-matched
   // plus both durations, pre-formatted for the reconciliation panel.
   let durationReject = null
+  // True when any query ended without an answer. The song may well exist, so it isn't reported as missing.
+  let noAnswer = false
 
   // Pass 2 skips firing V1 but must still dedup against it: pre-seed V1's query so any later
   // variation that collapses to the same string is skipped, not re-fired as a duplicate.
@@ -171,7 +177,7 @@ async function runCascade(artist, title, spotifyDuration = null, timeoutMs = und
     const key = `${step.artist}|${step.title}`
     const pad = step.label.padEnd(22)
 
-    if (tried.has(key)) {
+    if (tried.has(key) && !(isOrig && retryV1)) {
       // A duplicate query — e.g. Tier 3 (strip_feat) == Tier 2 (primary+full) when the title has
       // no "(feat. …)", Tier 4 (strip_version) == Tier 3 when there's no " - " suffix, or Tier 5
       // (fold_diacritics) == Tier 4 when the primary artist has no diacritics. Dedup and ADVANCE to
@@ -199,6 +205,7 @@ async function runCascade(artist, title, spotifyDuration = null, timeoutMs = und
       // "No exact match" — a genuine miss or a timeout — advances the cascade to the next
       // variation. Rate-limit / transport / HTTP errors are transient; queuing another
       // variation would just deepen a 429 penalty, so halt and leave the track unresolved.
+      if (err.kind !== 'miss') noAnswer = true
       if (err.kind === 'miss' || err.kind === 'timeout') {
         console.log(`[drift]   ${pad} SoundNet ${err.kind} — next variation  (${err.message})`)
         continue
@@ -300,7 +307,7 @@ async function runCascade(artist, title, spotifyDuration = null, timeoutMs = und
   console.log(
     `[drift]   attempted ${variations.length} distinct quer${variations.length === 1 ? 'y' : 'ies'} of 5 tier slots (fired ${firedLabel}), none accepted → unresolved`,
   )
-  return { features: null, itunes, usedArtist: artist, usedTitle: title, retriedCount, variationIndex: null, resolvedVia: null, variations, durationReject }
+  return { features: null, itunes, usedArtist: artist, usedTitle: title, retriedCount, variationIndex: null, resolvedVia: null, variations, durationReject, noAnswer }
 }
 
 // Format seconds as M:SS for duration display
@@ -345,7 +352,7 @@ async function findCachedTrack(artist, title) {
 // Returns the Supabase row augmented with _meta: { versionWarning, retriedCount,
 // variationIndex, resolvedVia, variations, durationReject } for the reconciliation layer. _meta is
 // NOT stored in the DB (but resolved_via IS a real column on the row itself).
-export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArtUrl = null, spotifyDuration = null, timeoutMs, v1Only = false, skipV1 = false, acceptVersion = false, forceRefresh = false } = {}) {
+export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArtUrl = null, spotifyDuration = null, timeoutMs, v1Only = false, skipV1 = false, acceptVersion = false, forceRefresh = false, retryV1 = false } = {}) {
   // Look up any existing row. Normalized (lower+trim) to match the unique index, so a
   // case/whitespace variant of an already-imported song reuses the same row instead of duplicating.
   // We ALWAYS fetch it (even under forceRefresh) so a re-run UPDATEs that row in place rather than
@@ -373,7 +380,7 @@ export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArt
 
   // Cascade handles SoundNet (original + variations) and iTunes corroboration together.
   // iTunes runs in parallel inside runCascade; result is always resolved before return.
-  const cascade = await runCascade(artist, title, spotifyDuration, timeoutMs, v1Only, skipV1, acceptVersion)
+  const cascade = await runCascade(artist, title, spotifyDuration, timeoutMs, v1Only, skipV1, acceptVersion, retryV1)
   const { itunes } = cascade
   const features = cascade.features  // null if all variations failed/rejected
   // _matchedTitle/_matchedArtist are self-verification fields used inside runCascade only.
@@ -513,6 +520,7 @@ export async function analyzeTrackParts(artist, title, { delayMs = 0, spotifyArt
       // the duration guard — lets the reconciliation panel show "Found a different version" (searched
       // vs matched + both durations) instead of the plain "no audio data" line.
       durationReject: cascade.durationReject ?? null,
+      noAnswer: cascade.noAnswer ?? false,
     },
   }
 }

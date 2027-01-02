@@ -17,8 +17,8 @@ import { isSpotifyTrackUrl, resolveSpotifyUrl, spotifyCollectionType, spotifyTra
 const SWEEP_CONCURRENCY = 3
 const SWEEP_TIMEOUT_MS = 10000
 // Pass 2 per-request deadline. Long enough to let SoundNet's slow fallback search finish (it grinds
-// ~42-60s regardless of outcome); Pass 2 runs in the background so this only extends wall-clock.
-const PASS2_TIMEOUT_MS = 60000
+// ~30-60s regardless of outcome; 58s measured on a hit); Pass 2 runs in the background so this only extends wall-clock.
+const PASS2_TIMEOUT_MS = 75000
 const PAIR_DELAY = 300
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -79,40 +79,42 @@ export function summarizePaste(text) {
 // _meta from analyzeTrackParts threads through here so callers get retry info.
 // opts.timeoutMs / opts.v1Only / opts.skipV1 pick the pass behaviour: pass 1 runs V1-only on a short
 // timeout, pass 2 runs the V2–V4 cascade (skipV1) on a long one. Both share this same resolution path.
-async function processEntry(entry, { timeoutMs, v1Only = false, skipV1 = false } = {}) {
+async function processEntry(entry, { timeoutMs, v1Only = false, skipV1 = false, retryV1 = false, forceRefresh = false } = {}) {
   // `kind` splits the unresolved reasons so the UI can tell a transient URL-resolution
   // failure apart from a genuine SoundNet miss (both used to collapse into "couldn't be found"):
-  //   'url'         — Spotify oEmbed couldn't resolve the link (transient: throttle/timeout/504)
-  //   'nodata'      — resolved fine, but SoundNet has no audio data for it (genuine miss)
+  //   'url'         — Spotify wouldn't say which song the link is (transient: throttle/timeout/504)
+  //   'dead'        — the link doesn't open a song at all
+  //   'noanswer'    — SoundNet timed out or was busy, so the song may well exist (trying again can work)
+  //   'nodata'      — resolved fine, and SoundNet answered that it has no audio data for it (genuine miss)
+  //   'version'     — SoundNet only has it at a different length
   //   'unparseable' — the pasted line isn't a URL or "Artist – Title"
   try {
     if (entry.type === 'unparseable') {
       return { unresolved: { originalText: entry.originalText, artist: '', title: '', kind: 'unparseable', reason: "couldn't read this line", triedVariations: 0 } }
     }
 
-    let { artist, title } = entry
-    let spotifyArtUrl = null
-    let spotifyDuration = null
+    let { artist, title, artUrl: spotifyArtUrl = null, duration: spotifyDuration = null } = entry
     if (entry.type === 'spotify') {
       // oEmbed resolution is its own failure mode (transient) — surface it as kind 'url',
       // not as a SoundNet miss, so the retry copy and reconciliation summary stay accurate.
+      const unnamed = (kind) => ({ unresolved: { originalText: entry.originalText, url: entry.url, artist: '', title: '', kind, reason: "couldn't resolve URL", triedVariations: 0 } })
       let r
       try {
         r = await resolveSpotifyUrl(entry.url)
-      } catch {
-        return { unresolved: { originalText: entry.originalText, artist: '', title: '', kind: 'url', reason: "couldn't resolve URL", triedVariations: 0 } }
+      } catch (err) {
+        return unnamed(err.kind === 'dead' ? 'dead' : 'url')
       }
       artist = r.artist
       title = r.title
       spotifyArtUrl = r.ogImage
       spotifyDuration = r.duration ?? null
-      if (!artist || !title) {
-        return { unresolved: { originalText: entry.originalText, artist: '', title: '', kind: 'url', reason: "couldn't resolve URL", triedVariations: 0 } }
-      }
+      if (!artist || !title) return unnamed('url')
+      // Kept on the entry so that whatever happens next, the row can show the song instead of its link.
+      entry = { ...entry, artist, title, artUrl: spotifyArtUrl, duration: spotifyDuration }
       console.log(`[import] spotifyArtUrl=${spotifyArtUrl ?? 'null'} spotifyDuration=${spotifyDuration ?? 'null'}`)
     }
 
-    const track = await analyzeTrackParts(artist, title, { spotifyArtUrl, spotifyDuration, timeoutMs, v1Only, skipV1 })
+    const track = await analyzeTrackParts(artist, title, { spotifyArtUrl, spotifyDuration, timeoutMs, v1Only, skipV1, retryV1, forceRefresh })
 
     // SoundNet misses are stored as 'unanalyzed' by the pipeline (it caught all variations).
     if (!track || track.status === 'unanalyzed') {
@@ -120,13 +122,17 @@ async function processEntry(entry, { timeoutMs, v1Only = false, skipV1 = false }
       // version mismatch ('version'), not an empty result ('nodata'). durationReject carries the
       // searched-vs-matched detail + both durations for the reconciliation panel.
       const dr = track?._meta?.durationReject ?? null
+      const kind = dr ? 'version' : track?._meta?.noAnswer ? 'noanswer' : 'nodata'
       return {
         unresolved: {
           originalText: entry.originalText,
+          url: entry.url,
           artist,
           title,
-          kind: dr ? 'version' : 'nodata',
-          reason: dr ? 'found a different version' : 'no audio data available',
+          artUrl: spotifyArtUrl ?? track?.album_art_url ?? null,
+          duration: spotifyDuration,
+          kind,
+          reason: kind,
           // The panel prefills with the ORIGINAL artist/title (above). The variation list is
           // carried through only as hover detail so the user can see what was already tried.
           variations: track?._meta?.variations ?? [],
@@ -160,10 +166,13 @@ async function processEntry(entry, { timeoutMs, v1Only = false, skipV1 = false }
     return {
       unresolved: {
         originalText: entry.originalText,
+        url: entry.url,
         artist: entry.artist || '',
         title: entry.title || '',
-        kind: 'nodata',
-        reason: err.message || 'no audio data available',
+        artUrl: entry.artUrl ?? null,
+        duration: entry.duration ?? null,
+        kind: 'noanswer', // something broke on the way, which says nothing about the song
+        reason: err.message || 'no answer',
         triedVariations: 0,
       },
     }
@@ -224,69 +233,100 @@ export async function runImport(text, { onTrack = () => {}, onProgress = () => {
 // falls through and the cascade genuinely re-runs (no forceRefresh needed); resolved rows UPDATE in
 // place, never insert or delete.
 //
-// Only genuine SoundNet misses are re-attempted — kind 'nodata' (no audio data) and 'version' (a hit
-// the duration guard rejected), both of which carry a resolved artist/title the cascade can vary.
-// 'url' (Spotify oEmbed never yielded an artist/title) and 'unparseable' can't be helped by tier
-// variation, so they pass through untouched in `skipped`.
+// What gets a second go, and how:
+//   'nodata' / 'version' — SoundNet answered, so only the variations (tiers 2-5) can help
+//   'noanswer'           — the variations, then the original name again, which pass 1 never got an answer for
+//   'url'                — the link again from the start, then every tier
+// 'dead' links and 'unparseable' lines can't be helped, so they pass through untouched in `skipped`.
+//
+// Anything still without an answer waits ~30s (SoundNet's rate-limit penalty, and time for it to finish a song it was
+// slow on, which it then returns in under a second) and gets one final, short go at its original name. Only then is
+// it left for the person to look at.
 //
 // Returns { resolved, stillUnresolved, skipped, warnings, attempted }:
-//   resolved        — count newly resolved by tiers 2-5 (already emitted via onTrack)
-//   stillUnresolved — targets tiers 2-5 also couldn't resolve
-//   skipped         — url/unparseable entries never attempted (pass straight through)
-//   warnings        — version-mismatch warnings among the Pass-2 hits (a tier 2+ hit always raises one)
+//   resolved        — count newly resolved (already emitted via onTrack)
+//   stillUnresolved — targets that still didn't resolve
+//   skipped         — dead/unparseable entries never attempted (pass straight through)
+//   warnings        — version-mismatch warnings among the Pass-2 hits
+const PENALTY_MS = 30000
+const LAST_GO = { v1Only: true, timeoutMs: 15000 }
+
+// A leftover turned back into something processEntry can look up.
+const toEntry = (u) =>
+  u.url && !u.title
+    ? { type: 'spotify', url: u.url, originalText: u.originalText }
+    : { type: 'text', url: u.url, artist: u.artist, title: u.title, artUrl: u.artUrl, duration: u.kind === 'noanswer' ? u.duration : null, originalText: u.originalText }
+
 export async function runImportPass2(unresolved, { onTrack = () => {}, onProgress = () => {} } = {}) {
-  const isTarget = (u) => (u.kind === 'nodata' || u.kind === 'version') && u.artist && u.title
+  const isTarget = (u) => u.kind !== 'dead' && u.kind !== 'unparseable'
   const targets = unresolved.filter(isTarget)
   const skipped = unresolved.filter((u) => !isTarget(u))
   const total = targets.length
-  const stillUnresolved = []
   const warnings = []
   let done = 0
 
+  const attempt = async (u, options) => {
+    const result = await processEntry(toEntry(u), { timeoutMs: PASS2_TIMEOUT_MS, ...options })
+    // The variations of a plain name all collapse into it, so this go may have asked nothing. Finding the song at
+    // another length is still the best answer there is, and the one the person can act on.
+    if (!result.track) return u.kind === 'version' && result.unresolved.kind === 'nodata' ? u : result.unresolved
+    if (result.warning) warnings.push(result.warning)
+    onTrack(result.track, u.originalText)
+    return null
+  }
+
+  let left = []
   for (let i = 0; i < targets.length; i += SWEEP_CONCURRENCY) {
     const batch = targets.slice(i, i + SWEEP_CONCURRENCY)
     await Promise.all(
       batch.map(async (u) => {
-        const entry = { type: 'text', artist: u.artist, title: u.title, originalText: u.originalText }
-        const result = await processEntry(entry, { timeoutMs: PASS2_TIMEOUT_MS, skipV1: true })
-        if (result.track) {
-          if (result.warning) warnings.push(result.warning)
-          // onTrack carries the originalText so the caller can drop the row from the unresolved list.
-          onTrack(result.track, u.originalText)
-        } else {
-          stillUnresolved.push(result.unresolved)
-        }
+        const miss = await attempt(u, u.kind === 'url' ? {} : { skipV1: true, retryV1: u.kind === 'noanswer' })
+        if (miss) left.push(miss)
         done += 1
-        onProgress({ current: done, total, name: labelFor(entry) })
+        onProgress({ current: done, total, name: labelFor(u) })
       }),
     )
     if (i + SWEEP_CONCURRENCY < targets.length) await sleep(PAIR_DELAY)
   }
 
-  console.log(`[drift] import pass 2 (tiers 2-5) — resolved:${total - stillUnresolved.length} / ${total} | still unresolved:${stillUnresolved.length}`)
-  return { resolved: total - stillUnresolved.length, stillUnresolved, skipped, warnings, attempted: total }
+  const canStillWork = (u) => u.kind === 'noanswer' || u.kind === 'url'
+  if (left.some(canStillWork)) {
+    await sleep(PENALTY_MS)
+    const waiting = left.filter(canStillWork)
+    left = left.filter((u) => !canStillWork(u))
+    for (let i = 0; i < waiting.length; i += SWEEP_CONCURRENCY) {
+      const misses = await Promise.all(waiting.slice(i, i + SWEEP_CONCURRENCY).map((u) => attempt(u, LAST_GO)))
+      left.push(...misses.filter(Boolean))
+    }
+  }
+
+  console.log(`[drift] import pass 2 — resolved:${total - left.length} / ${total} | still unresolved:${left.length}`)
+  return { resolved: total - left.length, stillUnresolved: left, skipped, warnings, attempted: total }
 }
 
 // Manual per-track Retry gets a much longer SoundNet deadline than the bulk import (which
 // stays at SOUNDNET_TIMEOUT_MS). The user is re-fetching one track on purpose, so it's worth
 // waiting out a slow SoundNet response rather than treating it as a timeout "no exact match".
-const RETRY_TIMEOUT_MS = 45000
+const RETRY_TIMEOUT_MS = 75000
 
 // Re-analyze a single unresolved entry through the FULL tier cascade (Tier 1 → 5). The user may have
 // edited the artist/title before retrying, and the edit itself is often the fix — so Tier 1 must fire
 // on whatever string they submit (skipping it would dedup an unedited-shaped query down to zero fired
 // variations, e.g. a no-comma/no-suffix title). The tradeoff: an UNEDITED retry re-fires the Tier 1
-// that already missed during import before reaching the variations, but the deliberate 45s manual
+// that already missed during import before reaching the variations, but the deliberate long manual
 // deadline absorbs that.
 //
 // forceRefresh is REQUIRED here: the import stored this track's miss as an 'unanalyzed' row, and even
 // once features exist a Retry must re-run rather than be served the stale cached row — otherwise
 // Retry is a silent no-op. analyzeTrackParts still UPDATEs that row in place (no new row, no delete).
 // Returns the track row on success, else null.
-export async function retryUnresolved(artist, title) {
-  const track = await analyzeTrackParts(artist, title, { timeoutMs: RETRY_TIMEOUT_MS, forceRefresh: true })
-  if (!track || track.status === 'unanalyzed') return null
-  return track
+//
+// `edit` is { artist, title } when the person typed a name; without it the leftover is tried again as it was, which for
+// an unnamed link means opening the link again. Returns { track, warning } or { unresolved } with whatever was
+// learned on the way, e.g. the name behind a link.
+export async function retryUnresolved(u, edit = null) {
+  const entry = edit ? { type: 'text', url: u.kind === 'dead' ? undefined : u.url, originalText: u.originalText, ...edit } : toEntry(u)
+  return processEntry(entry, { timeoutMs: RETRY_TIMEOUT_MS, forceRefresh: true })
 }
 
 // "Use this version" (reconciliation, version rows only): re-run the lookup on the ORIGINAL artist/

@@ -1,7 +1,7 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { generateJourneyNarrative } from '../lib/journey'
-import { PF_MODULE, PF_SHADOW_RAISED } from './import/tokens'
+import { C, PF_MODULE, PF_SHADOW_RAISED } from './import/tokens'
 
 // Journey — a small HUD readout in the bottom-right of the map that opens a deterministic text summary
 // of the connected set's energy arc (2–4 sentences). It only appears in set-builder mode once the
@@ -21,8 +21,9 @@ const TEXT_SECONDARY = '#848484'
 const EDGE = 16 // matches the map's HUD corner inset (brackets, coord readout)
 
 // Surface material — the portfolio raised MODULE the top-right toolbar pill now wears (PF_MODULE face +
-// PF_SHADOW_RAISED, bevel baked into the one shadow), so the Journey pill and its popover read as the same
-// instrument family as the rest of the migrated map chrome.
+// PF_SHADOW_RAISED, bevel baked into the one shadow), so the Journey pill reads as the same
+// instrument family as the rest of the migrated map chrome. The popover it opens is only text to read, so it's
+// FLAT: the same surface as the wire compatibility card, which shares this corner.
 const HUD_SURFACE = {
   background: PF_MODULE,
   boxShadow: PF_SHADOW_RAISED,
@@ -143,7 +144,9 @@ export default function JourneyTrigger({ tracks, hidden = false }) {
           style={{
             position: 'relative', width: 300, boxSizing: 'border-box',
             padding: '16px 18px', borderRadius: 12,
-            ...HUD_SURFACE,
+            background: C.card,
+            border: `1px solid ${C.border}`,
+            boxShadow: '0 12px 32px rgba(0,0,0,0.5)',
             pointerEvents: 'auto',
             display: 'flex', flexDirection: 'column', gap: 10,
           }}

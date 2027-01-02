@@ -15,8 +15,12 @@ function titleWords(s) {
     .filter(Boolean)
 }
 
-// Fraction of the REQUESTED title's words that appear in the FOUND title (0–1).
+const same = (a, b) => !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase()
+
+// Fraction of the REQUESTED title's words that appear in the FOUND title (0–1). Identical titles are always 1:
+// titleWords only keeps a–z and 0–9, so a Japanese title, say, has no words to count.
 export function titleSimilarity(requested, found) {
+  if (same(requested, found)) return 1
   const a = titleWords(requested)
   const b = new Set(titleWords(found))
   if (a.length === 0 || b.size === 0) return 0
