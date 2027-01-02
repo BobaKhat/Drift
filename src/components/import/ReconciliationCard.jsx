@@ -137,6 +137,10 @@ function UnresolvedRow({ entry, onRetry, onAccept }) {
             ? <span style={{ fontFamily: FONT, fontSize: 11, color: C.iconPrimary, whiteSpace: 'nowrap' }}>
                 {"Couldn't resolve link — add artist & title and retry"}
               </span>
+            : entry.kind === 'unparseable'
+            ? <span style={{ fontFamily: FONT, fontSize: 11, color: C.iconPrimary, whiteSpace: 'nowrap' }}>
+                {'Add artist & title and retry'}
+              </span>
             : triedN > 1 && (
                 <span style={{ fontFamily: FONT, fontSize: 11, color: C.iconPrimary, whiteSpace: 'nowrap' }}>
                   {`Tried ${triedN} variations — edit and retry`}
@@ -273,10 +277,12 @@ export default function ReconciliationCard() {
   // Split the unresolved summary by failure mode so each reads distinctly:
   //   'url'     — a transient link-resolution failure (retry the link)
   //   'version' — SoundNet had the track but only at a different length (duration guard rejected it)
+  //   'unparseable' — the line wasn't "Artist – Title" or a song link, so it was never looked up
   //   the rest  — a genuine SoundNet miss ("no audio data available")
   const unresolvedUrl = unresolved.filter((u) => u.kind === 'url')
   const unresolvedVersion = unresolved.filter((u) => u.kind === 'version')
-  const unresolvedData = unresolved.filter((u) => u.kind !== 'url' && u.kind !== 'version')
+  const unreadable = unresolved.filter((u) => u.kind === 'unparseable')
+  const unresolvedData = unresolved.filter((u) => !['url', 'version', 'unparseable'].includes(u.kind))
 
   return (
     // Fixed, viewport-bounded height: the modal is the SAME size no matter how many warnings/retries
@@ -314,6 +320,11 @@ export default function ReconciliationCard() {
           {unresolvedVersion.length > 0 && (
             <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
               {`● ${unresolvedVersion.length} song${unresolvedVersion.length === 1 ? '' : 's'} — found a different version`}
+            </span>
+          )}
+          {unreadable.length > 0 && (
+            <span style={{ fontFamily: FONT, fontSize: 14, color: C.amber }}>
+              {`● ${unreadable.length} line${unreadable.length === 1 ? '' : 's'} we couldn’t read`}
             </span>
           )}
           {unresolvedData.length > 0 && (

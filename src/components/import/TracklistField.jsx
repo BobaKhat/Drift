@@ -65,6 +65,7 @@ const TracklistField = forwardRef(function TracklistField({ value, onChange, fla
 
   // Match the textarea's inner width (its scrollbar takes room once the list is long) and scroll position.
   const sync = () => {
+    if (!box.current || !copy.current) return // the observer can fire once more as the screen closes
     copy.current.style.width = `${box.current.clientWidth}px`
     copy.current.style.transform = `translateY(${-box.current.scrollTop}px)`
   }

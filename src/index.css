@@ -56,7 +56,8 @@ html, body, #root {
 
 /* Flat input field for the EDITORIAL (frosted-panel) screens. Not the neomorphic recessed well —
    a recess reads as "carved into a raised slab," which the flat editorial panel isn't. This is a
-   regular field: subtle fill + hairline border, the border tinting to accent on focus. The neomorphic
+   regular field: subtle fill + hairline border, the border brightening a little on focus (never
+   orange: that means pressable or selected). The neomorphic
    screens keep `wellStyle`. */
 .drift-field {
   background: rgba(0, 0, 0, 0.22);
@@ -73,7 +74,7 @@ html, body, #root {
 }
 .drift-field::placeholder { color: #6f6f6f; }
 .drift-field:focus {
-  border-color: #e85d2c;
+  border-color: rgba(255, 255, 255, 0.24);
   background: rgba(0, 0, 0, 0.3);
 }
 

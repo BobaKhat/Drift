@@ -620,6 +620,7 @@ export function PlaylistProvider({ children }) {
     if (!track) return false
     const playlistId = importPlaylistId ?? activePlaylistId
     if (playlistId) await appendTrackLive(playlistId, track)
+    refreshPlaylists() // the panel's song count
     setReconciliation((prev) => {
       if (!prev) return prev
       const newWarning = track._meta?.versionWarning
@@ -635,7 +636,7 @@ export function PlaylistProvider({ children }) {
       }
     })
     return true
-  }, [importPlaylistId, activePlaylistId, appendTrackLive])
+  }, [importPlaylistId, activePlaylistId, appendTrackLive, refreshPlaylists])
 
   // "Use this version" on a version-mismatch row: re-run the lookup accepting the SoundNet match as-is
   // (overriding the duration guard) and stamping user_accepted_version on the row. On success the track
@@ -645,6 +646,7 @@ export function PlaylistProvider({ children }) {
     if (!track) return false
     const playlistId = importPlaylistId ?? activePlaylistId
     if (playlistId) await appendTrackLive(playlistId, track)
+    refreshPlaylists() // the panel's song count
     setReconciliation((prev) => {
       if (!prev) return prev
       return {
@@ -654,7 +656,7 @@ export function PlaylistProvider({ children }) {
       }
     })
     return true
-  }, [importPlaylistId, activePlaylistId, appendTrackLive])
+  }, [importPlaylistId, activePlaylistId, appendTrackLive, refreshPlaylists])
 
   const value = {
     playlists,
