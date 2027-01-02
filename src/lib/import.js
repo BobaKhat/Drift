@@ -150,7 +150,7 @@ async function processEntry(entry, { forceRefresh = false } = {}) {
       }
     }
 
-    // Surface version mismatch warning so the reconciliation panel can flag it.
+    // Surface version mismatch warning so the song waits for a yes on the cleanup screen.
     const warning = track._meta?.versionWarning
       ? { originalText: entry.originalText, ...track._meta.versionWarning }
       : null
@@ -184,9 +184,9 @@ export async function runImport(text, { onTrack = () => {}, onProgress = () => {
   const unresolved = []
   let done = 0
 
-  const landed = (track, entry) => {
+  const landed = (track, entry, warning = null) => {
     mapped.push(track)
-    onTrack(track)
+    onTrack(track, warning, entry.originalText)
     settle(entry)
   }
   const settle = (entry) => {
@@ -215,7 +215,7 @@ export async function runImport(text, { onTrack = () => {}, onProgress = () => {
     const result = await processEntry(entry)
     if (result.track) {
       if (result.warning) warnings.push(result.warning)
-      landed(result.track, entry)
+      landed(result.track, entry, result.warning)
     } else {
       unresolved.push(result.unresolved)
       settle(entry)
@@ -254,7 +254,7 @@ export async function runImportPass2(unresolved, { onTrack = () => {}, onProgres
     const result = await processEntry(toEntry(u))
     if (result.track) {
       if (result.warning) warnings.push(result.warning)
-      onTrack(result.track, u.originalText)
+      onTrack(result.track, result.warning, u.originalText)
       done += 1
       onProgress({ current: done, total, name: labelFor(u) })
       return null
@@ -304,3 +304,7 @@ export async function acceptVersion(artist, title) {
   if (!track || track.status === 'unanalyzed') return null
   return track
 }
+
+// A song already on the map, looked up under the name the person typed for it. A stored answer is fine here.
+// Returns { track } or { unresolved }, as processEntry does.
+export const findSong = (artist, title) => processEntry({ type: 'text', originalText: `${artist} – ${title}`, artist, title })

@@ -34,8 +34,6 @@ export default function ImportStatus() {
         left: '50%',
         bottom: 28,
         transform: 'translateX(-50%)',
-        // Above the reconciliation scrim (z 50) so the completion read stays visible even when a
-        // leftover-misses panel opens at the same moment.
         zIndex: 60,
         pointerEvents: 'none', // only the caret + the expanded menu opt back in
       }}

@@ -102,7 +102,7 @@ function DotsKey({ name, open, onClick }) {
 }
 
 export default function PlaylistPanel() {
-  const { playlists, activePlaylistId, setActivePlaylist, renamePlaylist, openImport } = usePlaylistStore()
+  const { playlists, activePlaylistId, setActivePlaylist, renamePlaylist, openImport, leftovers, openCleanup, importing, importPlaylistId } = usePlaylistStore()
   const [importHover, setImportHover] = useState(false)
   const [hoverId, setHoverId] = useState(null)
   const [menu, setMenu] = useState(null) // { id, anchor } of the row whose menu is open
@@ -130,6 +130,7 @@ export default function PlaylistPanel() {
           const menuOpen = menu?.id === p.id
           const renaming = renamingId === p.id
           const lift = hoverId === p.id || menuOpen
+          const waiting = importing && importPlaylistId === p.id ? 0 : (leftovers[p.id] ?? []).filter((x) => !x.out).length
           const Row = renaming ? 'div' : 'button' // a text field can't sit inside a button
           return (
             // The wrapper owns hover + lift so the row key and its dots button (siblings, since a button
@@ -193,10 +194,21 @@ export default function PlaylistPanel() {
                     {p.name}
                   </span>
                 )}
-                <span style={{ fontSize: 12, color: active ? 'rgba(255,255,255,0.8)' : C.textSecondary }}>
+                <span style={{ fontSize: 12, lineHeight: '18px', color: active ? 'rgba(255,255,255,0.8)' : C.textSecondary, visibility: waiting ? 'hidden' : undefined }}>
                   {`${p.count} song${p.count === 1 ? '' : 's'}`}
                 </span>
               </Row>
+              {/* Songs still waiting for a decision: says so, and opens the cleanup screen. Laid over the row, since a button
+                  can't sit inside one. */}
+              {waiting > 0 && (
+                <button
+                  type="button" onClick={() => openCleanup(p.id)}
+                  style={{ position: 'absolute', left: 14, bottom: 10, display: 'flex', alignItems: 'center', gap: 5, padding: 0, background: 'none', border: 'none', color: C.accent1, fontFamily: FONT, fontSize: 12, lineHeight: '18px', fontWeight: 600, cursor: 'pointer' }}
+                >
+                  {`${p.count} of ${p.count + waiting} on your map`}
+                  <svg width="6" height="9" viewBox="0 0 8 12" fill="none" aria-hidden="true"><path d="M1.5 1l5 5-5 5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                </button>
+              )}
               <DotsKey
                 name={p.name}
                 open={menuOpen}

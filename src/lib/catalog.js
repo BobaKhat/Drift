@@ -91,6 +91,8 @@ export function openCatalog(artist, title) {
   //   { verdict: 'length', release }      the song is real, but every release of it has another length (nearest one given)
   //   { verdict: 'unknown' }              no catalogue has this song, so nothing backs the answer up
   //   { verdict: 'unchecked' }            no catalogue could be reached
+  // `partial: true` on 'length' and 'unknown' means one catalogue didn't answer (iTunes does that in a big import), so the other
+  // one's no isn't final: the song should be asked about again.
   async function check(duration) {
     let nearest = null, failures = 0
     for (const source of ['Deezer', 'iTunes']) {
@@ -109,8 +111,20 @@ export function openCatalog(artist, title) {
       if (translated) return { verdict: 'confirmed', release: translated }
       if (best && best.duration != null && (!nearest || off(best) < off(nearest))) nearest = best
     }
-    if (nearest) return { verdict: 'length', release: nearest }
-    return { verdict: failures === 2 ? 'unchecked' : 'unknown' }
+    const partial = failures === 1
+    if (nearest) return { verdict: 'length', release: nearest, partial }
+    return { verdict: failures === 2 ? 'unchecked' : 'unknown', partial }
+  }
+
+  // A length that isn't this song's may be another version's: "Opus" when "Opus - Four Tet Remix" was asked for. Its title, or
+  // null. Only reads what check() already fetched.
+  async function otherVersion(duration) {
+    const { core } = splitTitle(title)
+    for (const source of ['Deezer', 'iTunes']) {
+      const hit = (await from(source)).releases.find((r) => r.match === 'artist' && Math.abs((r.duration ?? Infinity) - duration) <= 3 && splitTitle(r.title).core === core)
+      if (hit) return hit.title
+    }
+    return null
   }
 
   // The catalogue's own spelling, for when SoundNet doesn't get on with the one we were given.
@@ -124,7 +138,7 @@ export function openCatalog(artist, title) {
   }
 
   from('Deezer') // start now, alongside SoundNet
-  return { check, spelling }
+  return { check, otherVersion, spelling }
 }
 
 // Deezer's tempo for one of its releases, or null. It only has one for some songs.

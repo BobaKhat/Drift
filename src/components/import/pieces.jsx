@@ -146,3 +146,33 @@ export const wellStyle = {
   resize: 'none',
   width: '100%',
 }
+
+// Small inline action key for the retry / version rows — the app's raised ghost key (PF_MODULE surface +
+// accent label, lifting on hover), replacing the old transparent outline buttons so every control reads as
+// a tactile key.
+export function RowActionButton({ onClick, disabled, busy, quiet, children, style }) {
+  const [hover, setHover] = useState(false)
+  const lift = hover && !disabled && !busy
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled || busy}
+      onPointerEnter={() => setHover(true)}
+      onPointerLeave={() => setHover(false)}
+      style={{
+        height: 36, padding: '0 14px', borderRadius: RADIUS.pill, border: 'none',
+        background: PF_MODULE,
+        boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM,
+        transform: lift ? 'translateY(-1px)' : 'translateY(0)',
+        color: quiet ? C.textSecondary : C.accent1, fontFamily: FONT, fontSize: 13, fontWeight: 500,
+        opacity: disabled ? 0.45 : 1,
+        cursor: busy ? 'wait' : disabled ? 'not-allowed' : 'pointer',
+        whiteSpace: 'nowrap', flexShrink: 0,
+        transition: 'box-shadow 160ms ease, transform 160ms ease',
+        ...style,
+      }}
+    >
+      {children}
+    </button>
+  )
+}

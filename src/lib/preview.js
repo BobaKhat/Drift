@@ -85,3 +85,23 @@ export async function resolvePreview(track, { force = false } = {}) {
   if (!track.album_art_url && albumArtUrl) await persistArt(track.id, albumArtUrl)
   return url
 }
+
+// "Look again" on the cleanup screen: a fresh lookup for a song that's missing its preview, its cover or both. Saves only what
+// was missing and turned up, so a miss never costs the song what it already has. Returns the song as it is now.
+export async function findMissing(track) {
+  const { albumArtUrl, previewUrl } = await getVerifiedItunesMatch(track.artist, track.name, {
+    album: track.album ?? null,
+    duration: track.duration ?? null,
+  })
+  const found = { ...track }
+  if (!track.preview_url && previewUrl) {
+    found.preview_url = previewUrl
+    previewCache.set(track.id, previewUrl)
+    await persist(track.id, previewUrl)
+  }
+  if (!track.album_art_url && albumArtUrl) {
+    found.album_art_url = albumArtUrl
+    await persistArt(track.id, albumArtUrl)
+  }
+  return found
+}

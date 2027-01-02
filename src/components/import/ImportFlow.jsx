@@ -3,13 +3,11 @@ import { usePlaylistStore } from '../../store/usePlaylistStore'
 import WelcomeCard from './WelcomeCard'
 import PasteStepsCard from './PasteStepsCard'
 import ProgressCard from './ProgressCard'
-import ReconciliationCard from './ReconciliationCard'
 
 const CARDS = {
   welcome: WelcomeCard,
   steps: PasteStepsCard,
   progress: ProgressCard,
-  reconcile: ReconciliationCard,
 }
 
 // Renders the active import card centered over the map. The map stays visible behind it

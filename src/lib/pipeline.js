@@ -150,16 +150,19 @@ async function runCascade(artist, title, { spotifyDuration = null, acceptVersion
 
     const length = features.duration
     const check = await catalog.check(length)
+    let final = !check.partial // a catalogue that didn't answer may still know this song
     if (spotifyDuration != null && length != null) {
       // The link says exactly which recording this is, so its length decides.
       if (Math.abs(length - spotifyDuration) <= LENGTH_TOLERANCE) return accept(check.verdict === 'confirmed' ? check.release : null)
       check.verdict = 'length'
       check.release = { duration: spotifyDuration, source: 'Spotify' }
+      final = true
     }
     if (check.verdict === 'confirmed') return accept(check.release)
     if (check.verdict === 'unchecked') return accept(null, true)
 
     console.log(`[drift]   ${step.label} hit of ${fmtDuration(length)} not accepted (${check.verdict}${check.release ? `: ${check.release.source} has ${fmtDuration(check.release.duration)}` : ''})`)
+    if (!final) noAnswer = true // so the next round asks again
     // A real song at another length says more than an answer nothing backs up, so it wins.
     if (!rejected || (rejected.kind === 'unconfirmed' && check.verdict === 'length')) {
       rejected = {
@@ -169,6 +172,7 @@ async function runCascade(artist, title, { spotifyDuration = null, acceptVersion
         soundnetDurationFmt: fmtDuration(length),
         referenceDurationFmt: check.release ? fmtDuration(check.release.duration) : null,
         referenceSource: check.release?.source ?? null,
+        foundTitle: check.verdict === 'length' ? await catalog.otherVersion(length) : null, // the version this looks like, if a catalogue lists it
       }
     }
   }

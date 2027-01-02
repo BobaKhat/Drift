@@ -5,7 +5,7 @@ import { C, FONT, PF_MODULE } from './import/tokens'
 
 const WIDTH = 210
 const GAP = 8
-const MAX_H = 150 // tallest state, used to decide whether it fits below the key
+const MAX_H = 200 // tallest state, used to decide whether it fits below the key
 
 function MenuItem({ label, hint, danger, disabled, isLast, onClick }) {
   const [hover, setHover] = useState(false)
@@ -42,7 +42,7 @@ function MenuItem({ label, hint, danger, disabled, isLast, onClick }) {
 // The menu behind a playlist row's three dots: the app's flat floating menu, not raised keys. It renders into
 // <body> because the playlist list scrolls and would clip it. Delete asks once more, in place.
 export default function PlaylistMenu({ playlist, anchor, onRename, onClose }) {
-  const { openImport, deletePlaylist, importing, importPlaylistId } = usePlaylistStore()
+  const { openImport, deletePlaylist, importing, importPlaylistId, openCleanup, songsToCheck, activePlaylistId, leftovers } = usePlaylistStore()
   const [confirming, setConfirming] = useState(false)
   const ref = useRef(null)
   const onCloseRef = useRef(onClose)
@@ -72,6 +72,8 @@ export default function PlaylistMenu({ playlist, anchor, onRename, onClose }) {
 
   const isDemo = playlist.user_id === 'demo'
   const importingHere = importing && importPlaylistId === playlist.id
+  // Songs already on the map are only known for the playlist that's on it: the others aren't loaded.
+  const toCheck = (leftovers[playlist.id] ?? []).filter((x) => !x.out).length + (playlist.id === activePlaylistId ? songsToCheck.length : 0)
   const pick = (action) => () => { onClose(); action() }
 
   const box = anchor.getBoundingClientRect()
@@ -117,6 +119,12 @@ export default function PlaylistMenu({ playlist, anchor, onRename, onClose }) {
             hint={isDemo ? 'Not available for demos' : importing ? 'Another import is running' : null}
             disabled={isDemo || importing}
             onClick={pick(() => openImport('steps', playlist.id))}
+          />
+          <MenuItem
+            label="Check songs"
+            hint={importingHere ? 'Still importing' : toCheck > 0 ? `${toCheck} to check` : null}
+            disabled={importingHere}
+            onClick={pick(() => openCleanup(playlist.id))}
           />
           <MenuItem label="Rename" onClick={pick(onRename)} />
           <MenuItem

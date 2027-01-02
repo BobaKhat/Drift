@@ -386,3 +386,13 @@ html, body, #root {
   .key-orbit-planet.is-next     { --x: 76px;  --y: 17px; }
   .key-orbit-planet.is-parallel { --d: 24px; --x: 105px; --y: 17px; }
 }
+
+/* A quiet second action inside a row ("Edit name", "Open in Spotify"): grey underlined text that lights up on hover. */
+.drift-quiet-link {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  color: #848484;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.drift-quiet-link:hover { color: #ffffff; }

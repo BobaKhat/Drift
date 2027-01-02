@@ -258,6 +258,13 @@ const ENTER_STAGGER_MAX_MS = 80
 // roomier 50–80ms/node feel.
 const ENTER_TOTAL_CAP_MS = 2500
 
+// A change to the playlist already on the map (a song removed, swapped, put back, or given a cover) keeps the other songs'
+// objects; loading a playlist makes new ones. An edit must leave the view alone, without the entrance or the re-fit.
+function isEdit(prev, next) {
+  const had = new Set(prev)
+  return next.some((t) => had.has(t))
+}
+
 function buildNodes(tracks, presetConfig, PAD) {
   const { xFeature = 'mood', yFeature = 'energy' } = presetConfig ?? {}
   const scaleX = buildAxisScale(tracks.map((t) => getFeatureValue(t, xFeature)))
@@ -1339,12 +1346,13 @@ function DriftMapInner({ tracks }) {
   const prevTracksRef = useRef(tracks)
   useEffect(() => {
     if (prevTracksRef.current === tracks) return
+    const edit = isEdit(prevTracksRef.current, tracks)
     prevTracksRef.current = tracks
     setStagedTracks(tracks)
     // Live import (incremental append): each landing track just stages in — the rebuild effect adds
     // it as its own `appearing` node. NO whole-map bloom or entrance, which would re-animate every
     // song already on the map on every single arrival.
-    if (importingRef.current) return
+    if (importingRef.current || edit) return
     // The FIRST non-empty population plays the mount-suppression entrance (see `entering`), NOT the
     // population bloom — so only bump + arm the bloom for populations after that (playlist switches).
     if (enteredRef.current || tracks.length === 0) {
@@ -1730,6 +1738,30 @@ function DriftMapInner({ tracks }) {
       // arrival lands in view without another fit.
       recomputeRef.current?.(rf.getViewport().zoom, built, true)
       if (wasEmpty && built.length > 0) hasFit.current = false
+      return
+    }
+
+    // —— Edit in place: the rest stay where they are, gliding the little that a song more or less shifts them ————
+    if (tracksChanged && !presetChanged && !widthChanged && isEdit(prev.tracks, stagedTracks)) {
+      const before = new Set(prev.tracks.map((t) => t.id))
+      const moved = before.size !== stagedTracks.length || stagedTracks.some((t) => !before.has(t.id))
+      if (moved) {
+        const el = wrapperRef.current
+        el?.classList.add('drift-repositioning')
+        clearTimeout(repositionTimer.current)
+        repositionTimer.current = setTimeout(() => el?.classList.remove('drift-repositioning'), 520)
+        setReflowNonce((n) => n + 1)
+      }
+      setNodes((live) => {
+        const liveById = new Map(live.map((n) => [n.id, n]))
+        return built.map((n) => {
+          const l = liveById.get(n.id)
+          if (!l) return { ...n, data: { ...n.data, appearing: true, enterDelay: 0 } }
+          const { name, artist, albumArtUrl, bpm, camelot } = n.data
+          return { ...l, position: n.position, data: { ...l.data, name, artist, albumArtUrl, bpm, camelot } }
+        })
+      })
+      recomputeRef.current?.(rf.getViewport().zoom, built, true)
       return
     }
 

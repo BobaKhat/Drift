@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import {
   listPlaylists,
   getPlaylistTracks,
@@ -6,17 +6,20 @@ import {
   linkTracks,
   ensureDemoLibrary,
 } from '../lib/playlists'
-import { summarizePaste, runImport, runImportPass2, retryUnresolved, acceptVersion as acceptVersionLib } from '../lib/import'
+import { summarizePaste, runImport, runImportPass2, retryUnresolved, acceptVersion as acceptVersionLib, findSong } from '../lib/import'
 import { saveSet, loadLatestSet } from '../lib/sets'
-import { setArtResolvedHandler, setPreviewResolvedHandler } from '../lib/preview'
+import { setArtResolvedHandler, setPreviewResolvedHandler, findMissing } from '../lib/preview'
 import {
   getUserId, hasSeenDemo, markSeenDemo, getLastPlaylistId, rememberPlaylist,
   applyPlaylistEdits, savePlaylistName, hidePlaylist, unhidePlaylists,
+  getRemovedSongs, setSongsRemoved, getKeptSongs, setSongKept, getLeftovers, saveLeftovers,
 } from '../lib/identity'
+import { needsCheck, songIssues } from '../lib/songCheck'
+import { missingItem, heldItem } from '../lib/leftovers'
 
 // Central app state for the playlist model + import flow.
 // One playlist is active on the map at a time; the import flow is a small state machine:
-//   null → welcome → steps → progress → reconcile → (active playlist on map)
+//   null → welcome → steps → (active playlist on map, then the cleanup screen if songs are left over)
 //   null → progress(demo) → (Demo Library on map)
 
 const PlaylistContext = createContext(null)
@@ -30,7 +33,7 @@ const nextGroupId = () => `g${++_groupSeq}`
 const pathKey = (chain, groups) => JSON.stringify([chain, groups])
 
 // Default title for the playlist a paste-import auto-creates up front (the user can rename it from the
-// reconciliation panel if one shows). Matches the old reconcile card's default: "Import – Aug 20".
+// cleanup screen if one shows). Like "Import – Aug 20".
 const defaultImportName = () =>
   `Import – ${new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`
 
@@ -66,9 +69,8 @@ export function PlaylistProvider({ children }) {
     return () => setPreviewResolvedHandler(null)
   }, [])
 
-  const [importState, setImportState] = useState(null) // null|'welcome'|'steps'|'progress'|'reconcile'
+  const [importState, setImportState] = useState(null) // null|'welcome'|'steps'|'progress'
   const [progress, setProgress] = useState({ current: 0, total: 0, name: '' })
-  const [reconciliation, setReconciliation] = useState(null) // { mapped, unresolved }
 
   // Live import (see runPaste): `importing` flips the map into incremental-append mode so each
   // resolved track lands as its own animated node instead of a whole-map repopulation.
@@ -85,6 +87,8 @@ export function PlaylistProvider({ children }) {
   const [recentMapped, setRecentMapped] = useState([]) // newest-first, capped — feeds the status chip's "just mapped" caret
   const [importPlaylistId, setImportPlaylistId] = useState(null)
   const plottedIdsRef = useRef(new Set())
+  const linksRef = useRef([]) // songs of this import still being saved to the playlist
+  const importHadRef = useRef(new Set()) // songs the playlist had before this import
   const doneChipTimer = useRef(null)
 
   // Active axis preset. 'custom' uses customXFeature/customYFeature.
@@ -99,6 +103,29 @@ export function PlaylistProvider({ children }) {
   // Compass quadrant the map viewport centre is currently in.
   const [activeQuadrant, setActiveQuadrant] = useState(null) // 'TR'|'TL'|'BR'|'BL'|null
   const togglePanel = (id) => { setSetBuilderMinimized(false); setActivePanel((prev) => (prev === id ? null : id)) }
+
+  // —— Cleanup: the songs that need a decision (components/Cleanup.jsx) ——
+  // `leftovers` are the ones an import couldn't put on the map by itself, per playlist. `songsToCheck` are already on the map
+  // but something's off; only known for the playlist that's loaded.
+  const [cleanup, setCleanup] = useState(null) // { playlistId, fresh } while the screen is open; fresh = right after the import
+  const [leftovers, setLeftovers] = useState(getLeftovers)
+  const leftoversRef = useRef(leftovers)
+  const changeLeftovers = useCallback((playlistId, change) => {
+    const next = { ...leftoversRef.current, [playlistId]: change(leftoversRef.current[playlistId] ?? []) }
+    if (!next[playlistId].length) delete next[playlistId]
+    leftoversRef.current = next // several songs can land before React renders
+    setLeftovers(next)
+    saveLeftovers(next)
+  }, [])
+  const putLeftover = useCallback((playlistId, item) => changeLeftovers(playlistId, (items) => (
+    items.some((x) => x.key === item.key) ? items.map((x) => (x.key === item.key ? item : x)) : [...items, item]
+  )), [changeLeftovers])
+  const dropLeftover = useCallback((playlistId, key) => changeLeftovers(playlistId, (items) => items.filter((x) => x.key !== key)), [changeLeftovers])
+
+  const [keptSongs, setKeptSongs] = useState(() => new Set(getKeptSongs()))
+  const keepSong = useCallback((trackId, keep = true) => setKeptSongs(new Set(setSongKept(trackId, keep))), [])
+  const songsToCheck = useMemo(() => activeTracks.filter((t) => !keptSongs.has(t.id) && songIssues(t)), [activeTracks, keptSongs])
+  const [removedTracks, setRemovedTracks] = useState([]) // taken out of the playlist on the map
 
   // Deck View (Slice 12): a right-side bento panel opened by clicking a song on the map (Decision
   // Log #6, #69). Independent of the left rail panel — the two can coexist (dual-panel edge case,
@@ -384,7 +411,10 @@ export function PlaylistProvider({ children }) {
   const shownPlaylistRef = useRef(null)
 
   const activate = useCallback(async (playlistId) => {
-    const tracks = await getPlaylistTracks(playlistId)
+    const all = await getPlaylistTracks(playlistId)
+    const removed = getRemovedSongs(playlistId)
+    const tracks = all.filter((t) => !removed.has(t.id))
+    setRemovedTracks(all.filter((t) => removed.has(t.id)))
     shownPlaylistRef.current = playlistId
     setActivePlaylistId(playlistId)
     setActiveTracks(tracks)
@@ -410,21 +440,132 @@ export function PlaylistProvider({ children }) {
     } catch (err) {
       console.error('[drift] live link failed:', err)
     }
+    setSongsRemoved(playlistId, [track.id], false) // adding a song that was taken out brings it back
     if (shownPlaylistRef.current !== playlistId) return
+    setRemovedTracks((prev) => prev.filter((t) => t.id !== track.id))
     setActiveTracks((prev) => (prev.some((t) => t.id === track.id) ? prev : [...prev, track]))
   }, [])
 
   // Plot a track AND advance the status-chip's monotonic "mapped" counter — but only once per unique
   // track id (duplicate pasted lines resolve to the same row and must not double-count). This is the
   // sole path that increments importMapped, so the chip's "N of TOTAL" reflects songs truly on the map.
-  const plotAndCount = useCallback((playlistId, track) => {
-    appendTrackLive(playlistId, track)
+  const plotAndCount = useCallback((playlistId, track, warning, line) => {
+    dropLeftover(playlistId, `u:${line}`) // left over from an earlier import, and here it is
+    // Anything short of perfect waits for a yes on the cleanup screen, unless it was in the playlist already.
+    if (needsCheck(track, warning) && !importHadRef.current.has(track.id)) {
+      putLeftover(playlistId, heldItem(track, warning))
+      return
+    }
+    dropLeftover(playlistId, `t:${track.id}`)
+    linksRef.current.push(appendTrackLive(playlistId, track))
     if (!plottedIdsRef.current.has(track.id)) {
       plottedIdsRef.current.add(track.id)
       setImportMapped((n) => n + 1)
       setRecentMapped((prev) => [track, ...prev].slice(0, 6)) // newest first; keep the last 6 for the chip caret
     }
-  }, [appendTrackLive])
+  }, [appendTrackLive, putLeftover, dropLeftover])
+
+  // Opens the cleanup screen for a playlist, putting it on the map first if it isn't there.
+  const openCleanup = useCallback(async (playlistId) => {
+    if (playlistId !== shownPlaylistRef.current) {
+      try { await activate(playlistId) } catch (err) { console.error('[drift] failed to load playlist:', err); return }
+    }
+    setCleanup({ playlistId, fresh: false })
+  }, [activate])
+
+  const countSongs = useCallback((playlistId, by) => {
+    setPlaylists((prev) => prev.map((p) => (p.id === playlistId ? { ...p, count: Math.max(0, p.count + by) } : p)))
+  }, [])
+
+  // Takes songs out of the playlist on the map, for this browser only (see PLAYLIST_EDITS_KEY in lib/identity.js). They
+  // leave the path too. Returns a function that puts everything back, at the same place in the path.
+  const removeSongs = useCallback((playlistId, tracks) => {
+    const here = shownPlaylistRef.current === playlistId
+    const ids = new Set(tracks.map((t) => t.id))
+    const places = chainRef.current.map((id, index) => ({ id, index })).filter((x) => ids.has(x.id))
+    setSongsRemoved(playlistId, [...ids], true)
+    countSongs(playlistId, -ids.size)
+    if (!here) return () => { setSongsRemoved(playlistId, [...ids], false); countSongs(playlistId, ids.size) }
+    setActiveTracks((prev) => prev.filter((t) => !ids.has(t.id)))
+    setRemovedTracks((prev) => [...prev, ...tracks])
+    setChain((prev) => (prev.some((id) => ids.has(id)) ? prev.filter((id) => !ids.has(id)) : prev))
+    setOrphanGroups((prev) => (prev.some((g) => g.tracks.some((id) => ids.has(id)))
+      ? prev.map((g) => ({ ...g, tracks: g.tracks.filter((id) => !ids.has(id)) })).filter((g) => g.tracks.length >= 2)
+      : prev))
+    setDeckTrackId((prev) => (ids.has(prev) ? null : prev))
+    return () => {
+      setSongsRemoved(playlistId, [...ids], false)
+      countSongs(playlistId, ids.size)
+      if (shownPlaylistRef.current !== playlistId) return
+      setRemovedTracks((prev) => prev.filter((t) => !ids.has(t.id)))
+      setActiveTracks((prev) => [...prev, ...tracks.filter((t) => !prev.some((x) => x.id === t.id))])
+      if (places.length) setChain((prev) => places.reduce((next, { id, index }) => (next.includes(id) ? next : next.toSpliced(index, 0, id)), prev))
+    }
+  }, [countSongs])
+
+  // Looks a song up under another name and, if that finds a different one, puts it where the old one was, in the path too.
+  // Returns { track } (the same id as before means nothing changed) or { unresolved }.
+  const swapSong = useCallback(async (old, artist, title) => {
+    const playlistId = shownPlaylistRef.current
+    const found = await findSong(artist, title)
+    if (!found.track || found.track.id === old.id) return found
+    await linkTracks(playlistId, [found.track.id])
+    setSongsRemoved(playlistId, [found.track.id], false)
+    setSongsRemoved(playlistId, [old.id], true)
+    refreshPlaylists()
+    if (shownPlaylistRef.current !== playlistId) return found
+    setActiveTracks((prev) => [...prev.filter((t) => t.id !== old.id && t.id !== found.track.id), found.track])
+    const swap = (ids) => (ids.includes(found.track.id) ? ids.filter((id) => id !== old.id) : ids.map((id) => (id === old.id ? found.track.id : id)))
+    setChain((prev) => (prev.includes(old.id) ? swap(prev) : prev))
+    setOrphanGroups((prev) => (prev.some((g) => g.tracks.includes(old.id)) ? prev.map((g) => ({ ...g, tracks: swap(g.tracks) })).filter((g) => g.tracks.length >= 2) : prev))
+    setDeckTrackId((prev) => (prev === old.id ? found.track.id : prev))
+    return found
+  }, [refreshPlaylists])
+
+  // Puts a leftover on the map because the person said so. Returns a function that undoes it.
+  const addLeftover = useCallback(async (playlistId, item, track = item.track) => {
+    if (shownPlaylistRef.current === playlistId && activeTracksRef.current.some((t) => t.id === track.id)) { // it's there already
+      dropLeftover(playlistId, item.key)
+      return () => putLeftover(playlistId, item)
+    }
+    await appendTrackLive(playlistId, track)
+    if (songIssues(track)) keepSong(track.id) // they just decided on it, so don't ask again
+    dropLeftover(playlistId, item.key)
+    countSongs(playlistId, 1)
+    return () => {
+      removeSongs(playlistId, [track])
+      keepSong(track.id, false)
+      putLeftover(playlistId, item)
+    }
+  }, [appendTrackLive, keepSong, dropLeftover, countSongs, removeSongs, putLeftover])
+
+  // A leftover tried again as it was, or under a typed name ({ artist, title }). A perfect result goes straight on the map;
+  // anything less takes the old one's place, waiting for a yes. Returns { undo, track }, { item } (its new state) or { missed: true }.
+  const retryLeftover = useCallback(async (playlistId, item, edit) => {
+    const { track, warning, unresolved } = await (item.u ? retryUnresolved(item.u, edit) : findSong(edit.artist, edit.title))
+    if (!track && item.track) return { missed: true } // what we had is better than nothing
+    if (track && !needsCheck(track, warning)) return { undo: await addLeftover(playlistId, item, track), track }
+    const next = track ? heldItem(track, warning, item.key) : { key: item.key, u: unresolved }
+    putLeftover(playlistId, next)
+    return { item: next }
+  }, [addLeftover, putLeftover])
+
+  // "Use this version": take the data that couldn't be confirmed as it is. Returns an undo, or null if it's gone this time.
+  const acceptLeftover = useCallback(async (playlistId, item) => {
+    const track = await acceptVersionLib(item.u.artist, item.u.title)
+    return track ? addLeftover(playlistId, item, track) : null
+  }, [addLeftover])
+
+  // Looks once more for a missing preview or cover. Returns { undo } when that made it perfect, or { item }.
+  const lookAgain = useCallback(async (playlistId, item) => {
+    const track = await findMissing(item.track)
+    if (!needsCheck(track, item.why)) return { undo: await addLeftover(playlistId, item, track) }
+    const next = { ...item, track }
+    putLeftover(playlistId, next)
+    return { item: next }
+  }, [addLeftover, putLeftover])
+
+  const leaveOut = useCallback((playlistId, item, out = true) => putLeftover(playlistId, { ...item, out }), [putLeftover])
 
   // Clear the completion-chip timer if the whole app unmounts.
   useEffect(() => () => { clearTimeout(doneChipTimer.current) }, [])
@@ -472,13 +613,11 @@ export function PlaylistProvider({ children }) {
 
   const openImport = useCallback((state = 'welcome', targetPlaylistId = null) => {
     setImportTargetId(targetPlaylistId)
-    setReconciliation(null)
     setImportState(state)
   }, [])
 
   const closeImport = useCallback(() => {
     setImportState(null)
-    setReconciliation(null)
     setProgress({ current: 0, total: 0, name: '' })
   }, [])
 
@@ -491,6 +630,7 @@ export function PlaylistProvider({ children }) {
   // the map, its neighbour in the list takes over; with none left, we're back at the welcome screen.
   const deletePlaylist = useCallback(async (playlistId) => {
     hidePlaylist(playlistId)
+    changeLeftovers(playlistId, () => [])
     const index = playlists.findIndex((p) => p.id === playlistId)
     const rest = playlists.filter((p) => p.id !== playlistId)
     setPlaylists(rest)
@@ -503,42 +643,42 @@ export function PlaylistProvider({ children }) {
       setActiveTracks([])
       openImport('welcome')
     }
-  }, [playlists, activePlaylistId, setActivePlaylist, openImport])
+  }, [playlists, activePlaylistId, setActivePlaylist, openImport, changeLeftovers])
 
-  // Pure view transition between welcome ↔ steps (preserves import target/reconciliation).
+  // Pure view transition between welcome ↔ steps (preserves the import target).
   const goImportStep = useCallback((state) => setImportState(state), [])
 
-  // Wrap up an import: report the hit count, leave the map (already populated) as the interactive
-  // surface, and surface any leftovers (unresolved + version warnings) in the reconciliation panel.
-  // A fully-resolved import shows no panel — the map is the result.
-  const finishImport = useCallback(({ mappedCount, unresolved, warnings }) => {
-    console.log(`[drift] import complete — hits: ${mappedCount}, unresolved: ${unresolved.length}`)
+  // Wrap up an import: the map is already populated, and whatever is left over goes to the cleanup screen. A perfect import
+  // shows no screen at all.
+  const finishImport = useCallback(async (playlistId, unresolved) => {
+    await Promise.all(linksRef.current) // so the song count is right
+    unresolved.forEach((u) => putLeftover(playlistId, missingItem(u)))
+    const left = (leftoversRef.current[playlistId] ?? []).filter((x) => !x.out).length
+    console.log(`[drift] import complete — left over: ${left}`)
     setImporting(false)
-    // Hold the chip on its completion read ("N of TOTAL mapped") for a beat, then dismiss it.
-    setImportPhase('done')
+    // Hold the chip on its completion read ("N of TOTAL mapped") for a beat, then dismiss it. With songs left over, the
+    // cleanup screen says it instead.
+    setImportPhase(left ? null : 'done')
     clearTimeout(doneChipTimer.current)
-    doneChipTimer.current = setTimeout(() => setImportPhase(null), DONE_CHIP_MS)
+    if (!left) doneChipTimer.current = setTimeout(() => setImportPhase(null), DONE_CHIP_MS)
     // The song counts in the switcher were fetched at creation (before live linking) — refresh so the
     // import playlist shows its real count now that every hit has been linked.
-    refreshPlaylists()
-    if (unresolved.length > 0 || warnings.length > 0) {
-      setReconciliation({ mappedCount, unresolved, warnings })
-      setImportState('reconcile')
-    }
-  }, [refreshPlaylists])
+    await refreshPlaylists()
+    if (left) setCleanup({ playlistId, fresh: true })
+  }, [refreshPlaylists, putLeftover])
 
   // Paste → live import, two automatic passes. Pass 1 is a fast tier-1 sweep that plots hits as they
   // land. Pass 2 automatically runs the tier 2-5 cascade over the Pass-1 misses, plotting in place as
-  // they resolve while the user keeps exploring; the reconciliation panel then opens once on whatever
+  // they resolve while the user keeps exploring; the cleanup screen then opens once on whatever
   // is still unresolved. The per-track Retry stays as a manual escape hatch. See src/lib/import.js.
   const runPaste = useCallback(async (text) => {
     clearTimeout(doneChipTimer.current)
-    setReconciliation(null)
 
     // Seed the status chip's counter: TOTAL = distinct readable songs pasted (fixed, and the number the paste
     // button showed), mapped = 0 (climbs as songs plot).
     const total = summarizePaste(text).songs
     plottedIdsRef.current = new Set()
+    linksRef.current = []
     setImportTotal(total)
     setImportMapped(0)
     setRecentMapped([])
@@ -559,25 +699,23 @@ export function PlaylistProvider({ children }) {
       await refreshPlaylists()
       setImportState(null)       // dismiss the paste modal — the map is the surface now
 
+      importHadRef.current = new Set(importTargetId ? (await getPlaylistTracks(playlistId)).map((t) => t.id) : [])
+
       // —— Pass 1: fast tier-1 sweep. Each hit plots + advances the chip's "N of TOTAL". ——
       const pass1 = await runImport(text, {
-        onTrack: (track) => plotAndCount(playlistId, track),
+        onTrack: (...found) => plotAndCount(playlistId, ...found),
       })
 
       // —— Pass 2 (automatic): tier 2-5 cascade over the Pass-1 misses. Tracks plot in place as they
       // resolve (the map stays live and interactive throughout — the awaits yield to the event loop,
-      // they don't block the UI). We await it only so the reconciliation panel opens once, on the
+      // they don't block the UI). We await it only so the cleanup screen opens once, on the
       // FINAL leftovers rather than the mid-flight Pass-1 list. ——
       const pass2 = await runImportPass2(pass1.unresolved, {
-        onTrack: (track) => plotAndCount(playlistId, track),
+        onTrack: (...found) => plotAndCount(playlistId, ...found),
       })
 
-      finishImport({
-        mappedCount: pass1.mapped.length + pass2.resolved,
-        // Only what neither pass could resolve: url/unparseable (never attempted) + Pass-2 misses.
-        unresolved: [...pass2.skipped, ...pass2.stillUnresolved],
-        warnings: [...pass1.warnings, ...pass2.warnings],
-      })
+      // Only what neither pass could resolve: url/unparseable (never attempted) + Pass-2 misses.
+      await finishImport(playlistId, [...pass2.skipped, ...pass2.stillUnresolved])
     } catch (err) {
       console.error('[drift] import failed:', err)
       setImporting(false)
@@ -603,68 +741,14 @@ export function PlaylistProvider({ children }) {
     }
   }, [refreshPlaylists, activate, closeImport])
 
-  // Reconciliation "Done": the playlist is already created, populated and on the
-  // map — the panel only exists to review leftovers. So Done just applies a rename (if the user
-  // retitled the auto-created playlist) and closes. Mapped tracks were linked live as they resolved.
-  const finishReconcile = useCallback((name) => {
-    const current = playlists.find((p) => p.id === importPlaylistId)?.name
-    if (importPlaylistId && name && name !== current) renamePlaylist(importPlaylistId, name)
-    closeImport()
-  }, [importPlaylistId, playlists, renamePlaylist, closeImport])
-
-  // Try one leftover again, as it was or with a name the person typed ({ artist, title }). On success the track
-  // links + plots on the map live (same path as an import hit), leaves the unresolved list, and any
-  // version warning it surfaced is added to the panel. Otherwise the row takes on what was learned, such as the
-  // song behind a link.
-  const retry = useCallback(async (u, edit) => {
-    const { originalText } = u
-    const { track, unresolved: still } = await retryUnresolved(u, edit)
-    if (!track) {
-      setReconciliation((prev) => prev && {
-        ...prev,
-        unresolved: prev.unresolved.map((x) => (x.originalText === originalText ? still : x)),
-      })
-      return false
-    }
-    const playlistId = importPlaylistId ?? activePlaylistId
-    if (playlistId) await appendTrackLive(playlistId, track)
-    refreshPlaylists() // the panel's song count
-    setReconciliation((prev) => {
-      if (!prev) return prev
-      const newWarning = track._meta?.versionWarning
-        ? { originalText, ...track._meta.versionWarning }
-        : null
-      return {
-        ...prev,
-        mappedCount: (prev.mappedCount ?? 0) + 1,
-        unresolved: prev.unresolved.filter((u) => u.originalText !== originalText),
-        warnings: newWarning
-          ? [...(prev.warnings ?? []), newWarning]
-          : (prev.warnings ?? []),
-      }
-    })
-    return true
-  }, [importPlaylistId, activePlaylistId, appendTrackLive, refreshPlaylists])
-
-  // "Use this version" on a version-mismatch row: re-run the lookup accepting the SoundNet match as-is
-  // (overriding the duration guard) and stamping user_accepted_version on the row. On success the track
-  // links + plots live and leaves the unresolved list — same path as a retry, minus the version warning.
-  const acceptVersion = useCallback(async (originalText, artist, title) => {
-    const track = await acceptVersionLib(artist, title)
-    if (!track) return false
-    const playlistId = importPlaylistId ?? activePlaylistId
-    if (playlistId) await appendTrackLive(playlistId, track)
-    refreshPlaylists() // the panel's song count
-    setReconciliation((prev) => {
-      if (!prev) return prev
-      return {
-        ...prev,
-        mappedCount: (prev.mappedCount ?? 0) + 1,
-        unresolved: prev.unresolved.filter((u) => u.originalText !== originalText),
-      }
-    })
-    return true
-  }, [importPlaylistId, activePlaylistId, appendTrackLive, refreshPlaylists])
+  // `name` is what the person called the playlist, on the screen right after an import.
+  const closeCleanup = useCallback((name) => {
+    const { playlistId } = cleanup
+    const current = playlists.find((p) => p.id === playlistId)?.name
+    if (name && name !== current) renamePlaylist(playlistId, name)
+    setCleanup(null)
+    refreshPlaylists() // the song counts
+  }, [cleanup, playlists, renamePlaylist, refreshPlaylists])
 
   const value = {
     playlists,
@@ -673,7 +757,6 @@ export function PlaylistProvider({ children }) {
     loading,
     importState,
     progress,
-    reconciliation,
     importing,
     importPlaylistId,
     importTargetId,
@@ -689,12 +772,24 @@ export function PlaylistProvider({ children }) {
     goImportStep,
     runPaste,
     loadDemo,
-    finishReconcile,
-    retry,
-    acceptVersion,
     activePanel,
     setActivePanel,
     togglePanel,
+    cleanup,
+    openCleanup,
+    closeCleanup,
+    leftovers,
+    addLeftover,
+    retryLeftover,
+    acceptLeftover,
+    lookAgain,
+    leaveOut,
+    songsToCheck,
+    removedTracks,
+    keptSongs,
+    keepSong,
+    removeSongs,
+    swapSong,
     setBuilderMinimized,
     toggleSetBuilderMinimized,
     activeQuadrant,
