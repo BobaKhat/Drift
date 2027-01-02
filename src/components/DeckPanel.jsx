@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
+import { usePushKey } from '../lib/usePushKey'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import { useAudio } from '../store/useAudioStore'
 import DeckVisualizer from './DeckVisualizer'
@@ -7,7 +8,7 @@ import { resolvePreview } from '../lib/preview'
 import { FEATURE_POLES, getFeatureValue, resolvePreset } from '../lib/presets'
 import {
   C, FONT,
-  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
+  PF_SURFACE, PF_MODULE, ON_ACCENT, CARVED, CARVED_LIGHT, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { CAMELOT_WHEEL, WIRE_COLORS, scoreCompatibility } from '../lib/compatibility'
 import { camelotColor, parseCamelot } from '../lib/camelot'
@@ -442,16 +443,22 @@ function fmtTime(sec) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 }
 
-// Minimum time the play key stays pressed-in, so a quick tap still reads as a press (matches the map
-// toolbar keys' PRESS_MIN_MS). If the pointer is released sooner, the recessed state holds out the rest.
-const PLAY_PRESS_MIN_MS = 160
-// Portfolio "clicky" press/magnify spring (motion.ts SPRING.snappy) — the same physics the standalone rail
-// keys and compass chevron use: the key magnifies on hover and springs down on tap. Mirrors DriftMap/LeftNav.
-const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
+// How long a click to play may hold the key in while the preview URL resolves and the audio starts. Past this
+// it gives up and rises, so a preview that never starts can't leave the key stuck down.
+const PLAY_START_MAX_MS = 4000
+// Is dark (ON_ACCENT) the more readable glyph on this 'r, g, b' fill, or white? 0.216 is the relative luminance
+// where the two contrast equally. Album colours can be very dark, unlike the accent, which always takes dark.
+function darkGlyphReads(rgb) {
+  const [r, g, b] = rgb.split(',').map((v) => {
+    const c = Number(v) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.216
+}
 
 // Track info bar (Figma 748:2362): recessed tile (radius 20, tile extrusion), a left→right album-art
-// wash (color at ~35% on the album side, fading to #141414), and a play button filled with the
-// album's color (white glyph). Falls back to the plain card + light play button when no color.
+// wash (color at ~35% on the album side, fading to #141414), and a play button that fills with the
+// album's color while playing. Falls back to the plain card + accent when no color.
 function TrackInfoBar({ track }) {
   const rgb = useAlbumColor(track.album_art_url)
   const { isPlaying, currentTrackId, toggle } = useAudio()
@@ -459,31 +466,26 @@ function TrackInfoBar({ track }) {
   const playing = isPlaying && currentTrackId === track.id
   const disabled = previewStatus === 'none'
 
-  // Tactile press, same recipe as the toolbar's ToolButton + the clicky rail/chevron keys: the key
-  // magnifies on hover and springs DOWN on tap (CLICKY_SPRING, framer whileHover/whileTap), while its
-  // surface presses from raised into a recessed well with an accent ring (box-shadow swap, no reflow).
-  // The box-shadow runs on local state + a min-hold timer so even a fast click shows the press.
-  const reduce = useReducedMotion()
-  const [pressed, setPressed] = useState(false)
-  const pressDownAt = useRef(0)
-  const pressTimer = useRef(0)
-  useEffect(() => () => clearTimeout(pressTimer.current), [])
-  const pressDown = () => {
-    clearTimeout(pressTimer.current)
-    pressDownAt.current = performance.now()
-    setPressed(true)
-  }
-  const pressUp = () => {
-    clearTimeout(pressTimer.current)
-    const held = performance.now() - pressDownAt.current
-    pressTimer.current = setTimeout(() => setPressed(false), Math.max(0, PLAY_PRESS_MIN_MS - held))
-  }
+  // The key goes in the moment it's pressed and stays in through to playback (usePushKey). `starting` covers the
+  // gap between the click and the audio actually starting (toggle resolves the preview URL first) — without it
+  // the key would pop back up and then sink.
+  const [starting, setStarting] = useState(false)
+  useEffect(() => { setStarting(false) }, [playing, track.id])
+  useEffect(() => {
+    if (!starting) return undefined
+    const t = setTimeout(() => setStarting(false), PLAY_START_MAX_MS)
+    return () => clearTimeout(t)
+  }, [starting])
+  const key = usePushKey(playing || starting, { hoverScale: 1.08, disabled })
   // Album-colour wash over the standard tile face: the tint is the tile's own accent and stays, only the
   // surface it fades into follows the other tiles up to TILE_BG. Left as a gradient rather than flattened
   // to TILE_BG — the wash is this tile's content, not its shadow treatment.
   const background = rgb ? `linear-gradient(90deg, rgba(${rgb}, 0.38) 0%, ${TILE_BG} 72%)` : TILE_BG
-  // Play glyph is tinted with the album colour; the button itself is a recessed dark well (design-system inset).
-  const playGlyph = rgb ? `rgb(${rgb})` : ACCENT
+  // PAUSED: a raised grey key, glyph tinted the album colour. PLAYING is an "on" state, so the key takes the
+  // app's selected look (rail, Explore By) in the album colour: filled, pushed in, glyph carved into it.
+  const albumColor = rgb ? `rgb(${rgb})` : ACCENT
+  const darkGlyph = !rgb || darkGlyphReads(rgb)
+  const playGlyph = !playing ? albumColor : darkGlyph ? ON_ACCENT : '#fff'
   return (
     <div style={{
       display: 'flex', alignItems: 'center', gap: 12, padding: `${PAD} ${PAD_X}px`, borderRadius: 20, flexShrink: 0,
@@ -502,8 +504,8 @@ function TrackInfoBar({ track }) {
       </div>
       {/* Play/pause button (Slice 13). A raised portfolio-neomorphic key (PF_MODULE + PF_SHADOW_RAISED_SM) —
           the same material as the tiles, lifted a touch more by its own shadow so it reads as a control that
-          sits proud of the now-playing module rather than part of it. Filled with the album-color glyph;
-          toggles this track's 30-second preview. Dimmed + disabled when the track has no available preview. */}
+          sits proud of the now-playing module rather than part of it. While playing it sinks in and fills
+          with the album color; toggles this track's 30-second preview. Dimmed + disabled when the track has no available preview. */}
       {/* Visible companion to the disabled/greyed play button so the empty state reads as intentional
           ("no preview for this track") rather than a broken control. Only rendered when disabled. */}
       {disabled && (
@@ -515,31 +517,26 @@ function TrackInfoBar({ track }) {
       )}
       <motion.button
         type="button"
-        onClick={disabled ? undefined : () => toggle(track)}
-        onPointerDown={disabled ? undefined : pressDown}
-        onPointerUp={disabled ? undefined : pressUp}
-        onPointerLeave={disabled ? undefined : () => { if (pressed) pressUp() }}
+        onClick={disabled ? undefined : () => { if (!playing) setStarting(true); toggle(track) }}
+        {...key.handlers}
         disabled={disabled}
-        // The physics: magnify a touch on hover, spring DOWN on tap — the app's clicky-key feel. Gated on
-        // reduced-motion (then the box-shadow press below is the only feedback). whileTap drives the scale;
-        // the recessed well + ring ride the `pressed` state so a fast tap still flashes the sink.
-        whileHover={disabled || reduce ? undefined : { scale: 1.08 }}
-        whileTap={disabled || reduce ? undefined : { scale: 0.9 }}
-        transition={CLICKY_SPRING}
         title={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         aria-label={disabled ? 'Preview unavailable' : playing ? 'Pause' : 'Play'}
         style={{
+          scale: key.scale,
           width: 60, height: 60, borderRadius: '50%', flexShrink: 0, marginLeft: 12, // 12px gap + 12 = 24 (doubled)
-          background: PF_MODULE, display: 'flex', alignItems: 'center', justifyContent: 'center',
-          // Presses from its raised rest into the recessed well while held — the sink + the spring scale are
-          // the whole tactile swap. No accent ring (the album-colour glyph is this key's only accent).
-          boxShadow: pressed && !disabled ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
-          transition: 'box-shadow 120ms ease',
+          background: playing ? albumColor : PF_MODULE, display: 'flex', alignItems: 'center', justifyContent: 'center',
+          // Hover deepens the shadow. Sinks on press and stays sunk while playing. No accent ring (the album colour is this key's
+          // only accent).
+          boxShadow: key.sunk ? PF_SHADOW_RECESSED_SM : key.hover && !disabled ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM,
+          transition: 'box-shadow 80ms ease-out, background 180ms ease',
           border: 'none', padding: 0,
           opacity: disabled ? 0.4 : 1, cursor: disabled ? 'default' : 'pointer',
         }}
       >
-        {playing ? <PauseIcon color={playGlyph} /> : <PlayIcon color={playGlyph} />}
+        <span style={{ display: 'flex', filter: playing ? (darkGlyph ? CARVED : CARVED_LIGHT) : undefined }}>
+          {playing ? <PauseIcon color={playGlyph} /> : <PlayIcon color={playGlyph} />}
+        </span>
       </motion.button>
     </div>
   )

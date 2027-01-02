@@ -78,6 +78,13 @@ export const RADIUS = {
 // raised cards/keys.
 export const PF_SURFACE = '#1a1a1a'   // page / recessed-well ground (= the map grid surface)
 export const PF_MODULE  = '#242424'   // raised cards / keys / capsules
+// Anything sitting ON a solid accent fill (glyph or label) is dark, never white: ~4.5:1 vs ~3.5:1.
+export const ON_ACCENT  = PF_MODULE
+// Carves a dark label/glyph into a pushed-in coloured key: a lit lip along its bottom-right edge. CSS-filter
+// version of the rail's CarveFilter, minus the inner shade (invisible on shapes this dark).
+export const CARVED     = 'drop-shadow(0.8px 0.8px 0.6px rgba(255,255,255,0.35))'
+// Same idea for a WHITE glyph on a dark fill, where the cut shows as a shadow on the top-left edge instead.
+export const CARVED_LIGHT = 'drop-shadow(-0.8px -0.8px 0.6px rgba(0,0,0,0.5))'
 export const PF_SHADOW_RAISED      = '6px 6px 14px rgba(0,0,0,0.55), -4px -4px 10px rgba(255,255,255,0.035), inset 1.5px 1.5px 2px rgba(255,255,255,0.12), inset -1.5px -1.5px 3px rgba(0,0,0,0.4)'
 // "Lifted higher" raised shadow — the hover peak for card/row lifts (deeper, farther drop). Only the
 // outer cast grows; the inner bevel is unchanged. Mirrors the portfolio's --shadow-raised-overshoot.

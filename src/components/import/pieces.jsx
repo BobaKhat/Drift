@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { C, FONT, RADIUS, PF_MODULE, PF_SURFACE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './tokens'
+import { C, FONT, RADIUS, PF_MODULE, ON_ACCENT, PF_SURFACE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './tokens'
 
 // Shared presentational primitives for the import flow, on the portfolio neomorphic system (PF_*):
 // a raised module modal, raised keys that press/ghost-tint, and recessed wells for fields.
@@ -81,7 +81,7 @@ const basePill = {
 // Hero / primary CTA (Explore the demo library / Map my music / Done). The portfolio's SOLID action:
 //   • DISABLED  — a dim raised module key, grey text, no accent — reads as "not yet".
 //   • GHOST     — a raised GREY module key with accent TEXT (surface stays grey); lifts on hover.
-//   • ENABLED   — fills accent with white label (.btn-solid), raised; lifts a touch on hover.
+//   • ENABLED   — fills accent with dark label (.btn-solid), raised; lifts a touch on hover.
 export function PrimaryButton({ children, onClick, disabled, ghost, style }) {
   const [hover, setHover] = useState(false)
   const lift = hover && !disabled
@@ -97,7 +97,7 @@ export function PrimaryButton({ children, onClick, disabled, ghost, style }) {
           ? { background: PF_MODULE, color: C.textSecondary, boxShadow: PF_SHADOW_RAISED_SM, cursor: 'not-allowed', opacity: 0.5 }
           : ghost
             ? { background: PF_MODULE, color: C.accent1, boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM, transform: lift ? 'translateY(-1px)' : 'translateY(0)' }
-            : { background: C.accent1, color: '#fff', boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM, transform: lift ? 'translateY(-1px)' : 'translateY(0)' }),
+            : { background: C.accent1, color: ON_ACCENT, boxShadow: lift ? PF_SHADOW_RAISED : PF_SHADOW_RAISED_SM, transform: lift ? 'translateY(-1px)' : 'translateY(0)' }),
         ...style,
       }}
     >

@@ -17,6 +17,7 @@ import WireDragLayer from './WireDragLayer'
 import { computeStacks, stacksSignature } from '../lib/stacking'
 import { StackBadge, StackPopover, BADGE_FLOAT } from './StackBadges'
 import { usePlaylistStore } from '../store/usePlaylistStore'
+import { usePushKey } from '../lib/usePushKey'
 import { getFeatureValue, resolvePreset } from '../lib/presets'
 import { computeBuildGraph } from '../lib/setChain'
 import { scoreCompatibility } from '../lib/compatibility'
@@ -31,7 +32,7 @@ import FlowToggle from './FlowToggle'
 import JourneyTrigger from './JourneyTrigger'
 import {
   SELECTED,
-  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
+  PF_SURFACE, PF_MODULE, ON_ACCENT, CARVED, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 
 // Flow-space canvas dimensions. A large canvas gives songs room to separate as you
@@ -874,7 +875,7 @@ function SearchBar({ tracks, rf, onHighlight, phase }) {
             onKeyDown={(e) => {
               if (e.key === 'Escape') { setOpen(false); setQuery(''); inputRef.current?.blur() }
             }}
-            placeholder="Find a Song on Your Map"
+            placeholder="Find a song on your map"
             style={{
               flex: 1,
               minWidth: 0,
@@ -968,8 +969,6 @@ function SearchBar({ tracks, rf, onHighlight, phase }) {
 const ICON_SPRING = { type: 'spring', stiffness: 400, damping: 15 }
 // One-shot pulses read cleaner as a keyframe tween than a spring between keyframes.
 const PULSE_TWEEN = { duration: 0.4, ease: 'easeInOut' }
-// Portfolio "clicky" press/magnify spring (motion.ts SPRING.snappy) — used on the standalone chevron.
-const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
 
 // Recenter / fit-view glyph (Figma): a viewfinder — four bracketed corners around a centre dot.
 // Hover: the whole viewfinder pulses inward toward its centre and springs back out — "locking on".
@@ -1025,10 +1024,6 @@ function ZoomOutIcon({ color }) {
   )
 }
 
-// A click on these fires an instant action (zoom step / recenter), so a raw :active flash would be
-// gone before the eye caught it. Hold the accent on for a floor of ~180ms after press instead.
-const PRESS_MIN_MS = 180
-
 // Raised icon button (Figma 916:36 / 1067:103 / 1067:105) — a 60x40 rounded rect, not a circle. The
 // glyph still lands on whole pixels at this size — (60 - 20) / 2 = 20 across, (40 - 20) / 2 = 10 down —
 // so the icons stay crisp; see MagnifierIcon on why that matters. `radius` is positional rather than
@@ -1037,43 +1032,25 @@ const PRESS_MIN_MS = 180
 // cutting across them. Every inner corner stays 10.
 // Owns its icon rather than taking children so the pressed state can recolour the glyph.
 function ToolButton({ icon: Icon, onClick, radius = 10 }) {
-  const [pressed, setPressed] = useState(false)
-  const [hover, setHover] = useState(false)
+  // Momentary key: same motion and lit look as the stay-active keys, but only while pressed (usePushKey holds a
+  // quick click in long enough to see). Grows less than the standalone keys because it's nested in the tray.
+  const key = usePushKey(false, { hoverScale: 1.05 })
   // Under prefers-reduced-motion we drop the hover variant entirely so no transform ever fires — the
   // CSS colour/shadow hover states below are untouched. (framer's reducedMotion only strips the tween,
   // still snapping to the moved end-state, which isn't "skip the animation".)
   const reduce = useReducedMotion()
-  const downAt = useRef(0)
-  const timer = useRef(0)
-
-  useEffect(() => () => clearTimeout(timer.current), [])
-
-  const press = useCallback(() => {
-    clearTimeout(timer.current)
-    downAt.current = performance.now()
-    setPressed(true)
-  }, [])
-
-  // Keep the accent lit for the remainder of PRESS_MIN_MS if the click was quicker than that.
-  const release = useCallback(() => {
-    clearTimeout(timer.current)
-    const held = performance.now() - downAt.current
-    timer.current = setTimeout(() => setPressed(false), Math.max(0, PRESS_MIN_MS - held))
-  }, [])
 
   return (
-    // motion.div only supplies the "rest"/"hover" variant context that the glyph reads — its own layout,
-    // background and shadow stay pure CSS, so the existing neomorphic press/hover states are untouched.
+    // motion.div supplies the "rest"/"hover" variant context that the glyph reads; the key's own size is the
+    // separate `scale` value in its style.
     <motion.div
       initial="rest"
       animate="rest"
       whileHover={reduce ? undefined : 'hover'}
       onClick={onClick}
-      onPointerDown={press}
-      onPointerUp={release}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => { setHover(false); if (pressed) release() }}
+      {...key.handlers}
       style={{
+        scale: key.scale,
         width: '100%', // its fold in the tray sets the width (60)
         height: 40,
         borderRadius: radius,
@@ -1082,19 +1059,17 @@ function ToolButton({ icon: Icon, onClick, radius = 10 }) {
         alignItems: 'center',
         justifyContent: 'center',
         // Portfolio key material (.btn .btn-ghost): a raised module key (PF_MODULE + PF_SHADOW_RAISED_SM)
-        // that KEEPS its surface on hover — only the glyph tints accent (ghost) — and presses IN to the
-        // recessed well with the accent ring on press. No hover-magnify here: these three nest concentric
-        // in the tray (the positional end-caps), so they press but don't grow. The ring stays an INSET
-        // shadow, not a border, so it never shifts the 20px glyph onto a half-pixel.
-        background: PF_MODULE,
-        boxShadow: pressed
-          ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}`
-          : PF_SHADOW_RAISED_SM,
-        transition: 'box-shadow 120ms ease',
+        // that KEEPS its surface on hover — only the glyph tints accent (ghost) — and while pressed wears the
+        // app's active look: accent fill, recessed, dark carved glyph.
+        background: key.sunk ? ACCENT1 : PF_MODULE,
+        boxShadow: key.sunk ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
+        transition: key.sunk ? 'background 80ms ease-out, box-shadow 80ms ease-out' : 'background 180ms ease, box-shadow 120ms ease',
         cursor: onClick ? 'pointer' : 'default',
       }}
     >
-      <Icon color={(pressed || hover) ? ACCENT1 : ICON_PRIMARY} />
+      <span style={{ display: 'flex', filter: key.sunk ? CARVED : undefined }}>
+        <Icon color={key.sunk ? ON_ACCENT : key.hover ? ACCENT1 : ICON_PRIMARY} />
+      </span>
     </motion.div>
   )
 }
@@ -1105,7 +1080,7 @@ const TOOLBAR_LAG = 0.09 // the toolbar opens just behind the search bar, so the
 function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase }) {
   const stroke = ICON_PRIMARY
   const [compassOpen, setCompassOpen] = useState(false)
-  const [chevHover, setChevHover] = useState(false)
+  const chevKey = usePushKey(compassOpen)
   const toolbarRef = useRef(null)
   // See ToolButton: gate every hover variant on reduced-motion so the transforms are skipped outright.
   const reduce = useReducedMotion()
@@ -1205,33 +1180,29 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase }) {
           </motion.div>
         </motion.div>
         {/* Chevron toggle — a standalone ghost key on the PILL slab (PF_SHADOW_RAISED_SM), so unlike the
-            nested tray buttons it magnifies on hover (clicky). The glyph rotates when the compass is open
-            while the button surface stays put, and the open state sinks it into the recessed well + ring. */}
+            nested tray buttons it bounces up on hover. The glyph rotates when the compass is open, and the
+            key stays pushed in (usePushKey). */}
         <motion.button
           initial="rest" animate="rest" whileHover={reduce ? undefined : 'hover'}
-          whileTap={reduce ? undefined : { scale: 0.9 }}
-          variants={{ rest: { scale: 1 }, hover: { scale: 1.1 } }}
-          transition={CLICKY_SPRING}
           onClick={() => setCompassOpen((o) => !o)}
-          onPointerEnter={() => setChevHover(true)}
-          onPointerLeave={() => setChevHover(false)}
+          {...chevKey.handlers}
           style={{
+            scale: chevKey.scale,
             width: 34, height: 34, borderRadius: '50%', flexShrink: 0, padding: 0,
             border: 'none', cursor: 'pointer',
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: PF_MODULE,
-            // Standalone ghost key on the pill slab: raised at rest, magnifies on hover (clicky) and tints
-            // its glyph accent (surface unchanged), and sinks to the recessed well + accent ring when the
-            // compass is open — the app-wide selected state, same as the rail's active key.
-            boxShadow: compassOpen ? `inset 0 0 0 1.5px ${SELECTED.border}, ${PF_SHADOW_RECESSED_SM}` : PF_SHADOW_RAISED_SM,
-            transition: 'box-shadow 120ms ease',
+            // Standalone ghost key on the pill slab: raised at rest, its glyph tinting accent on hover. Open wears
+            // the app-wide selected look, same as the rail's active key: accent fill, pushed in, dark carved glyph.
+            background: compassOpen ? ACCENT1 : PF_MODULE,
+            boxShadow: chevKey.sunk ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
+            transition: 'background 180ms ease, box-shadow 80ms ease-out',
           }}
         >
           {/* Hover nudges the chevron down a couple px and back — a hint of the drawer it drops. The
               y-bounce lives on this wrapper so the open/close rotate can stay an independent CSS transform
               on the svg without the two transforms fighting. */}
           <motion.div
-            style={{ display: 'flex' }}
+            style={{ display: 'flex', filter: compassOpen ? CARVED : undefined }}
             variants={{ rest: { y: 0 }, hover: { y: [0, 2, 0], transition: { duration: 0.3, ease: 'easeOut' } } }}
           >
             {/* Same chevron glyph as the Set Builder panel's minimize control (SetBuilderPanel.jsx):
@@ -1240,7 +1211,7 @@ function ToolBar({ rf, presetName = 'Vibe', activePreset, geom, phase }) {
               transition: 'transform 220ms ease',
               transform: compassOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             }}>
-              <path d="M1 1.5L6 6L11 1.5" stroke={(compassOpen || chevHover) ? ACCENT1 : stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M1 1.5L6 6L11 1.5" stroke={compassOpen ? ON_ACCENT : chevKey.hover ? ACCENT1 : stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
           </motion.div>
         </motion.button>

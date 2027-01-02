@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
 import { PRESETS, PRESET_KEYS } from '../lib/presets'
 import {
-  PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_LG,
+  PF_MODULE, ON_ACCENT, CARVED, PF_SHADOW_RAISED, PF_SHADOW_RAISED_LG, PF_SHADOW_RECESSED,
 } from './import/tokens'
 import CompassPreview from './CompassPreview'
 
@@ -17,7 +17,7 @@ const ICON_SPRING = { type: 'spring', stiffness: 400, damping: 15 }
 
 // ——— Preset icons ————————————————————————————————————————————————————————————————
 // One glyph per preset. Each takes `color` so the row can grey it at rest and tint it accent on hover /
-// white on active (ghost), matching the label. Drawn at 24×24 at the rail's glyph weight so they read as
+// dark on active (ghost), matching the label. Drawn at 24×24 at the rail's glyph weight so they read as
 // one family with the nav icons. The motion.* sub-elements carry rest/hover VARIANTS only (no own
 // `animate`) — exactly like the rail glyphs — so they inherit the rest↔hover context from the row's
 // motion.button and play their micro-animation on hover. overflow:visible so swings/pulses never clip.
@@ -124,6 +124,7 @@ export default function ExploreByPanel() {
   const { activePreset, setActivePreset } = usePlaylistStore()
   // One key rather than per-row flags — only one row can be under the cursor at a time.
   const [hoverKey, setHoverKey] = useState(null)
+  const [pressKey, setPressKey] = useState(null)
   // Reduced motion drops the glyph animations (the colour/lift state still applies).
   const reduce = useReducedMotion()
 
@@ -153,17 +154,21 @@ export default function ExploreByPanel() {
           {PRESET_KEYS.map((key) => {
             const p = PRESETS[key]
             const active = activePreset === key
-            const lift = hoverKey === key
+            const hover = hoverKey === key
+            const sunk = active || pressKey === key // goes in on press, straight, and stays in
+            const lift = hover && !sunk
             return (
               <motion.button
                 key={key}
                 onClick={() => setActivePreset(key)}
                 onPointerEnter={() => setHoverKey(key)}
-                onPointerLeave={() => setHoverKey((k) => (k === key ? null : k))}
+                onPointerLeave={() => { setHoverKey((k) => (k === key ? null : k)); setPressKey(null) }}
+                onPointerDown={() => setPressKey(key)}
+                onPointerUp={() => setPressKey(null)}
                 // Drives the preset icon's rest↔hover variant (state-driven, like the rail buttons), so the
                 // glyph plays its micro-animation while the row is hovered. Colour/lift stay inline below.
                 initial="rest"
-                animate={(!reduce && lift) ? 'hover' : 'rest'}
+                animate={(!reduce && hover) ? 'hover' : 'rest'}
                 style={{
                   position: 'relative',
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between',
@@ -173,23 +178,23 @@ export default function ExploreByPanel() {
                   border: 'none',
                   // Two treatments on the portfolio material. INACTIVE is a raised module row (PF_MODULE +
                   // PF_SHADOW_RAISED, grey label/icon) that CARD-LIFTS on hover — rises a couple px to the
-                  // deeper PF_SHADOW_RAISED_LG, label + icon tinting accent (ghost). ACTIVE is the portfolio's
-                  // SOLID selected fill (.btn-solid[aria-pressed]): the whole row fills accent with a WHITE
-                  // label + icon and no ring — the chosen row reads as the one lit control. Both stay raised
-                  // and lift a touch on hover (the active row still takes an idempotent click).
+                  // deeper PF_SHADOW_RAISED_LG, label + icon tinting accent (ghost). ACTIVE matches
+                  // the rail's selected key: the whole row fills accent and presses IN (PF_SHADOW_RECESSED, no
+                  // ring, no hover lift) with a dark label + icon carved into it.
                   background: active ? ACCENT1 : PF_MODULE,
-                  boxShadow: lift ? PF_SHADOW_RAISED_LG : PF_SHADOW_RAISED,
+                  boxShadow: sunk ? PF_SHADOW_RECESSED : lift ? PF_SHADOW_RAISED_LG : PF_SHADOW_RAISED,
                   transform: lift ? 'translateY(-2px)' : 'translateY(0)',
                   cursor: 'pointer',
-                  transition: `transform 220ms ${EASE_LIFT}, box-shadow 180ms ease, background 180ms ease`,
+                  transition: `transform ${sunk ? '80ms ease-out' : `220ms ${EASE_LIFT}`}, box-shadow ${sunk ? '80ms ease-out' : '180ms ease'}, background 180ms ease`,
                   width: '100%',
                 }}
               >
                 <span style={{
                   fontFamily: FONT, fontSize: 16, fontWeight: 500,
-                  color: active ? '#fff' : (lift ? ACCENT1 : TEXT_SEC),
+                  color: active ? ON_ACCENT : (hover ? ACCENT1 : TEXT_SEC),
                   transition: 'color 180ms ease',
                   position: 'relative',
+                  filter: active ? CARVED : undefined,
                 }}>
                   {p.label}
                 </span>
@@ -197,7 +202,11 @@ export default function ExploreByPanel() {
                     Grey at rest, tinting accent on hover/active (ghost), exactly like the label. */}
                 {(() => {
                   const Icon = PRESET_ICONS[key]
-                  return <Icon color={active ? '#fff' : (lift ? ACCENT1 : TEXT_SEC)} />
+                  return (
+                    <span style={{ display: 'flex', filter: active ? CARVED : undefined }}>
+                      <Icon color={active ? ON_ACCENT : (hover ? ACCENT1 : TEXT_SEC)} />
+                    </span>
+                  )
                 })()}
               </motion.button>
             )

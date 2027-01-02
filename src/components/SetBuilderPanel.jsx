@@ -1,9 +1,10 @@
 import { useMemo, useState, useRef, useEffect, useCallback } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
+import { usePushKey } from '../lib/usePushKey'
 import {
   C, FONT, ACCENT1_FILL, SELECTED,
-  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG, PF_SHADOW_RECESSED_SM,
+  PF_SURFACE, PF_MODULE, ON_ACCENT, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RAISED_LG, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 import { formatSetMeta } from '../lib/setChain'
 import { SongThumb, RowText, TrackMeta, SongCardRow, ROW_ART, ROW_PY, ROW_GAP } from './SongListRow'
@@ -12,7 +13,7 @@ import tutorialVideo from '../assets/path-builder-tutorial.mp4'
 // The Set Builder panel (Figma node 658:407). Always open while building, not closeable
 // (Decision Log #53). Renders: title, library-scoped search (Decision Log #56), the connected
 // chain list with the head accented, drag-to-reorder (Slice 9 #4/#6), per-row unlink (Slice 9 #2),
-// the "Disconnected" orphan-group section (Slice 9 #3, styled to Figma), a Copy Tracklist button
+// the "Disconnected" orphan-group section (Slice 9 #3, styled to Figma), a Copy tracklist button
 // (Slice 9 #5), and "Save & Complete" gated at ≥2 songs (Decision Log #39, #57).
 
 const ACCENT = C.accent1
@@ -220,10 +221,10 @@ export default function SetBuilderPanel() {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [minHover, setMinHover] = useState(false)   // minimize button
+  const minKey = usePushKey(false) // minimize button; its "on" state is the collapsed bar's key (LeftNav)
   const reduce = useReducedMotion()
   const [saveHover, setSaveHover] = useState(false) // Save & Complete
-  const [copyHover, setCopyHover] = useState(false) // Copy Tracklist
+  const [copyHover, setCopyHover] = useState(false) // Copy tracklist
   // The Disconnected section is ALWAYS present but starts COLLAPSED (r4 #4) — it never auto-expands
   // to steal panel space; the user clicks its header to reveal the orphan groups.
   const [disconnectedOpen, setDisconnectedOpen] = useState(false)
@@ -352,7 +353,7 @@ export default function SetBuilderPanel() {
   }, [focusTrack, openDeck])
 
   // Bottom button: build → saving → saved → copyable. Whether the path is saved comes from the store
-  // (`pathSaved`), so a path restored after a refresh opens straight on "Copy Tracklist" (+ Start New Set),
+  // (`pathSaved`), so a path restored after a refresh opens straight on "Copy tracklist" (+ Start new set),
   // and any edit to it brings Save back. Only the brief moments around a click are local.
   const [moment, setMoment] = useState(null) // null | 'saving' | 'saved' | 'failed'
   const phase = moment === 'saving' ? 'saving' : !pathSaved ? 'build' : moment === 'saved' ? 'saved' : 'copyable'
@@ -408,17 +409,17 @@ export default function SetBuilderPanel() {
         <motion.button
           initial="rest" animate="rest" whileHover={reduce ? undefined : 'hover'}
           onClick={toggleSetBuilderMinimized}
-          onPointerEnter={() => setMinHover(true)}
-          onPointerLeave={() => setMinHover(false)}
+          {...minKey.handlers}
           title="Minimize panel"
           style={{
+            scale: minKey.scale,
             width: 32, height: 32, flexShrink: 0, borderRadius: '50%',
             border: 'none', padding: 0,
             // Ghost key (like the toolbar chevron / rail keys): raised module, glyph tints accent on hover.
-            background: PF_MODULE,
-            boxShadow: PF_SHADOW_RAISED_SM,
+            background: minKey.sunk ? ACCENT : PF_MODULE,
+            boxShadow: minKey.sunk ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
             display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-            transition: 'box-shadow 120ms ease',
+            transition: 'background 80ms ease-out, box-shadow 80ms ease-out',
           }}
         >
           {/* Hover nudges the bar down a couple px and back — a hint of the panel dropping to its tab. */}
@@ -428,7 +429,7 @@ export default function SetBuilderPanel() {
           >
             {/* universal minimize = single horizontal bar */}
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M1.5 6H10.5" stroke={minHover ? ACCENT : C.textSecondary} strokeWidth="1.6" strokeLinecap="round" />
+              <path d="M1.5 6H10.5" stroke={minKey.sunk ? ON_ACCENT : minKey.hover ? ACCENT : C.textSecondary} strokeWidth="1.6" strokeLinecap="round" />
             </svg>
           </motion.div>
         </motion.button>
@@ -446,7 +447,7 @@ export default function SetBuilderPanel() {
               onChange={(e) => { setQuery(e.target.value); setOpen(true) }}
               onFocus={() => { if (query.length >= 2) setOpen(true) }}
               onKeyDown={(e) => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
-              placeholder="Find a Song on your Map"
+              placeholder="Find a song on your map"
               style={{ flex: 1, background: 'transparent', border: 'none', outline: 'none', fontFamily: FONT, fontSize: 14, fontWeight: 500, color: query ? '#fff' : C.textSecondary }}
             />
             {/* Always shows the Flow toggle ON knob treatment: orange ring + dark fill + orange glyph. */}
@@ -577,8 +578,8 @@ export default function SetBuilderPanel() {
         )
       })()}
 
-      {/* Bottom action — Save & Complete, then transforms into Copy Tracklist post-save; the chain
-          stays on screen and a "Start New Set" link clears it (Slice 9 r3 #3). */}
+      {/* Bottom action — Save & Complete, then transforms into Copy tracklist post-save; the chain
+          stays on screen and a "Start new set" link clears it (Slice 9 r3 #3). */}
       {phase === 'copyable' ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16, flexShrink: 0 }}>
           <button
@@ -605,13 +606,13 @@ export default function SetBuilderPanel() {
             }}
           >
             <CopyIcon color={(copied || copyHover) ? ACCENT : C.textSecondary} />
-            {copied ? 'Copied!' : 'Copy Tracklist'}
+            {copied ? 'Copied!' : 'Copy tracklist'}
           </button>
           <button
             onClick={handleNewSet}
             style={{ background: 'none', border: 'none', padding: '2px 0', cursor: 'pointer', fontFamily: FONT, fontSize: 13, fontWeight: 500, color: C.textSecondary }}
           >
-            Start New Set
+            Start new set
           </button>
         </div>
       ) : (
@@ -639,7 +640,7 @@ export default function SetBuilderPanel() {
             transition: 'color 160ms ease, box-shadow 160ms ease, transform 180ms ease',
           }}
         >
-          {phase === 'saving' ? 'Saving…' : phase === 'saved' ? 'Saved!' : saveFailed ? 'Couldn’t save. Try again' : 'Save and Complete'}
+          {phase === 'saving' ? 'Saving…' : phase === 'saved' ? 'Saved!' : saveFailed ? 'Couldn’t save. Try again' : 'Save and complete'}
         </button>
         ) })()
       )}

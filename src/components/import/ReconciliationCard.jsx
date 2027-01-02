@@ -259,10 +259,11 @@ function VersionWarningRow({ w }) {
 // retried (each retry runs the V2–V4 cascade and, on success, links + plots live). It only appears
 // when something's left to sort out; a fully-resolved import shows no panel.
 export default function ReconciliationCard() {
-  const { reconciliation, finishReconcile, retry, acceptVersion, playlists, activePlaylistId } = usePlaylistStore()
+  const { reconciliation, finishReconcile, retry, acceptVersion, playlists, importPlaylistId } = usePlaylistStore()
 
-  // Prefill the rename field with the playlist's current (auto-assigned) name.
-  const currentName = playlists.find((p) => p.id === activePlaylistId)?.name
+  // Prefill the rename field with the imported playlist's current name. Not the active playlist's: the user may
+  // have switched away while the import ran.
+  const currentName = playlists.find((p) => p.id === importPlaylistId)?.name
   const [name, setName] = useState(() => currentName || defaultName())
 
   const mappedCount = reconciliation?.mappedCount ?? 0

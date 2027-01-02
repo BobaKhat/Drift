@@ -4,13 +4,15 @@ import {
   getPlaylistTracks,
   createPlaylist,
   linkTracks,
-  renamePlaylist,
   ensureDemoLibrary,
 } from '../lib/playlists'
-import { parseInput, runImport, runImportPass2, retryUnresolved, acceptVersion as acceptVersionLib } from '../lib/import'
+import { summarizePaste, runImport, runImportPass2, retryUnresolved, acceptVersion as acceptVersionLib } from '../lib/import'
 import { saveSet, loadLatestSet } from '../lib/sets'
 import { setArtResolvedHandler, setPreviewResolvedHandler } from '../lib/preview'
-import { getUserId, hasSeenDemo, markSeenDemo, getLastPlaylistId, rememberPlaylist } from '../lib/identity'
+import {
+  getUserId, hasSeenDemo, markSeenDemo, getLastPlaylistId, rememberPlaylist,
+  applyPlaylistEdits, savePlaylistName, hidePlaylist, unhidePlaylists,
+} from '../lib/identity'
 
 // Central app state for the playlist model + import flow.
 // One playlist is active on the map at a time; the import flow is a small state machine:
@@ -74,14 +76,14 @@ export function PlaylistProvider({ children }) {
   // The status chip is driven by ONE monotonic counter: `importMapped` = songs actually plotted on
   // the map so far (never decreases), out of `importTotal` = songs pasted (fixed for the run). The
   // chip shows "N of TOTAL" while mapping, then holds a completion read. `plottedIdsRef` dedups the
-  // count against duplicate input lines. importPlaylistIdRef records which playlist the run belongs
+  // count against duplicate input lines. importPlaylistId records which playlist the run belongs
   // to (a playlist switch = "navigated away").
   const [importing, setImporting] = useState(false)
   const [importPhase, setImportPhase] = useState(null) // null|'mapping'|'done'
   const [importTotal, setImportTotal] = useState(0)
   const [importMapped, setImportMapped] = useState(0)
   const [recentMapped, setRecentMapped] = useState([]) // newest-first, capped — feeds the status chip's "just mapped" caret
-  const importPlaylistIdRef = useRef(null)
+  const [importPlaylistId, setImportPlaylistId] = useState(null)
   const plottedIdsRef = useRef(new Set())
   const doneChipTimer = useRef(null)
 
@@ -318,7 +320,7 @@ export function PlaylistProvider({ children }) {
 
   // Persist the set to Supabase (Decision Log #57), gated at ≥2 songs (Decision Log #39). The path stays on
   // screen, and is restored whenever this playlist is opened again (see the playlist-switch effect below);
-  // only "Start New Set" clears it. Returns true on success, false on failure.
+  // only "Start new set" clears it. Returns true on success, false on failure.
   const saveCurrentSet = useCallback(async (name) => {
     if (chain.length < 2 || !activePlaylistId) return false
     setSavingSet(true)
@@ -375,11 +377,15 @@ export function PlaylistProvider({ children }) {
     return () => { cancelled = true }
   }, [activePlaylistId, userId])
 
-  // When "Import more" targets the current playlist, this holds its id (null = create new).
-  const importTargetRef = useRef(null)
+  // When "Import more" adds to an existing playlist, this holds its id (null = create new).
+  const [importTargetId, setImportTargetId] = useState(null)
+
+  // The playlist whose songs are on the map, readable from async work that outlives a playlist switch.
+  const shownPlaylistRef = useRef(null)
 
   const activate = useCallback(async (playlistId) => {
     const tracks = await getPlaylistTracks(playlistId)
+    shownPlaylistRef.current = playlistId
     setActivePlaylistId(playlistId)
     setActiveTracks(tracks)
     rememberPlaylist(playlistId)
@@ -389,20 +395,22 @@ export function PlaylistProvider({ children }) {
   // Combines this browser's own rows with the shared demo bucket — the switcher (PlaylistPanel)
   // lists both. An anonymous/incognito browser owns nothing, so this resolves to demo-only.
   const refreshPlaylists = useCallback(async () => {
-    const pls = await listPlaylists([userId, 'demo'])
+    const pls = applyPlaylistEdits(await listPlaylists([userId, 'demo']))
     setPlaylists(pls)
     return pls
   }, [userId])
 
   // Live map append: link a freshly-resolved track into the import playlist and push
   // it onto the map so it renders as its own node with the entrance animation. Deduped by id — a
-  // cascade can re-resolve a row that's already plotted, and a track must never double-plot.
+  // cascade can re-resolve a row that's already plotted, and a track must never double-plot. If the user
+  // has switched to another playlist meanwhile, the song is only linked, not drawn onto the wrong map.
   const appendTrackLive = useCallback(async (playlistId, track) => {
     try {
       await linkTracks(playlistId, [track.id])
     } catch (err) {
       console.error('[drift] live link failed:', err)
     }
+    if (shownPlaylistRef.current !== playlistId) return
     setActiveTracks((prev) => (prev.some((t) => t.id === track.id) ? prev : [...prev, track]))
   }, [])
 
@@ -463,7 +471,7 @@ export function PlaylistProvider({ children }) {
   }, [activate])
 
   const openImport = useCallback((state = 'welcome', targetPlaylistId = null) => {
-    importTargetRef.current = targetPlaylistId
+    setImportTargetId(targetPlaylistId)
     setReconciliation(null)
     setImportState(state)
   }, [])
@@ -473,6 +481,29 @@ export function PlaylistProvider({ children }) {
     setReconciliation(null)
     setProgress({ current: 0, total: 0, name: '' })
   }, [])
+
+  const renamePlaylist = useCallback((playlistId, name) => {
+    savePlaylistName(playlistId, name)
+    setPlaylists((prev) => prev.map((p) => (p.id === playlistId ? { ...p, name } : p)))
+  }, [])
+
+  // Takes the playlist off this browser's list (see PLAYLIST_EDITS_KEY in lib/identity.js). If it was the one on
+  // the map, its neighbour in the list takes over; with none left, we're back at the welcome screen.
+  const deletePlaylist = useCallback(async (playlistId) => {
+    hidePlaylist(playlistId)
+    const index = playlists.findIndex((p) => p.id === playlistId)
+    const rest = playlists.filter((p) => p.id !== playlistId)
+    setPlaylists(rest)
+    if (playlistId !== activePlaylistId) return
+    if (rest.length > 0) {
+      await setActivePlaylist(rest[Math.min(index, rest.length - 1)].id)
+    } else {
+      shownPlaylistRef.current = null
+      setActivePlaylistId(null)
+      setActiveTracks([])
+      openImport('welcome')
+    }
+  }, [playlists, activePlaylistId, setActivePlaylist, openImport])
 
   // Pure view transition between welcome ↔ steps (preserves import target/reconciliation).
   const goImportStep = useCallback((state) => setImportState(state), [])
@@ -504,8 +535,9 @@ export function PlaylistProvider({ children }) {
     clearTimeout(doneChipTimer.current)
     setReconciliation(null)
 
-    // Seed the status chip's counter: TOTAL = songs pasted (fixed), mapped = 0 (climbs as songs plot).
-    const total = parseInput(text).length
+    // Seed the status chip's counter: TOTAL = distinct readable songs pasted (fixed, and the number the paste
+    // button showed), mapped = 0 (climbs as songs plot).
+    const total = summarizePaste(text).songs
     plottedIdsRef.current = new Set()
     setImportTotal(total)
     setImportMapped(0)
@@ -513,16 +545,17 @@ export function PlaylistProvider({ children }) {
 
     try {
       // Create (or reuse, for "import more") the playlist up front so hits can link + plot.
-      const target = importTargetRef.current
-      let playlistId = target
+      let playlistId = importTargetId
       if (!playlistId) {
         const playlist = await createPlaylist(defaultImportName(), userId)
         playlistId = playlist.id
       }
-      importPlaylistIdRef.current = playlistId
+      setImportPlaylistId(playlistId)
       setImporting(true)         // map switches into incremental-append mode
       setImportPhase('mapping')
-      await activate(playlistId) // the map's live destination (empty for a fresh playlist)
+      // The map's live destination (empty for a fresh playlist). Adding to the one already on the map skips
+      // this: its songs are there, and the new ones land among them.
+      if (playlistId !== activePlaylistId) await activate(playlistId)
       await refreshPlaylists()
       setImportState(null)       // dismiss the paste modal — the map is the surface now
 
@@ -551,7 +584,7 @@ export function PlaylistProvider({ children }) {
       setImportPhase(null)
       setImportState(null)
     }
-  }, [userId, activate, refreshPlaylists, plotAndCount, finishImport])
+  }, [userId, importTargetId, activePlaylistId, activate, refreshPlaylists, plotAndCount, finishImport])
 
   // Demo path: instant, persisted, tagged user_id='demo'.
   const loadDemo = useCallback(async () => {
@@ -560,6 +593,7 @@ export function PlaylistProvider({ children }) {
     try {
       const playlist = await ensureDemoLibrary('demo')
       markSeenDemo()
+      unhidePlaylists((await listPlaylists('demo')).map((p) => p.id)) // asking for the demos brings back deleted ones
       await refreshPlaylists()
       await activate(playlist.id)
     } catch (err) {
@@ -572,20 +606,11 @@ export function PlaylistProvider({ children }) {
   // Reconciliation "Done": the playlist is already created, populated and on the
   // map — the panel only exists to review leftovers. So Done just applies a rename (if the user
   // retitled the auto-created playlist) and closes. Mapped tracks were linked live as they resolved.
-  const finishReconcile = useCallback(async (name) => {
-    try {
-      const playlistId = importPlaylistIdRef.current ?? activePlaylistId
-      const current = playlists.find((p) => p.id === playlistId)?.name
-      if (playlistId && name && name !== current) {
-        await renamePlaylist(playlistId, name)
-        await refreshPlaylists()
-      }
-    } catch (err) {
-      console.error('[drift] finishReconcile rename failed:', err)
-    } finally {
-      closeImport()
-    }
-  }, [activePlaylistId, playlists, refreshPlaylists, closeImport])
+  const finishReconcile = useCallback((name) => {
+    const current = playlists.find((p) => p.id === importPlaylistId)?.name
+    if (importPlaylistId && name && name !== current) renamePlaylist(importPlaylistId, name)
+    closeImport()
+  }, [importPlaylistId, playlists, renamePlaylist, closeImport])
 
   // Retry one edited unresolved row (matched by its original pasted line). On success the track
   // links + plots on the map live (same path as an import hit), leaves the unresolved list, and any
@@ -593,7 +618,7 @@ export function PlaylistProvider({ children }) {
   const retry = useCallback(async (originalText, artist, title) => {
     const track = await retryUnresolved(artist, title)
     if (!track) return false
-    const playlistId = importPlaylistIdRef.current ?? activePlaylistId
+    const playlistId = importPlaylistId ?? activePlaylistId
     if (playlistId) await appendTrackLive(playlistId, track)
     setReconciliation((prev) => {
       if (!prev) return prev
@@ -610,7 +635,7 @@ export function PlaylistProvider({ children }) {
       }
     })
     return true
-  }, [activePlaylistId, appendTrackLive])
+  }, [importPlaylistId, activePlaylistId, appendTrackLive])
 
   // "Use this version" on a version-mismatch row: re-run the lookup accepting the SoundNet match as-is
   // (overriding the duration guard) and stamping user_accepted_version on the row. On success the track
@@ -618,7 +643,7 @@ export function PlaylistProvider({ children }) {
   const acceptVersion = useCallback(async (originalText, artist, title) => {
     const track = await acceptVersionLib(artist, title)
     if (!track) return false
-    const playlistId = importPlaylistIdRef.current ?? activePlaylistId
+    const playlistId = importPlaylistId ?? activePlaylistId
     if (playlistId) await appendTrackLive(playlistId, track)
     setReconciliation((prev) => {
       if (!prev) return prev
@@ -629,7 +654,7 @@ export function PlaylistProvider({ children }) {
       }
     })
     return true
-  }, [activePlaylistId, appendTrackLive])
+  }, [importPlaylistId, activePlaylistId, appendTrackLive])
 
   const value = {
     playlists,
@@ -640,11 +665,15 @@ export function PlaylistProvider({ children }) {
     progress,
     reconciliation,
     importing,
+    importPlaylistId,
+    importTargetId,
     importPhase,
     importTotal,
     importMapped,
     recentMapped,
     setActivePlaylist,
+    renamePlaylist,
+    deletePlaylist,
     openImport,
     closeImport,
     goImportStep,

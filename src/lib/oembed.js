@@ -22,6 +22,12 @@ export function isSpotifyTrackUrl(line) {
   return TRACK_URL.test(line.trim())
 }
 
+export const spotifyTrackId = (url) => TRACK_URL.exec(url)?.[1] ?? null
+
+// 'playlist' | 'album' | 'artist' for a link to a whole collection (which can't be imported), else null.
+const COLLECTION_URL = /(?:open\.spotify\.com\/(?:intl-[a-z-]+\/)?|spotify:)(playlist|album|artist)[/:]/i
+export const spotifyCollectionType = (line) => COLLECTION_URL.exec(line)?.[1].toLowerCase() ?? null
+
 // Pull { artist, title, ogImage, duration } out of the embed page's __NEXT_DATA__ JSON.
 // ogImage is the og:image URL from the same HTML — no extra fetch needed.
 // duration is in seconds (Spotify stores it as milliseconds in the entity payload).

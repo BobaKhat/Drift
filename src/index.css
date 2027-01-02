@@ -77,6 +77,17 @@ html, body, #root {
   background: rgba(0, 0, 0, 0.3);
 }
 
+/* A warning under the tracklist box that takes you to the line it's about. Reads as text, underlined on hover. */
+.drift-show-line {
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  text-decoration: underline dotted rgba(224, 163, 62, 0.5);
+  text-underline-offset: 3px;
+}
+.drift-show-line:hover { text-decoration: underline solid currentColor; }
+
 /* Smooth zoom steps only — class toggled via JS on wheel+ctrl (pinch/zoom), not on pan */
 .drift-canvas.is-zooming .react-flow__viewport {
   transition: transform 80ms cubic-bezier(0.25, 0.1, 0.25, 1);

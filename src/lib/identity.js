@@ -36,3 +36,40 @@ export function getLastPlaylistId() {
 export function rememberPlaylist(id) {
   localStorage.setItem(LAST_PLAYLIST_KEY, id)
 }
+
+// This browser's own playlist edits: { names: { [id]: name }, hidden: [id] }. They live here, not in Supabase,
+// because the anon key can't update or delete playlist rows (see supabase/schema.sql), so a rename sent there
+// matches 0 rows and silently does nothing. Nothing is lost by it: a playlist is only ever listed for the browser
+// whose USER_ID_KEY owns it. Demo playlists are shared rows, so this also keeps edits to them private.
+const PLAYLIST_EDITS_KEY = 'drift:playlist_edits'
+
+function getPlaylistEdits() {
+  try {
+    const edits = JSON.parse(localStorage.getItem(PLAYLIST_EDITS_KEY))
+    return { names: edits?.names ?? {}, hidden: edits?.hidden ?? [] }
+  } catch {
+    return { names: {}, hidden: [] }
+  }
+}
+
+const savePlaylistEdits = (edits) => localStorage.setItem(PLAYLIST_EDITS_KEY, JSON.stringify(edits))
+
+export function applyPlaylistEdits(playlists) {
+  const { names, hidden } = getPlaylistEdits()
+  return playlists.filter((p) => !hidden.includes(p.id)).map((p) => ({ ...p, name: names[p.id] ?? p.name }))
+}
+
+export function savePlaylistName(id, name) {
+  const edits = getPlaylistEdits()
+  savePlaylistEdits({ ...edits, names: { ...edits.names, [id]: name } })
+}
+
+export function hidePlaylist(id) {
+  const edits = getPlaylistEdits()
+  savePlaylistEdits({ ...edits, hidden: [...new Set([...edits.hidden, id])] })
+}
+
+export function unhidePlaylists(ids) {
+  const edits = getPlaylistEdits()
+  savePlaylistEdits({ ...edits, hidden: edits.hidden.filter((id) => !ids.includes(id)) })
+}

@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { usePlaylistStore } from '../store/usePlaylistStore'
+import { PUSH_IN, PUSH_OUT, PUSH_SCALE } from '../lib/usePushKey'
 import {
   C, FONT,
-  PF_SURFACE, PF_MODULE, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
+  PF_SURFACE, PF_MODULE, ON_ACCENT, PF_SHADOW_RAISED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM,
 } from './import/tokens'
 
 // The Flow toggle (Decision Log #48–52). Functional as of Slice 10: it flips the map between the
@@ -40,7 +41,6 @@ const KNOB_LEFT_OFF = W - EDGE - DISC    // disc EDGE px from the right
 const LABEL_OFF_X = (TRACK + (W - EDGE - DISC)) / 2     // midpoint of [track-left, disc-left]
 const LABEL_FLOW_X = ((EDGE + DISC) + (W - TRACK)) / 2  // midpoint of [disc-right, track-right]
 
-const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 } // the app's key press
 const SLIDE_SPRING = { type: 'spring', stiffness: 380, damping: 26, mass: 0.8 }   // knob travel: a touch of overshoot
 const NONE = { duration: 0 }
 
@@ -139,7 +139,7 @@ export default function FlowToggle() {
         style={{ position: 'absolute', top: KNOB_TOP, left: 0, width: DISC, height: DISC, pointerEvents: 'none' }}
       >
         <motion.div
-          variants={{ rest: { scale: 1 }, press: { scale: 0.9 } }} transition={CLICKY_SPRING}
+          variants={{ rest: { scale: 1, transition: PUSH_OUT }, press: { scale: PUSH_SCALE, transition: PUSH_IN } }}
           style={{ position: 'absolute', inset: 0 }}
         >
           {/* OFF — a raised grey module knob riding in the well. */}
@@ -157,7 +157,7 @@ export default function FlowToggle() {
             opacity: on ? 1 : 0, transition: FADE,
           }} />
           <div style={KNOB_BASE}>
-            <span style={{ ...GLYPH_BOX, color: on ? PF_MODULE : hover ? '#B4B4B4' : C.iconPrimary, transition: 'color 240ms ease' }}><ConstellationIcon on={on} hover={hover} reduce={reduce} /></span>
+            <span style={{ ...GLYPH_BOX, color: on ? ON_ACCENT : hover ? '#B4B4B4' : C.iconPrimary, transition: 'color 240ms ease' }}><ConstellationIcon on={on} hover={hover} reduce={reduce} /></span>
           </div>
         </motion.div>
       </motion.div>

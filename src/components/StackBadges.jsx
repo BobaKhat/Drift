@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
-import { C, PF_MODULE, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './import/tokens'
+import { usePushKey } from '../lib/usePushKey'
+import { C, PF_MODULE, ON_ACCENT, CARVED, PF_SHADOW_RAISED_SM, PF_SHADOW_RECESSED_SM } from './import/tokens'
 import { SongMenuRow } from './SongListRow'
 
 // —— Stack badge + proximity popover (Slice 14) ————————————————————————————————————————
@@ -10,9 +11,7 @@ import { SongMenuRow } from './SongListRow'
 
 const FONT = "'DM Sans', system-ui, -apple-system, sans-serif"
 const ACCENT1 = '#E85D2C'
-// Shared motion springs, mirrored from the map toolbar / rail keys: CLICKY drives the key's magnify/press,
-// ICON drives the glyph's own micro-animation.
-const CLICKY_SPRING = { type: 'spring', stiffness: 500, damping: 15, mass: 0.6 }
+// Glyph micro-animation spring, mirrored from the map toolbar / rail keys.
 const ICON_SPRING = { type: 'spring', stiffness: 400, damping: 15 }
 
 // Screen-px the badge floats ABOVE the representative node's centre. The badge lives in the pane's
@@ -59,50 +58,49 @@ export function StackBadge({ count, onOpen }) {
   )
 }
 
-// Close (X) glyph — a motion.path that spins a quarter-turn and brightens on hover, driven by the button's
+// Close (X) glyph — a motion.path that spins a quarter-turn on hover, driven by the button's
 // rest/hover variant context (framer propagation), the same idiom as the toolbar glyphs.
-function CloseIcon() {
+function CloseIcon({ color }) {
   return (
     <svg width="12" height="12" viewBox="0 0 12 12" fill="none" style={{ overflow: 'visible' }}>
       <motion.path
         d="M1 1L11 11M11 1L1 11"
+        stroke={color}
         strokeWidth="1.6"
         strokeLinecap="round"
         style={{ transformBox: 'fill-box', transformOrigin: 'center' }}
-        variants={{ rest: { rotate: 0, stroke: '#808080' }, hover: { rotate: 90, stroke: '#ffffff' } }}
+        variants={{ rest: { rotate: 0 }, hover: { rotate: 90 } }}
         transition={ICON_SPRING}
       />
     </svg>
   )
 }
 
-// X close button — the app's tactile key: magnifies on hover and springs down on tap (CLICKY_SPRING, like
-// the play/rail keys), while its surface presses from raised (PF_SHADOW_RAISED_SM) into a recessed well
-// (PF_SHADOW_RECESSED_SM). The glyph spins via the shared hover variant. Gated on reduced-motion.
+// X close button — a round standalone key like the Path Builder's minimize, on the shared key motion
+// (usePushKey): bounces up on hover with the glyph tinting accent, presses straight in, lit while pressed.
 function CloseButton({ onClose }) {
   const reduce = useReducedMotion()
-  const [press, setPress] = useState(false)
+  const key = usePushKey(false)
   return (
     <motion.button
+      aria-label="Close"
       onClick={(e) => { e.stopPropagation(); onClose?.() }}
-      onPointerDown={() => setPress(true)}
-      onPointerUp={() => setPress(false)}
-      onPointerLeave={() => setPress(false)}
+      {...key.handlers}
       initial="rest"
       animate="rest"
       whileHover={reduce ? undefined : 'hover'}
-      whileTap={reduce ? undefined : { scale: 0.9 }}
-      variants={{ rest: { scale: 1 }, hover: { scale: 1.08 } }}
-      transition={CLICKY_SPRING}
       style={{
-        width: 28, height: 28, borderRadius: 8, flexShrink: 0, padding: 0, border: 'none',
+        scale: key.scale,
+        width: 32, height: 32, borderRadius: '50%', flexShrink: 0, padding: 0, border: 'none',
         display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-        background: PF_MODULE,
-        boxShadow: press ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
-        transition: 'box-shadow 120ms ease',
+        background: key.sunk ? ACCENT1 : PF_MODULE,
+        boxShadow: key.sunk ? PF_SHADOW_RECESSED_SM : PF_SHADOW_RAISED_SM,
+        transition: 'background 80ms ease-out, box-shadow 80ms ease-out',
       }}
     >
-      <CloseIcon />
+      <span style={{ display: 'flex', filter: key.sunk ? CARVED : undefined }}>
+        <CloseIcon color={key.sunk ? ON_ACCENT : key.hover ? ACCENT1 : '#808080'} />
+      </span>
     </motion.button>
   )
 }
@@ -130,9 +128,9 @@ export const StackPopover = function StackPopover({ innerRef, songs, tiers, onSe
       }}
     >
       {/* Pinned header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0, padding: '12px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexShrink: 0, padding: '10px 14px' }}>
         <span style={{ fontFamily: FONT, fontWeight: 600, fontSize: 14, color: C.textSecondary }}>
-          {songs.length} Songs In Proximity
+          {songs.length} songs in proximity
         </span>
         <CloseButton onClose={onClose} />
       </div>

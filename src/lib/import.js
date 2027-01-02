@@ -1,5 +1,5 @@
 import { parseTrackString, analyzeTrackParts } from './pipeline'
-import { isSpotifyTrackUrl, resolveSpotifyUrl } from './oembed'
+import { isSpotifyTrackUrl, resolveSpotifyUrl, spotifyCollectionType, spotifyTrackId } from './oembed'
 
 // Import orchestration: parse a pasted blob, resolve each line, analyze, and split results
 // into mapped (plotted), warnings (version-mismatch flagged), and unresolved (shown on
@@ -28,21 +28,51 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const labelFor = (entry) =>
   entry.artist && entry.title ? `${entry.artist} – ${entry.title}` : (entry.title || entry.originalText)
 
-// One entry per non-empty line, tagged by detected format.
+// One line, tagged by detected format. A link to a whole playlist/album/artist is its own kind of unreadable
+// (`collection` names it), so the paste screen can say what to do instead.
+function parseLine(line) {
+  if (isSpotifyTrackUrl(line)) return { type: 'spotify', url: line, originalText: line }
+  const collection = spotifyCollectionType(line)
+  if (collection) return { type: 'unparseable', collection, originalText: line }
+  try {
+    const { artist, title } = parseTrackString(line)
+    return { type: 'text', artist, title, originalText: line }
+  } catch {
+    return { type: 'unparseable', originalText: line }
+  }
+}
+
+// Same song pasted twice: same Spotify track id (the ?si= token differs per copy), or same artist + title.
+const dedupeKey = (e) =>
+  e.type === 'spotify' ? `id:${spotifyTrackId(e.url)}`
+    : e.type === 'text' ? `${e.artist}|${e.title}`.toLowerCase()
+      : `raw:${e.originalText}`
+
+const parseLines = (text) => text.split('\n').map((l) => l.trim()).filter(Boolean).map(parseLine)
+
+// One entry per distinct non-empty line.
 export function parseInput(text) {
-  return text
-    .split('\n')
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .map((line) => {
-      if (isSpotifyTrackUrl(line)) return { type: 'spotify', url: line, originalText: line }
-      try {
-        const { artist, title } = parseTrackString(line)
-        return { type: 'text', artist, title, originalText: line }
-      } catch {
-        return { type: 'unparseable', originalText: line }
-      }
-    })
+  const seen = new Set()
+  return parseLines(text).filter((e) => {
+    const key = dedupeKey(e)
+    return !seen.has(key) && seen.add(key)
+  })
+}
+
+// What a paste holds, for the paste screen's live count. `songs` is how many will be looked up; the rest is
+// what it should warn about. `unreadable` lists the bad lines as { line: 0-based index in `text`, collection:
+// 'playlist' | 'album' | 'artist' for a whole-collection link, else undefined } so the screen can mark them.
+export function summarizePaste(text) {
+  const songs = parseInput(text).filter((e) => e.type !== 'unparseable').length
+  const unreadable = []
+  let readable = 0
+  text.split('\n').forEach((raw, line) => {
+    if (!raw.trim()) return
+    const entry = parseLine(raw.trim())
+    if (entry.type === 'unparseable') unreadable.push({ line, collection: entry.collection })
+    else readable += 1
+  })
+  return { songs, duplicates: readable - songs, unreadable }
 }
 
 // Analyze a single parsed entry → { track, warning? } | { unresolved }.
